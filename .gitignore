@@ -1,0 +1,21 @@
+# Dữ liệu thô và dữ liệu mô phỏng
+data/raw/
+data/synthetic/
+
+# Kết quả đầu ra (checkpoint, log, biểu đồ)
+outputs/
+
+# Môi trường ảo Python & cache
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pkl
+*.pt
+*.pth
+
+# IDE & hệ điều hành
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
+Thumbs.db
