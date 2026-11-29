@@ -12,6 +12,7 @@ adruino R3/
 │   └── default.yaml                      # Cấu hình serial, cửa sổ 100 ms, chia buổi, lưới tham số
 ├── docs/
 │   ├── Ke_hoach_xe_Arduino_phat_hien_va_cham.docx
+│   ├── NHAT_KY_TIEN_DO.md                # Tổng hợp kỹ thuật & tiến độ đã làm tới hiện tại
 │   └── lo-trinh-nghien-cuu-xe-arduino.md # Lộ trình 8 bài (P1 -> P8) kèm câu hỏi kiểm tra
 ├── firmware/
 │   ├── car_collector_demo/
