@@ -28,14 +28,23 @@
 #define TFT_DC       9
 #define TFT_RST      8
 #define TFT_BLK      6          // Đặt -1 nếu nối thẳng chân BLK lên 3.3V
+#define TFT_MOSI     11
+#define TFT_SCLK     13
+// 1 = Software SPI (~200-300 kHz), chạy ổn định ngay cả lúc tft.init() đi qua trở 10 kΩ;
+// đặt 0 để dùng Hardware SPI nhanh hơn khi dùng trở <= 1 kΩ hoặc IC chuyển mức.
+#define TFT_USE_SOFT_SPI 1
 
 #define TFT_SPI_MODE (TFT_HAS_CS ? SPI_MODE0 : SPI_MODE3)
 // 4 MHz ổn định với mạch chuyển mức hoặc trở 1k/2k; hạ xuống 1000000UL nếu dùng phân áp 10k; có thể tăng 8000000UL nếu dùng IC chuyển mức chủ động
-#define TFT_SPI_HZ   4000000UL
+#define TFT_SPI_HZ   500000UL
 
 static const uint16_t COLOR_PANEL_BG = 0x10A2;
 
+#if TFT_USE_SOFT_SPI
+Adafruit_ST7789 tft = Adafruit_ST7789(TFT_CS, TFT_DC, TFT_MOSI, TFT_SCLK, TFT_RST);
+#else
 Adafruit_ST7789 tft = Adafruit_ST7789(TFT_CS, TFT_DC, TFT_RST);
+#endif
 
 uint8_t currentRotation = 2;
 bool invertColors = false;
@@ -54,6 +63,8 @@ static void printHelp() {
   Serial.println(F("=== Test Man Hinh 154TFT-SPI-ST7789 ver:1.1 (240x240) ==="));
   Serial.print(F("Cau hinh: HAS_CS="));
   Serial.print(TFT_HAS_CS);
+  Serial.print(F(" | SOFT_SPI="));
+  Serial.print(TFT_USE_SOFT_SPI);
   Serial.print(F(" | SPI_MODE="));
   Serial.print(TFT_HAS_CS ? 0 : 3);
   Serial.print(F(" | SPI_HZ="));
@@ -220,8 +231,11 @@ void setup() {
 #endif
   applyBacklight();
 
+  Serial.println(F("Dang khoi tao ST7789..."));
   tft.init(240, 240, TFT_SPI_MODE);
+#if !TFT_USE_SOFT_SPI
   tft.setSPISpeed(TFT_SPI_HZ);
+#endif
   tft.setRotation(currentRotation);
   tft.invertDisplay(invertColors);
   tft.setTextWrap(false);
