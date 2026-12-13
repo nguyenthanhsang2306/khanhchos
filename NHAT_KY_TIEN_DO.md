@@ -2,6 +2,9 @@
 
 Tài liệu này tổng hợp toàn bộ quá trình hiện thực hóa, xử lý sự cố phần cứng, phân tích linh kiện/nguồn và xây dựng bộ khung nghiên cứu tính đến thời điểm hiện tại.
 
+* **Nhánh:** `arduino-uno-r3` (chỉ chứa phần Arduino UNO R3). Dự án ESP32-S3 / Robot Xiaozhi AI có nhật ký riêng trên nhánh `esp32-s3-n16r8`.
+* **Cập nhật lần cuối:** 14/12/2026.
+
 ---
 
 ## 1. Tổng quan dự án & phần cứng hiện có
@@ -12,6 +15,7 @@ Tài liệu này tổng hợp toàn bộ quá trình hiện thực hóa, xử l�
   * Cảm biến siêu âm **HC-SR04** (4 chân: `VCC`, `GND`, `TRIG`, `ECHO`).
   * Nhiều IC op-amp **`OP07CP`** (vỏ DIP-8).
   * Linh kiện phụ trên breadboard: điện trở `10 kΩ`, tụ điện `10 µF`, đèn LED, dây jumper.
+  * *(Mượn test trên UNO)* Màn hình **TFT 1.54" ST7789 SPI Ver:1.1 240×240** — dự án chính của màn này đã chuyển sang nhánh `esp32-s3-n16r8`.
 
 ---
 
@@ -50,6 +54,17 @@ Tài liệu này tổng hợp toàn bộ quá trình hiện thực hóa, xử l�
 
 ---
 
+### 2.4. Test màn hình TFT 1.54" ST7789 Ver:1.1 trên UNO R3 (10–11/12/2026)
+* **Mục đích:** kiểm tra màn còn sống sau sự cố chập mối hàn, trước khi chuyển sang ESP32-S3.
+* **Sketch:** [test_tft_st7789.ino](test_tft_st7789/test_tft_st7789.ino) + [HUONG_DAN_DAU_NOI.md](test_tft_st7789/HUONG_DAN_DAU_NOI.md). Chân: `SCL→D13`, `SDA→D11`, `CS→D10`, `DC→D9`, `RES→D8`, `BLK→D6`, `VCC→3.3V`, tín hiệu đi qua trở hạn dòng/hạ áp.
+* **Sự cố 1 — cầu thiếc chập `GND–VCC`:** mối hàn hàng chân bị dính thiếc giữa `GND` và `VCC`. Đã vệ sinh, tách cầu thiếc rồi mới cấp điện lại.
+* **Sự cố 2 — màn chỉ nháy 1 lần rồi đứng trắng/tối:** hàm `Adafruit_ST7789::init()` luôn gửi chuỗi lệnh khởi tạo ở `8 MHz` *trước khi* `setSPISpeed()` chạy; qua điện trở nối tiếp, xung `8 MHz` bị méo nên chip không nhận lệnh.
+  * **Cách xử lý:** thêm `#define TFT_USE_SOFT_SPI 1` (Software SPI ~`200–300 kHz` trên cùng chân `D11/D13`), `TFT_SPI_HZ = 500000UL` cho chế độ Hardware SPI (commit `966cf92`).
+* **Kết quả: PASS 100%** — quét đủ 5 màu `Đỏ → Xanh lá → Xanh dương → Trắng → Đen`, viền `240×240` đủ 4 góc, chữ rõ, bộ đếm `UP: ... s` chạy đều, không sọc/điểm chết. Nhiễu "muối tiêu" lúc mới cấp điện là GRAM chưa khởi tạo + Software SPI chậm (bình thường).
+* **Micro I2S INMP441 (mã lô `CU212906`):** xác định **không chạy được trên UNO R3** (không có I2S phần cứng, cần `SCK` liên tục `0.5–3.2 MHz`, chỉ chịu `≤ 3.6 V`) → chuyển sang ESP32-S3.
+
+---
+
 ## 3. Phương án chọn pin & nguồn sạc tối ưu chi phí
 
 Vì `OP07CP` chỉ tiêu thụ `~0.02 A` nhưng động cơ xe (`TB6612FNG`) cần dòng xả `≥ 2 A`, đồng thời cần tách nguồn động cơ (`VM`) khỏi nguồn UNO (`5 V` USB/pin dự phòng) để tránh reset mạch khi phanh/đề-pa:
@@ -65,7 +80,7 @@ Vì `OP07CP` chỉ tiêu thụ `~0.02 A` nhưng động cơ xe (`TB6612FNG`) c�
 
 ## 4. Bộ khung nghiên cứu trên Git (`research-framework`) & kết quả chạy thử nghiệm
 
-Toàn bộ cấu trúc dự án chuẩn hóa theo mẫu `xauskeleton/DL_Training` được lưu gọn riêng trên nhánh [**`research-framework`**](https://github.com/nguyenthanhsang2306/khanhchos/tree/research-framework) để giữ nhánh `main` gọn nhẹ.
+Toàn bộ cấu trúc dự án chuẩn hóa theo mẫu `xauskeleton/DL_Training` được lưu gọn riêng trên nhánh [**`research-framework`**](https://github.com/nguyenthanhsang2306/khanhchos/tree/research-framework) để giữ nhánh `main` / `arduino-uno-r3` gọn nhẹ.
 
 ### 4.1. Cấu trúc thư mục trên nhánh `research-framework`
 * [`configs/default.yaml`](https://github.com/nguyenthanhsang2306/khanhchos/blob/research-framework/configs/default.yaml): cấu hình cổng Serial, cửa sổ trượt `100 ms` (`10` mẫu, bước `20 ms`), chia buổi `Train [1,2,3]` / `Val [4]` / `Test [5,6]`, ngưỡng HC-SR04 `20 cm`.
@@ -97,3 +112,19 @@ Toàn bộ cấu trúc dự án chuẩn hóa theo mẫu `xauskeleton/DL_Training
 1. **Chốt phần cứng giai đoạn đầu (P1–P2):** Test dứt điểm lọc RC `10 kΩ + 10 µF` trên 3 hàng lỗ breadboard, rồi lắp Op-Amp với `LM358` (5 V) hoặc `OP07CP` (nguồn pin `7.4–12 V`); hoàn thiện đo khảo sát sai số HC-SR04 (tấm phẳng vs nghiêng góc vs mút mềm).
 2. **Mua bổ sung linh kiện còn thiếu:** `MPU6050` (+ chuyển mức I²C nếu cần), `TB6612FNG`, khung xe + 2 motor + bánh, công tắc hành trình (`D3`), nút nhấn (`D4`) và bộ pin `2S 18650` + sạc `TP4056`.
 3. **Thu dữ liệu thật & huấn luyện (P3–P7):** Chuyển sang nhánh `research-framework` (`git checkout research-framework`), cài `.venv`, dùng `collect.py` thu đủ `240` lượt (6 buổi) vào `data/raw/`, chạy `python main.py --mode train` để xuất `collision_tree.h` thật nạp lên UNO R3 và kiểm thử xe chạy độc lập.
+4. **Hợp nhất firmware:** khi đủ linh kiện, gộp `test_hcsr04` + `uno_hcsr04_op07` vào firmware `car_collector_demo` (nhánh `research-framework`) và giữ đúng bảng chân chuẩn của xe.
+
+---
+
+## 6. Bảng tổng kết trạng thái
+
+| Hạng mục | Trạng thái |
+| :--- | :--- |
+| Nạp code UNO R3 (driver CH340 `3.5.2019.1`) | ✅ Xong |
+| HC-SR04 đo khoảng cách, LED `D13` báo `≤ 20 cm` | ✅ Xong |
+| Lọc RC `10 kΩ + 10 µF` trên breadboard | ⏳ Cần test lại từng hàng lỗ |
+| Tầng OP07CP (đệm + so sánh) | ⏳ Chờ đổi `LM358`/`MCP6002` hoặc nguồn `7.4–12 V` |
+| Test màn ST7789 1.54" trên UNO (Software SPI) | ✅ PASS 100% |
+| Micro INMP441 trên UNO | ❌ Không khả thi → chuyển nhánh `esp32-s3-n16r8` |
+| MPU6050, TB6612FNG, khung xe, pin 2S | 🛒 Chưa mua |
+| Pipeline Python `research-framework` (dữ liệu mô phỏng) | ✅ Chạy demo PASS |

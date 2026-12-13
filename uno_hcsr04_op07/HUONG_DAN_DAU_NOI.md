@@ -30,7 +30,7 @@ V-(GND)4 |       | 5  NC
 
 1. **`OP07CP` KHÔNG phải op-amp rail-to-rail**:
    * Khi cấp nguồn đơn `5V` (`V+ = 5V`, `V- = GND`) trực tiếp từ UNO R3, vùng điện áp ngõ vào & ngõ ra tuyến tính của `OP07CP` chỉ nằm khoảng **`1.4 V` đến `3.6 V`** (nó không xuống sát `0 V` và cũng không lên sát `5 V`).
-   * Vì vậy, file [uno_hcsr04_op07.ino](file:///d:/adruino%20R3/uno_hcsr04_op07/uno_hcsr04_op07.ino) đã **chủ động ánh xạ khoảng cách `0..50 cm` thành PWM `80..180` (`~1.57 V .. 3.53 V`)** — nằm gọn trong vùng hoạt động chuẩn của `OP07CP` ngay trên nguồn `5 V` từ cổng USB.
+   * Vì vậy, file [uno_hcsr04_op07.ino](uno_hcsr04_op07.ino) đã **chủ động ánh xạ khoảng cách `0..50 cm` thành PWM `80..180` (`~1.57 V .. 3.53 V`)** — nằm gọn trong vùng hoạt động chuẩn của `OP07CP` ngay trên nguồn `5 V` từ cổng USB.
    * Ở mốc **`20 cm`**, điện áp xuất ra ở `D5` là **PWM `120` ≈ `2.35 V`**.
 2. **Cảnh báo nếu cấp nguồn ngoài `9 V–12 V` cho `OP07CP`**:
    * Nếu bạn cấp `V+` bằng pin `9 V` hoặc adapter `12 V` (nhớ nối chung `GND` với UNO), ngõ ra chân 6 có thể lên tới ~`7.5 V–10.5 V`.
@@ -63,7 +63,7 @@ V-(GND)4 |       | 5  NC
 | Nút chạy lại *(tạm dùng dây jumper)* | `D4` | Chạm vào `GND` để nhả chốt dừng |
 
 **Chạy thử:**
-1. Mở [uno_hcsr04_op07.ino](file:///d:/adruino%20R3/uno_hcsr04_op07/uno_hcsr04_op07.ino) trong Arduino IDE, chọn Board **Arduino UNO**, nạp code.
+1. Mở [uno_hcsr04_op07.ino](uno_hcsr04_op07.ino) trong Arduino IDE, chọn Board **Arduino UNO**, nạp code.
 2. Mở **Serial Monitor** ở tốc độ **`115200 baud`**.
 3. Đưa quyển sách/bìa cứng lại gần `≤ 20 cm`: sau 2 lần đo liên tiếp, **LED `D13` sáng** và cột `state` chuyển sang `STOPPED` (`SW_DIST<=20`).
 4. Kéo vật cản ra xa `> 20 cm` rồi chạm dây `D4` xuống `GND` (hoặc gõ `r` + Enter trên Serial Monitor): `D13` tắt, xe về `RUNNING`.
