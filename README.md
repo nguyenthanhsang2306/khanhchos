@@ -1,49 +1,80 @@
-# Khanh_beo — Kho dự án vi điều khiển (bộ khung tổng quan)
+# Khanh_beo — Bộ khung tổng quan kho dự án vi điều khiển
 
-Nhánh `main` là **bộ khung tổng quan / mục lục** của repo. Mỗi vi điều khiển (hoặc mảng nghiên cứu) được tách thành **một nhánh riêng**, có `README.md` và `NHAT_KY_TIEN_DO.md` độc lập để không lẫn code, sơ đồ chân và linh kiện giữa các bo.
+Nhánh `main` là **bộ khung sạch (mục lục tổng quan)** của repo: chỉ gồm [`README.md`](README.md) và [`.gitignore`](.gitignore), **không chứa mã nguồn hay tài liệu riêng** của bất kỳ vi điều khiển nào.
+
+Toàn bộ mã nguồn firmware, sơ đồ đấu nối và nhật ký tiến độ được tách riêng theo từng nhánh vi điều khiển để không lẫn code, thư viện và mức điện áp logic.
 
 ---
 
-## 1. Bản đồ các nhánh
+## 1. Kho này gồm những gì? (Bản đồ các nhánh)
 
-| Nhánh | Vi điều khiển / Mảng | Nội dung chính | Trạng thái |
+| Nhánh | Vi điều khiển / Nền tảng | Dự án & thành phần chính | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| [`main`](https://github.com/nguyenthanhsang2306/khanhchos/tree/main) | — (bộ khung) | Mục lục này + bản chụp ban đầu của dự án Arduino UNO R3 | Ổn định |
-| `arduino-uno-r3` | **Arduino UNO R3** (ATmega328P, CH340) | Xe mini dừng trước vật cản HC-SR04 + OP07CP, test màn ST7789 trên UNO, kế hoạch xe phát hiện va chạm | Đang phát triển (cục bộ) |
-| [`research-framework`](https://github.com/nguyenthanhsang2306/khanhchos/tree/research-framework) | Arduino UNO R3 + Python | Pipeline thu dữ liệu MPU6050, sanity check, huấn luyện Decision Tree, xuất `collision_tree.h` | Khung đã chạy demo |
-| `esp32-s3-n16r8` | **ESP32-S3-CAM N16R8** (16 MB Flash + 8 MB PSRAM, OV2640) | Robot **Xiaozhi AI** (`xiaozhi-esp32`): màn ST7789 1.54", micro I2S INMP441, loa 8 Ω 2 W, nguồn pin 16340 | Đang gom linh kiện (cục bộ) |
+| [`main`](https://github.com/nguyenthanhsang2306/khanhchos/tree/main) | — *(Chỉ là bộ khung)* | Chỉ chứa mục lục [`README.md`](README.md) + [`.gitignore`](.gitignore) làm điểm xuất phát sạch cho các nhánh mới | Bộ khung chuẩn |
+| `arduino-uno-r3` | **Arduino UNO R3** (ATmega328P, CH340, logic `5 V`) | Xe mini dừng trước vật cản & phát hiện va chạm: cảm biến siêu âm **HC-SR04**, mạch lọc RC + op-amp **OP07CP**, test màn **ST7789 1.54"** trên UNO (Software SPI), tài liệu kế hoạch và nhật ký riêng | Đang phát triển *(cục bộ)* |
+| [`research-framework`](https://github.com/nguyenthanhsang2306/khanhchos/tree/research-framework) | **Arduino UNO R3 + Python** | Bộ khung nghiên cứu & pipeline ML: thu dữ liệu **MPU6050** qua Serial, sanity check, huấn luyện **Decision Tree**, xuất `collision_tree.h` và firmware xe đầy đủ (`HC-SR04` + `MPU6050` + `TB6612FNG`) | Khung đã chạy demo |
+| `esp32-s3-n16r8` | **ESP32-S3-CAM N16R8** (16 MB Flash + 8 MB PSRAM, logic `3.3 V`) | Robot **Xiaozhi AI** (`xiaozhi-esp32`): bo **ESP32-S3-CAM + OV2640**, màn **ST7789 1.54" 240×240**, micro số I2S **INMP441** (`CU212906`), loa **8 Ω 2 W** *(chờ `MAX98357A`)*, nguồn **2× pin 16340 song song (1S)** + mạch sạc xả `5 V 2 A` | Đang chuẩn bị phần cứng *(cục bộ)* |
 
-> Các nhánh `arduino-uno-r3` và `esp32-s3-n16r8` hiện mới nằm ở máy cục bộ, chưa push lên GitHub.
+> **Lưu ý đồng bộ:** Các nhánh `arduino-uno-r3` và `esp32-s3-n16r8` hiện đang nằm ở **máy cục bộ**, chưa push lên GitHub (`origin`).
 
----
+### Cấu trúc tổng thể của các nhánh
 
-## 2. Chuyển nhanh giữa các nhánh
-
-```powershell
-git switch arduino-uno-r3        # Dự án xe Arduino UNO R3
-git switch research-framework    # Bộ khung nghiên cứu Python + firmware UNO R3
-git switch esp32-s3-n16r8        # Robot Xiaozhi AI trên ESP32-S3-CAM N16R8
-git switch main                  # Quay về mục lục
+```text
+Khanh_beo/
+├── [main]  (bộ khung sạch — không chứa code vi điều khiển)
+│   ├── README.md
+│   └── .gitignore
+│
+├── [arduino-uno-r3]  (mã nguồn & tài liệu Arduino UNO R3)
+│   ├── README.md
+│   ├── NHAT_KY_TIEN_DO.md
+│   ├── Ke_hoach_xe_Arduino_phat_hien_va_cham.docx
+│   ├── test_hcsr04/
+│   ├── uno_hcsr04_op07/
+│   └── test_tft_st7789/
+│
+├── [research-framework]  (pipeline Python + firmware UNO R3 hoàn chỉnh)
+│   ├── README.md
+│   ├── main.py / collect.py / inference.py
+│   ├── configs/
+│   ├── docs/
+│   ├── firmware/
+│   └── src/
+│
+└── [esp32-s3-n16r8]  (Robot Xiaozhi AI trên ESP32-S3-CAM N16R8)
+    ├── README.md                                  # Danh sách linh kiện, sơ đồ GPIO, nguồn 2×16340 song song 1S
+    └── NHAT_KY_TIEN_DO.md                         # Nhật ký test màn ST7789, nhận diện INMP441, tiến độ phần cứng
 ```
 
 ---
 
-## 3. Quy ước chung cho mọi nhánh vi điều khiển
+## 2. Chuyển nhánh nhanh & tạo nhánh cho vi điều khiển mới
 
-1. Mỗi nhánh **chỉ chứa code/tài liệu của đúng 1 họ vi điều khiển**. Không trộn sketch UNO (5 V) với firmware ESP32-S3 (3.3 V).
-2. Mỗi nhánh có tối thiểu:
-   * `README.md` — mô tả dự án, danh sách linh kiện, sơ đồ chân, cách build/nạp.
-   * `NHAT_KY_TIEN_DO.md` — nhật ký tiến độ, sự cố phần cứng & bài học thực nghiệm.
-3. Ghi rõ **mức điện áp logic** (5 V hay 3.3 V) trước mọi bảng đấu dây.
-4. Commit nhỏ, thông điệp rõ ràng; chỉ push khi đã kiểm tra trên phần cứng thật.
+### 2.1. Chuyển sang nhánh chứa mã nguồn
+
+```powershell
+git switch arduino-uno-r3        # Mở code & nhật ký Arduino UNO R3
+git switch research-framework    # Mở pipeline Python + firmware xe UNO R3
+git switch esp32-s3-n16r8        # Mở dự án Robot Xiaozhi AI (ESP32-S3-CAM N16R8)
+git switch main                  # Quay lại khung tổng quan
+```
+
+### 2.2. Tạo nhánh mới từ bộ khung `main`
+
+Khi bắt đầu dự án trên một vi điều khiển khác (ví dụ STM32, RP2040, ESP32-C3...), tạo nhánh thẳng từ `main` để có khung sạch gồm `README.md` và `.gitignore`, không dính code cũ của UNO hay ESP32-S3:
+
+```powershell
+git switch main
+git switch -c <ten-vi-dieu-khien>
+```
 
 ---
 
-## 4. Nội dung đang có trên `main`
+## 3. Quy ước chuẩn cho mỗi nhánh vi điều khiển
 
-Các file dưới đây là **bản chụp ban đầu** của dự án Arduino UNO R3 (giữ nguyên để tham chiếu lịch sử). Bản cập nhật mới nhất nằm trên nhánh `arduino-uno-r3`.
-
-* [`Ke_hoach_xe_Arduino_phat_hien_va_cham.docx`](Ke_hoach_xe_Arduino_phat_hien_va_cham.docx)
-* [`NHAT_KY_TIEN_DO.md`](NHAT_KY_TIEN_DO.md)
-* [`test_hcsr04/`](test_hcsr04/)
-* [`uno_hcsr04_op07/`](uno_hcsr04_op07/)
+1. **Tách bạch theo vi điều khiển:** Mỗi nhánh chỉ chứa mã nguồn, thư viện và tài liệu của đúng 1 họ vi điều khiển. Tuyệt đối không trộn sketch `5 V` (UNO R3) với firmware `3.3 V` (ESP32-S3).
+2. **Hai file bắt buộc ở thư mục gốc mỗi nhánh:**
+   * `README.md` — mô tả mục tiêu, danh sách linh kiện, bảng chân GPIO/mức điện áp logic và hướng dẫn nạp code.
+   * `NHAT_KY_TIEN_DO.md` — ghi lại quá trình lắp mạch, sự cố thực nghiệm và các bước tiếp theo.
+3. **An toàn phần cứng trước khi chạy:** Luôn ghi rõ điện áp hoạt động (`5 V` hay `3.3 V`), linh kiện còn thiếu và các lưu ý nguồn/chân cấm trong `README.md` trước khi đấu dây thật.
+4. **Quản lý Git gọn gàng:** Commit theo từng mốc rõ ràng trên nhánh riêng; chỉ push lên `origin` khi cần sao lưu hoặc sau khi đã kiểm tra sạch sẽ.

@@ -1,0 +1,15 @@
+# Hệ điều hành & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Firmware build artifacts
+build/
+*.elf
+*.bin
+*.map
