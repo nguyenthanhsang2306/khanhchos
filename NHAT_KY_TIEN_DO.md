@@ -1,89 +1,116 @@
-# Nhật Ký Tiến Độ — Robot Xiaozhi AI trên ESP32-S3-CAM N16R8
+# Nhật Ký Tiến Độ — Robot Trợ Lý Xiaozhi AI (ESP32-S3-CAM N16R8)
 
-* **Nhánh:** `esp32-s3-n16r8` (đổi tên từ `test-st7789-sound-cu212906`, đã xóa toàn bộ file Arduino UNO R3).
-* **Cập nhật lần cuối:** 14/12/2026.
-* **Tài liệu chính:** [README.md](README.md) (linh kiện, phân bổ GPIO, sơ đồ nguồn).
-
----
-
-## 1. Bối cảnh & lý do chuyển sang ESP32-S3
-
-* Ban đầu màn **ST7789 1.54"** và micro **INMP441** được thử trên **Arduino UNO R3** (nhánh cũ `test-st7789-sound-cu212906`).
-* Kết luận sau thử nghiệm (10–11/12/2026):
-  * UNO R3 **kéo được màn ST7789** nhưng phải qua trở hạ áp và Software SPI chậm (~`200–300 kHz`).
-  * UNO R3 **không đọc được INMP441**: không có I2S phần cứng, micro cần `SCK` liên tục `0.5–3.2 MHz` và chỉ chịu `≤ 3.6 V`.
-* Mục tiêu mới: làm **robot Xiaozhi AI** (`xiaozhi-esp32`) → chọn **ESP32-S3 bản N16R8** (bắt buộc có PSRAM để chạy xử lý âm thanh, wake word, giao diện LVGL).
+* **Nhánh làm việc:** `esp32-s3-n16r8` · **Nhánh khung chuẩn:** `main`
+* **Ngày khởi tạo mới:** `14/12/2026`
+* **Trạng thái tổng thể:** **`Đã hoàn thành Bước 1 (bo ESP32-S3-N16R8), Bước 2 (chốt bảng GPIO PCB V1695) và Bước 3 (PASS màn hình ST7789 trên ESP32-S3) — Sẵn sàng sang Bước 4 (micro INMP441).`** *(Nhật ký cũ trước khi bắt đầu lại được lưu trong lịch sử Git tại commit `8ae1060`, không tính vào tiến độ lượt này.)*
 
 ---
 
-## 2. Nhật ký theo mốc thời gian
+## 1. Mục tiêu & Quy tắc bắt buộc trước khi làm
 
-### 10/12/2026 — Test màn ST7789 1.54" Ver:1.1 (trên UNO R3, tham chiếu)
-* **Sự cố cầu thiếc:** mối hàn hàng chân bị dính thiếc chập **`GND–VCC`** → đã vệ sinh, tách cầu thiếc trước khi cấp điện lại.
-* **Sự cố màn chỉ nháy 1 lần rồi trắng:** thư viện Adafruit gửi lệnh khởi tạo ở `8 MHz` trước khi hạ tốc SPI; qua điện trở nối tiếp tín hiệu bị méo → chuyển sang **Software SPI** thì chạy.
-* **Kết quả: PASS 100%** — đủ 5 màu, viền 240×240 đủ 4 góc, chữ rõ, bộ đếm chạy đều, không sọc/điểm chết. Nhiễu "muối tiêu" lúc vừa cấp điện là GRAM chưa khởi tạo (bình thường; trên ESP32-S3 SPI `40 MHz` sẽ gần như không thấy).
-* **Soi bo màn:** có IC hạ áp **U7 `W206-3.3`** và **5 trở `470 Ω`** nối tiếp đường tín hiệu → khi dùng với ESP32-S3 (logic 3.3 V) **cắm thẳng, không cần thêm trở phân áp**.
-* Sketch & hướng dẫn test trên UNO được lưu ở nhánh `arduino-uno-r3` (`test_tft_st7789/`).
+### 1.1. Mục tiêu dự án
+Phát triển robot trợ lý AI cá nhân tiếng Việt trên nền **ESP32-S3-CAM N16R8**, ưu tiên chạy ổn định qua nguồn USB rồi mở rộng từng phần:
+* Hội thoại tiếng Việt hai chiều qua Wi-Fi và hiển thị biểu cảm trên màn hình TFT ST7789.
+* Quan sát và phân tích hình ảnh theo yêu cầu qua camera OV2640.
+* Hỗ trợ học tập, ghi nhớ thông tin được cho phép, mở rộng sang Edge AI / TinyML và nâng cấp phần cứng về sau.
 
-### 10/12/2026 — Nhận diện micro "CU212906"
-* Hàng chân `Vdd, GND, SD, L/R, WS, SCK` → micro số **MEMS I2S INMP441**; `CU212906` là **mã lô** in trên vỏ, không phải tên linh kiện.
-* Thuần **3.3 V**; `L/R` nối `GND` = kênh trái.
-
-### 11/12/2026 — Chốt hướng dự án Xiaozhi AI
-* Linh kiện chuẩn của Xiaozhi: ESP32-S3 N16R8 + INMP441 + MAX98357A + loa 4–8 Ω + màn ST7789/OLED.
-* Đã có sẵn: màn ST7789, INMP441. Cần mua: ESP32-S3 N16R8, MAX98357A, loa.
-
-### 13/12/2026 — Nhận hàng đợt 1
-
-| # | Linh kiện | SL | Tình trạng |
-| :-: | :--- | :-: | :--- |
-| 1 | Bảng phát triển CAM ESP32-S3 N16R8 WiFi + Bluetooth + camera OV2640 | 1 | ✅ Đã nhận — chưa cấp điện test |
-| 2 | Màn TFT LCD 1.54" ST7789 SPI Ver:1.1 240×240 (U7 `W206-3.3`, 5 trở `470 Ω`) | 1 | ✅ Đã test PASS 100% (trên UNO R3) |
-| 3 | Cảm biến âm thanh INMP441 MEMS I2S (`Vdd, GND, SD, L/R, WS, SCK`, 3.3 V, lô `CU212906`) | 1 | ✅ Đã nhận — chờ test I2S trên ESP32-S3 |
-| 4 | Loa mini mỏng 8 Ω 2 W (3525) | 1 | ✅ Đã nhận — **chờ MAX98357A** |
-| 5 | Pin sạc 16340 CR123A 3.7 V 1300 mAh đầu nhọn | 2 | ✅ Đã nhận — cần đo áp từng viên trước khi ghép |
-| 6 | Mạch sạc xả pin dự phòng 5 V 2 A Type-C 1S 3.7 V (chưa hàn cổng USB) | 1 | ✅ Đã nhận — cần hàn dây ngõ ra |
-| 7 | Dây đồng câu mạch 0.1 mm 1 lõi (combo 3 cuộn) | 1 | ✅ Đã nhận |
-| 8 | Bộ 15 món mỏ hàn thiếc chỉnh nhiệt Shengbo CXQ2032 60 W 220 V | 1 | ✅ Đã nhận |
-
-### 14/12/2026 — Tái cấu trúc repo
-* Đổi tên nhánh `test-st7789-sound-cu212906` → **`esp32-s3-n16r8`**, xóa toàn bộ file Arduino UNO R3 trên nhánh này.
-* Viết mới `README.md` + `NHAT_KY_TIEN_DO.md` riêng cho ESP32-S3 / Xiaozhi AI.
-* Phần UNO R3 tách sang nhánh `arduino-uno-r3`; nhánh `main` giữ vai trò mục lục.
+### 1.2. Nguyên tắc an toàn & Kỷ luật ghi nhận
+* **Chỉ dùng nguồn USB** ở các bước đầu; **chưa dùng pin 16340 & mạch sạc xả `5 V 2 A`** khi chưa xác minh đầy đủ hóa học cell, BMS, IC sạc (`R_PROG`) và chống dòng ngược.
+* **Không nối loa `8 Ω 2 W` trực tiếp vào GPIO** (bắt buộc qua ampli I²S như `MAX98357A`); dây đồng `0.1 mm` chỉ dùng cho tín hiệu ngắn, không dùng làm dây nguồn hoặc dây loa.
+* **Không suy đoán GPIO từ tên `N16R8`** và **không lấy kết quả Arduino UNO làm kết quả ESP32-S3**.
+* Phân biệt rõ 4 trạng thái: **Viết code | Compile | Nạp bo | Đo thực tế**; không đưa mật khẩu Wi-Fi, token hay khóa bí mật vào nhật ký hoặc Git.
 
 ---
 
-## 3. Các lưu ý kỹ thuật đã chốt
+## 2. Linh kiện hiện có (trạng thái xuất phát)
 
-1. **Thiếu mạch khuếch đại I2S `MAX98357A`** → **không nối thẳng loa 8 Ω 2 W vào GPIO ESP32-S3** (GPIO chỉ chịu vài chục mA, không đẩy được loa và sẽ hỏng chân/chip). Chưa có MAX98357A thì robot chỉ nghe + hiển thị, chưa nói được.
-2. **Pin 16340 ghép SONG SONG (1S, 3.7 V)** cho mạch sạc xả 5 V 2 A:
-   * `+` nối `+`, `−` nối `−` → vào `B+ / B−`. **Không nối tiếp** (7.4 V sẽ cháy mạch sạc 1S).
-   * Đo áp 2 viên trước khi ghép, chênh lệch **< 0.1 V**; cùng loại, cùng dung lượng.
-3. **Dây đồng 0.1 mm chỉ dùng câu tín hiệu** — không dùng cho dây nguồn (pin, 5 V, GND chính) hay dây loa; dùng dây 22–24 AWG.
-4. **Tránh trùng GPIO với camera OV2640** (`4–13`, `15–18`), Flash (`26–32`), PSRAM Octal (`35–37`), USB (`19/20`), UART0 (`43/44`), strapping (`0, 3, 45, 46`). Phương án đề xuất cho ST7789 / INMP441 / MAX98357A nằm ở [README.md mục 4.2](README.md) — **chưa test, phải đối chiếu silkscreen bo thật** (khe thẻ TF ở `38–40`, LED ở `GPIO2/48` nếu có).
-5. **Hàn mạch:** nhiệt mỏ hàn ~`320–350 °C` với thiếc có chì; kiểm tra cầu thiếc bằng đồng hồ thông mạch giữa `GND–VCC` **trước khi cấp điện** (bài học từ sự cố màn ST7789).
-
----
-
-## 4. Bảng trạng thái tổng hợp
-
-| Hạng mục | Trạng thái |
-| :--- | :--- |
-| Màn ST7789 1.54" hoạt động | ✅ PASS (trên UNO R3) — ⏳ chưa test trên ESP32-S3 |
-| ESP32-S3-CAM N16R8 cấp điện, nạp `Blink`/kiểm tra PSRAM 8 MB | ⏳ Chưa làm |
-| Camera OV2640 (`CameraWebServer`) | ⏳ Chưa làm |
-| Micro INMP441 thu âm qua I2S | ⏳ Chưa làm |
-| Loa 8 Ω 2 W phát âm | 🛒 Chờ mua `MAX98357A` |
-| Khối nguồn 2×16340 song song + mạch sạc 5 V 2 A | ⏳ Chưa lắp (cần dây 22–24 AWG) |
-| Nạp firmware `xiaozhi-esp32` | ⏳ Chưa làm |
+| # | Linh kiện | Trạng thái ban đầu | Lưu ý an toàn / kiểm chứng |
+| :-: | :--- | :--- | :--- |
+| 1 | **ESP32-S3-CAM N16R8 + Camera OV2640** | ✅ Bo ESP32-S3-N16R8 PASS Bước 1 (16 MiB Flash + 8 MiB OPI PSRAM); Camera `TY-OV2640-V1.0` chưa kiểm thử | `[Board-Schematic / PCB]` + `[Measured-Log]`: PCB `ESP32-S3 WROOM` (`V1695 127294G_Y1127_231016`), cầu `CH343P` (`USB-UART`), `USB-OTG`, LDO `1117C 33`, khe SD (`GPIO38–40`), LED `IO2` (`GPIO2`), RGB LED (`GPIO48`), Camera 14 chân (`GPIO4–13, 15–18`), PSRAM (`GPIO35–37`). |
+| 2 | **TFT ST7789 1.54" 240×240 SPI** | ✅ PASS trên ESP32-S3 (Bước 3 — Hardware SPI PASS tới `40 MHz`, ~`27–28 ms/frame`, SPI_MODE0, RGB, INVON) | `[Board-Schematic / PCB]` + `[Measured-Log]` (`1.54TFT-SPI-ST7789 Ver:1.1`): 8 chân `GND, VCC, SCL, SDA, RST, DC, CS, BL`, LDO `U7`, transistor đèn nền `U6`, dãy trở nối tiếp `470 Ω` (`471`). Đấu thực tế trên S3: `VCC=5V`, `BL=3V3`, `SCL=21`, `SDA=47`, `RST=2`, `DC=14`, `CS=38` (khe SD trống). |
+| 3 | **Micro INMP441 I²S** | ⏳ Chưa kiểm thử | Chỉ cấp nguồn `3.3 V` (tối đa `3.6 V`), không cấp `5 V`. |
+| 4 | **Loa `8 Ω 2 W`** | ⏳ Chưa kiểm thử | Cần ampli I²S, cấm nối thẳng vào GPIO. |
+| 5 | **Mạch khuếch đại I²S `MAX98357A`** | 🛒 Chưa xác nhận có / chưa mua | Cần xác nhận trước khi thực hiện bước kiểm thử loa. |
+| 6 | **2× Pin 16340 + Mạch sạc xả Type-C `5 V 2 A`** | ⛔ Chưa sử dụng | Tạm loại khỏi nguyên mẫu để chờ xác minh an toàn. |
+| 7 | **Dây đồng `0.1 mm` + Dụng cụ hàn** | ⏳ Chưa sử dụng | Dây `0.1 mm` chỉ dùng tín hiệu; nguồn/loa cần dây `22–24 AWG`. |
 
 ---
 
-## 5. Các bước tiếp theo
+## 3. Bảng tiến độ theo từng bước
 
-1. **Mua `MAX98357A`** (+ dây 22–24 AWG, đế pin 16340 kép).
-2. **Kiểm tra bo ESP32-S3-CAM:** cài core `esp32` (Arduino IDE) hoặc ESP-IDF 5.x, chọn `ESP32S3 Dev Module`, `Flash 16MB`, `PSRAM: OPI PSRAM`; in `ESP.getPsramSize()` để xác nhận đủ 8 MB; chạy `CameraWebServer` để xác nhận camera và **chốt sơ đồ chân camera thật** của bo.
-3. **Test từng khối theo bảng GPIO đề xuất:** ST7789 (Hardware SPI `40 MHz`) → INMP441 (đo mức âm) → MAX98357A + loa (sóng sin `1 kHz`).
-4. **Lắp khối nguồn:** đo áp 2 viên 16340, ghép song song, hàn dây ra 5 V; đo dòng tiêu thụ khi WiFi + loa hoạt động.
-5. **Nạp `xiaozhi-esp32`:** cấu hình bo breadboard + LCD 240×240, sửa chân trong `config.h`, kết nối WiFi và server Xiaozhi, thử hội thoại.
-6. Ghi kết quả từng bước vào nhật ký này và commit trên nhánh `esp32-s3-n16r8`.
+| Bước | Hạng mục | Viết code | Compile | Nạp bo | Đo thực tế | Trạng thái |
+| :-: | :--- | :-: | :-: | :-: | :-: | :--- |
+| **Bước 1** | Kiểm tra bo ESP32-S3 trần (Chip, Flash, PSRAM, heap, reset) | ✅ Đã xong | ✅ Đã xong | ✅ Đã xong | ✅ PASS | ✅ Hoàn thành (14/12/2026) |
+| **Bước 2** | Xác minh ảnh 2 mặt PCB thật & chốt bảng GPIO chống xung đột | — | — | — | — | ✅ Hoàn thành (14/12/2026) |
+| **Bước 3** | Kiểm thử độc lập màn hình ST7789 trên ESP32-S3 | ✅ Đã xong | ✅ Đã xong | ✅ Đã xong | ✅ PASS | ✅ Hoàn thành (14/12/2026) |
+| **Bước 4** | Kiểm thử độc lập micro INMP441 (I²S simplex `16 kHz`) | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa thực hiện |
+| **Bước 5** | Kiểm thử độc lập ampli `MAX98357A` + loa `8 Ω 2 W` | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa thực hiện |
+| **Bước 6** | Kiểm thử độc lập camera OV2640 theo yêu cầu | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa thực hiện |
+| **Bước 7** | Tích hợp firmware `xiaozhi-esp32` (ESP-IDF `6.0.1+`) bản USB ổn định | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa thực hiện |
+| **Bước 8** | Mở rộng thị giác theo yêu cầu, học tập, ghi nhớ có phép & Edge AI / TinyML | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa thực hiện |
+| **Bước 9** | Nâng cấp phần cứng & hệ nguồn pin sau khi xác minh an toàn | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa | ⬜ Chưa thực hiện |
+
+> *Ghi chú trạng thái thực hành: **Bước 1** ([01_board_info.ino](tests/arduino/01_board_info/01_board_info.ino)) và **Bước 3** ([02_st7789_test.ino](tests/arduino/02_st7789_test/02_st7789_test.ino)) đã nạp & đo PASS thực tế trên bo thật; **Bước 2** đã chốt bảng GPIO từ PCB thật; các **Bước 4–9** chưa thực hiện.*
+
+---
+
+## 4. Nhật ký thực hành theo ngày
+
+### 14/12/2026 — Bước 1: Kiểm tra bo trần ESP32-S3-CAM N16R8 (PASS)
+* **Trạng thái 4 mức:** Viết code (`✅`) | Compile (`✅`) | Nạp bo (`✅`) | Đo thực tế (`✅ PASS`)
+* **Phần cứng & PCB xác nhận từ ảnh 2 mặt (`[Board-Schematic / PCB]`):**
+  * Module khắc `ESP32-S3-N16R8`, PCB mặt trước `ESP32-S3 WROOM`, mặt sau `V1695 127294G_Y1127_231016`, camera `TY-OV2640-V1.0` (chưa kích hoạt).
+  * Cầu USB–UART `WCH CH343P` (`USB-UART`), cổng `USB-OTG` (`GPIO19/20`), LDO `1117C 33`, nút `EN/RST` & `BOOT IO0`, LED `IO2` (`GPIO2`) và RGB LED (`GPIO48`).
+  * Silkscreen mặt sau phân nhóm: Camera (`—`: `GPIO4–13, 15–18`), khe thẻ SD (`~`: `GPIO38, 39, 40`), Octal PSRAM (`•`: `GPIO35, 36, 37`).
+* **Thiết lập Arduino IDE 2.3.7 (`esp32:esp32 3.3.12`) cho cổng `USB-UART (CH343P)`:**
+  * `Board: ESP32S3 Dev Module` · `Flash Mode: QIO 80MHz` · `Flash Size: 16MB (128Mb)` · `PSRAM: OPI PSRAM` · `Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)` · `USB Mode: Hardware CDC and JTAG` · `Upload Mode: UART0 / Hardware CDC` · `USB CDC On Boot: Disabled` · `Serial Monitor: 115200 baud`.
+* **Kết quả đo thực tế (`[Measured-Log]`, `tests/arduino/01_board_info/01_board_info.ino`):**
+  * `Chip = ESP32-S3, revision = 2, cores = 2`
+  * `SDK = v5.5.5`, `reset reason (esp_reset_reason_t) = 1` (`ESP_RST_POWERON`)
+  * `Flash physical = 16777216 bytes (16.00 MiB)`
+  * `PSRAM initialized = YES` · `PSRAM detected = 8388608 bytes (8.00 MiB)`
+  * `PSRAM heap total = 8388608 bytes (8.00 MiB)` · `PSRAM heap free = 8384788 bytes (8.00 MiB)`
+  * `Internal 8-bit heap free = 356500 bytes (0.34 MiB)` (ổn định giữa các chu kỳ)
+  * `Uptime`: tăng đều `5813 ms` → `10847 ms` (`+5034 ms`, không reset lặp)
+* **Việc tiếp theo:** Chốt bảng chân GPIO ở Bước 2 (xác nhận có dùng khe thẻ SD hay không) và kiểm tra ảnh mặt sau màn ST7789 1.54" Ver:1.1 trước khi chuyển sang Bước 3.
+
+### 14/12/2026 — Bước 2 & Chuẩn bị Bước 3: Chốt bảng GPIO & Verify `02_st7789_test.ino`
+* **Trạng thái 4 mức (Bước 3):** Viết code (`✅`) | Compile (`✅`) | Nạp bo (`⏳ Chưa`) | Đo thực tế (`⏳ Chưa`)
+* **Xác minh mặt sau màn hình (`[Board-Schematic / PCB]`):** `1.54TFT-SPI-ST7789 Ver:1.1`, hàng 8 chân `GND, VCC, SCL, SDA, RST, DC, CS, BL`, LDO `U7`, transistor đèn nền `U6`, dãy trở nối tiếp `470 Ω` (`471`), mối hàn header sạch.
+* **Bảng GPIO đã chốt cho PCB `V1695` (để trống khe thẻ MicroSD để mở khóa `GPIO38–40`):**
+  * **Chừa cố định:** Camera OV2640 (`4–13, 15–18`), Flash (`26–32`), Octal PSRAM (`35–37`), `USB-OTG` (`19–20`), `USB-UART` (`43–44`), Strapping (`0, 3, 45, 46`).
+  * **ST7789 (SPI2 Hardware):** `SCL=21`, `SDA=47`, `DC=14`, `RST=2` (chung LED `IO2`), `CS=38` (dùng `SD_CMD`), `VCC=3V3`, `BL=3V3`, `GND=GND`.
+  * **INMP441 (I²S0 Simplex RX — Bước 4):** `SCK=41`, `WS=42`, `SD=1`, `L/R=GND`, `Vdd=3V3`.
+  * **MAX98357A (I²S1 Simplex TX — Bước 5):** `BCLK=39`, `LRC=40`, `DIN=48` (hoặc `GPIO38` nếu `TFT_CS=GND`).
+* **Kết quả biên dịch `tests/arduino/02_st7789_test/02_st7789_test.ino` (`arduino-cli compile`, zero thư viện ngoài):**
+  * FQBN (`USB-UART CH343P`): `esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default`
+  * **Exit `0`**, Sketch `314548 bytes` (`9%` / `3145728 bytes`), Global variables `23208 bytes` (`7%` / `327680 bytes`).
+* **Việc tiếp theo:** Kiểm tra lại không chập `GND–VCC` trên màn ST7789, đấu đúng 8 dây ở trạng thái rút nguồn USB, nạp `02_st7789_test.ino`, thử nâng xung `10 -> 20 -> 40 MHz` qua phím `s` và chụp ảnh màn hình hiển thị khung viền 4 góc + gửi log Serial.
+
+### 14/12/2026 — Bước 3: Kiểm thử độc lập màn hình ST7789 trên ESP32-S3 (PASS)
+* **Trạng thái 4 mức:** Viết code (`✅`) | Compile (`✅`) | Nạp bo (`✅`) | Đo thực tế (`✅ PASS`)
+* **Đấu dây thực tế:** `GND→GND`, `VCC→5V` (qua LDO `U7` trên bo màn), `BL→3V3`, `SCL→GPIO21`, `SDA→GPIO47`, `RST→GPIO2`, `DC→GPIO14`, `CS→GPIO38` (khe thẻ MicroSD trống). *(Ghi chú: dòng chữ `VCC=3V3` in trên Serial là chuỗi cố định trong sketch; phần cứng đấu thật `VCC=5V`, `BL=3V3`).*
+* **Kết quả đo thực tế (`[Measured-Log]`, ảnh chụp + Serial Monitor `115200 baud`, `02_st7789_test.ino`):**
+  * Cấu hình chạy chuẩn ngay lần đầu: `spi=10 MHz`, `mode=SPI_MODE0`, `rot=0` (`xOff=0, yOff=0`), `invert=ON (INVON 0x21)`, `order=RGB`.
+  * Hiển thị ảnh thật: nền đen sâu, viền trắng 2 px sát đủ 4 cạnh không cắt mép, 4 ô góc chuẩn (`TL=Đỏ`, `TR=Lục`, `BL=Lam`, `BR=Vàng`), 6 cột màu (`Đỏ, Lục, Lam, Vàng, Cyan, Tím`) sắc nét không sọc rác.
+  * Hiệu năng & ổn định: `Fill BLACK -> 96 ms`, `clear=96 ms`, `Reset reason=1` (không sụt áp), `Uptime=20146 ms → 35148 ms` (`+15002 ms`), `Internal free=345004 bytes` (ổn định), `PSRAM free=8384788 bytes` (0 xung đột PSRAM).
+  * Thử nâng xung SPI (phím `s`, `[Measured-Log]` Serial): `spi=40 MHz` đạt `clear=27 ms` (~37 FPS), `Reset reason=1`, `Uptime=147397 → 155902 ms`, `Internal free=345004 bytes`, `PSRAM free=8384788 bytes` (đã xác nhận bằng mắt thật cả `20 MHz` và `40 MHz` đều mượt, sạch nét → chốt `40 MHz` cho LVGL/Xiaozhi, dự phòng `20 MHz`).
+  * Demo biểu cảm liên tục (`tests/arduino/02b_st7789_faces/02b_st7789_faces.ino` bản v1, `[Measured-Log]`): 8 biểu cảm chạy bằng framebuffer RGB565 trên PSRAM (`115.2 KB`), ổn định `0` rò rỉ (`int=345204 B`, `psram=8268048 B`, `rst=1`, `Uptime` bền bỉ tới `273.3 s` / ~4.5 phút); tốc độ thực đo: `10 MHz = 97 ms (~10.3 FPS)`, `20 MHz = 51 ms (~19.6 FPS)`, `40 MHz = 28 ms (~35.7 FPS)`. *(Bản nâng cấp v2 SDF neon bloom đã biên dịch `exit 0`, chờ người dùng nạp thử).*
+* **Việc tiếp theo:** Tùy chọn bấm phím `s` thử nâng tốc SPI lên `20 MHz` / `40 MHz` qua trở `470 Ω`, hoặc chuyển thẳng sang **Bước 4 — Test độc lập micro I²S INMP441**.
+
+```markdown
+### DD/MM/YYYY — Bước X: <Tên hạng mục>
+* **Trạng thái 4 mức:** Viết code (`...`) | Compile (`...`) | Nạp bo (`...`) | Đo thực tế (`...`)
+* **Thiết lập / Cấu hình:** `<cổng USB, tùy chọn board/SDK>`
+* **Kết quả thực tế (đã ẩn bí mật):** `<trích log Serial / thông số đo thật>`
+* **Việc tiếp theo:** `<mục tiêu bước kế>`
+```
+
+---
+
+## 5. Bài học từ lỗi (Lessons Learned)
+
+1. **`Compilation error: Missing FQBN` trong Arduino IDE 2.3.7:** Xảy ra khi chưa chọn bo trong ô `Select Board` / `Tools > Board`. Phải chọn `ESP32S3 Dev Module` trước khi chỉnh các mục cấu hình trong `Tools`.
+2. **`PSRAM initialized = NO` ở lần chạy đầu (`16:54:55`):** Do mặc định của `ESP32S3 Dev Module` là `PSRAM: Disabled`. Luôn kiểm tra bật `Tools > PSRAM: OPI PSRAM` cho bản `N16R8`; không vội kết luận hỏng chip PSRAM trước khi xác nhận lại cấu hình menu.
+3. **Serial dừng im ngay sau `entry 0x403c88b8` (`16:57:05`):** Trên bo hai cổng `USB-UART` + `USB-OTG`, bật `USB CDC On Boot: Enabled` khi cắm cổng `USB-UART` sẽ đẩy `Serial` sang cổng `USB-OTG` không cắm cáp, hoặc chọn nhầm `Flash Mode: OPI 80MHz` (trên N16R8 chỉ PSRAM là `OPI`, còn Flash 16 MB là `QIO 80MHz`). Cấu hình chốt cho cổng `USB-UART (CH343P)` là `Flash Mode: QIO 80MHz` + `PSRAM: OPI PSRAM` + `USB CDC On Boot: Disabled`.
+4. **Cấp nguồn `1.54TFT-SPI-ST7789 Ver:1.1` khi bo `ESP32-S3 WROOM V1695` chỉ có 1 chân `3V3`:** Đấu `VCC → 5V` (qua LDO `U7` trên bo màn) và `BL → 3V3` giúp không cần breadboard chia `3V3`, đèn nền sáng rõ, giảm tải IC `1117C 33` trên ESP32-S3 và vẫn an toàn mức logic `3.3 V` trên 5 đường tín hiệu SPI (không cắm nhầm chân `EN` ngay dưới `3V3`). Cấu hình chuẩn đã xác minh trên tấm nền này: `SPI_MODE0`, `INVON (0x21)`, `RGB`, `rot=0` (`xOff=0, yOff=0`), `10 MHz` đạt `96 ms/frame` không reset.
