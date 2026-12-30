@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     KhanhChos Xiaozhi AI Desktop Robot (ESP32-S3-CAM N16R8) - Unified CLI Entrypoint.
 
