@@ -103,6 +103,9 @@ class TestHardwarePins(unittest.TestCase):
             "#define KHANHCHOS_CAN_EXPORT_FORMAL_SOLDER  0",
             "#define KHANHCHOS_CAN_EMIT_PERIPHERAL_FLASH 0",
             "#define KHANHCHOS_USB_ONLY_POWER_HOLD       1",
+            "#define KHANHCHOS_PCB_RGB_LED_GPIO    48",
+            "#if defined(CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP) && (CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP)",
+            "#if defined(CONFIG_KHANHCHOS_ENABLE_CAMERA) && (CONFIG_KHANHCHOS_ENABLE_CAMERA)",
             "#define PIN_ST7789_SCL       21",
             "#define PIN_ST7789_SDA       47",
             "#define PIN_ST7789_DC        14",
@@ -119,6 +122,62 @@ class TestHardwarePins(unittest.TestCase):
         ]
         for tok in expected_tokens:
             self.assertIn(tok, txt, f"khanhchos_pins.h missing {tok!r}")
+
+    def test_round1_codex_regression_edge_cases(self) -> None:
+        import copy
+
+        # 1. Grounded BTL output (MAX98357A OUT-) must be rejected
+        d1 = copy.deepcopy(self.pinmap)
+        d1["profiles"]["pcb_v1695_locked"]["pins"].append(
+            {"net": "MAX98357A_OUT_MINUS", "gpio": None, "subsystem": "amp", "owner": "max98357a", "direction": "power", "rail_voltage": "0V", "power_rail": "GND", "verification_tier": "DESIGN_ONLY"}
+        )
+        r1 = pin_validator.validate_profile(d1, "pcb_v1695_locked")
+        self.assertFalse(r1["valid"])
+        self.assertIn("VOLTAGE_MISMATCH", r1["actual_error_codes"])
+
+        # 2. Missing INMP441_VDD or mismatched ST7789_BL power_rail must be rejected
+        d2 = copy.deepcopy(self.pinmap)
+        d2["profiles"]["pcb_v1695_locked"]["pins"] = [
+            p for p in d2["profiles"]["pcb_v1695_locked"]["pins"] if p["net"] != "INMP441_VDD"
+        ]
+        r2 = pin_validator.validate_profile(d2, "pcb_v1695_locked")
+        self.assertFalse(r2["valid"])
+        self.assertIn("MISSING_REQUIRED_NET", r2["actual_error_codes"])
+
+        d3 = copy.deepcopy(self.pinmap)
+        for p in d3["profiles"]["pcb_v1695_locked"]["pins"]:
+            if p["net"] == "ST7789_BL":
+                p["power_rail"] = "5V_USB"
+        r3 = pin_validator.validate_profile(d3, "pcb_v1695_locked")
+        self.assertFalse(r3["valid"])
+        self.assertIn("VOLTAGE_MISMATCH", r3["actual_error_codes"])
+
+        # 3. Disabling UART0/Native USB flags without PCB rework must still reject GPIO19/44 reuse on V1695
+        d4 = copy.deepcopy(self.pinmap)
+        d4["profiles"]["pcb_v1695_locked"]["features"]["use_uart0_console"] = False
+        for p in d4["profiles"]["pcb_v1695_locked"]["pins"]:
+            if p["net"] == "INMP441_SD":
+                p["gpio"] = 44
+        r4 = pin_validator.validate_profile(d4, "pcb_v1695_locked")
+        self.assertFalse(r4["valid"])
+        self.assertIn("UART0_COLLISION", r4["actual_error_codes"])
+
+        # 4. Non-camera peripheral stealing DVP GPIO8 while OV2640 is attached must be rejected
+        d5 = copy.deepcopy(self.pinmap)
+        for p in d5["profiles"]["pcb_v1695_locked"]["pins"]:
+            if p["net"] == "ST7789_DC":
+                p["gpio"] = 8
+        r5 = pin_validator.validate_profile(d5, "pcb_v1695_locked")
+        self.assertFalse(r5["valid"])
+        self.assertIn("CAMERA_DVP_GROUP_COLLISION", r5["actual_error_codes"])
+
+        # 5. 3.3V_LDO rail spelling alias must enforce max_current_ma limit
+        d6 = copy.deepcopy(self.pinmap)
+        budget = d6["profiles"]["pcb_v1695_locked"]["power_budget_ma"]
+        budget["3.3V_LDO"] = budget.pop("3V3_LDO") + [{"device": "extra_load", "ma": 500}]
+        r6 = pin_validator.validate_profile(d6, "pcb_v1695_locked")
+        self.assertFalse(r6["valid"])
+        self.assertIn("POWER_RAIL_OVER_BUDGET", r6["actual_error_codes"])
 
     def test_generated_wiring_table_md(self) -> None:
         md_path = GEN_DIR / "wiring_table.md"

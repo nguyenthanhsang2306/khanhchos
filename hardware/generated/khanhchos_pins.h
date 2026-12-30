@@ -32,14 +32,15 @@
 
 /* -------------------------------------------------------------------------- */
 /* Fixed Carrier / Silicon-Reserved Pins (DO NOT REASSIGN)                    */
+/* Note: Physical carrier pads are separate from usable firmware macros.      */
 /* -------------------------------------------------------------------------- */
-#define PIN_BOOT_BUTTON      0
-#define PIN_ONBOARD_LED_IO2  2   /* Shared with ST7789_RST */
-#define PIN_ONBOARD_RGB_LED  48  /* Disabled when MAX98357A DIN uses GPIO48 */
-#define PIN_USB_OTG_DM       19
-#define PIN_USB_OTG_DP       20
-#define PIN_UART0_TX         43
-#define PIN_UART0_RX         44
+#define PIN_BOOT_BUTTON               0
+#define KHANHCHOS_PCB_LED_IO2_GPIO    2   /* Physical carrier pad: shared with ST7789_RST */
+#define KHANHCHOS_PCB_RGB_LED_GPIO    48  /* Physical carrier pad: shared with MAX98357A_DIN */
+#define PIN_USB_OTG_DM                19
+#define PIN_USB_OTG_DP                20
+#define PIN_UART0_TX                  43
+#define PIN_UART0_RX                  44
 
 /* -------------------------------------------------------------------------- */
 /* Display: 1.54" ST7789 240x240 SPI2 [HARDWARE_VERIFIED — Step 3 PASS]       */
@@ -73,13 +74,11 @@
 /* Speaker Amp: MAX98357A I2S1 Simplex TX [DESIGN_ONLY / MISSING — GAP-03]    */
 /* Speaker 8 Ohm 2 W MUST connect across OUT+/OUT- only (never GPIO or GND).  */
 /* -------------------------------------------------------------------------- */
-#ifndef BUILTIN_LED_GPIO
-#define BUILTIN_LED_GPIO     PIN_ONBOARD_RGB_LED
-#endif
-
-#ifdef CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP
+#if defined(CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP) && (CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP)
   /* GPIO48 is reassigned to MAX98357A_DIN; onboard RGB LED MUST be disabled. */
-  #undef BUILTIN_LED_GPIO
+  #ifdef BUILTIN_LED_GPIO
+    #undef BUILTIN_LED_GPIO
+  #endif
   #define BUILTIN_LED_GPIO             (-1)
   #define KHANHCHOS_BUILTIN_LED_DISABLED 1
   #define PIN_MAX98357A_BCLK           39  /* Reuses SD_CLK; keep SD slot empty */
@@ -88,7 +87,15 @@
   #define MAX98357A_I2S_PORT           1
   #define MAX98357A_SAMPLE_RATE_HZ     24000
 #else
-  #define KHANHCHOS_BUILTIN_LED_DISABLED 0
+  /* Profile keeps onboard RGB LED disabled by default on V1695; opt in via CONFIG_KHANHCHOS_USE_RGB_LED=1 */
+  #ifndef BUILTIN_LED_GPIO
+    #if defined(CONFIG_KHANHCHOS_USE_RGB_LED) && (CONFIG_KHANHCHOS_USE_RGB_LED)
+      #define BUILTIN_LED_GPIO KHANHCHOS_PCB_RGB_LED_GPIO
+    #else
+      #define BUILTIN_LED_GPIO (-1)
+    #endif
+  #endif
+  #define KHANHCHOS_BUILTIN_LED_DISABLED 1
   #define PIN_MAX98357A_BCLK_PLANNED   39
   #define PIN_MAX98357A_LRC_PLANNED    40
   #define PIN_MAX98357A_DIN_PLANNED    48
@@ -98,7 +105,7 @@
 /* Camera: TY-OV2640-V1.0 DVP [D0-D7 PROVISIONAL_UNVERIFIED — GAP-02]         */
 /* Verify D0-D7 continuity/schematic against PCB V1695 before production use. */
 /* -------------------------------------------------------------------------- */
-#ifdef CONFIG_KHANHCHOS_ENABLE_CAMERA
+#if defined(CONFIG_KHANHCHOS_ENABLE_CAMERA) && (CONFIG_KHANHCHOS_ENABLE_CAMERA)
   #define PIN_CAM_SIOD       4
   #define PIN_CAM_SIOC       5
   #define PIN_CAM_VSYNC      6

@@ -29,6 +29,7 @@
     "audio_testing": "Kiểm tra âm thanh",
     "fatal_error": "Lỗi nghiêm trọng"
   },
+  "transitions_upstream_note": "Exact parity with 78/xiaozhi-esp32 main/device_state_machine.cc @ SHA e954b6b3: fatal_error is terminal (no outgoing transitions) and has no TransitionTo() ingress edge in upstream DeviceStateMachine::IsValidTransition().",
   "transitions": {
     "unknown": ["unknown", "starting"],
     "starting": ["starting", "wifi_configuring", "activating"],
@@ -56,16 +57,20 @@
     }
   },
   "emotions": [
-    {"id": "idle", "label_vi": "Bình thường", "faces_02b": "IDLE", "meme_02c": "HELLO", "xiaozhi_aliases": ["neutral", "idle", "relaxed"]},
-    {"id": "joy", "label_vi": "Vui vẻ", "faces_02b": "HAPPY", "meme_02c": "CUTE", "xiaozhi_aliases": ["happy", "joy", "laughing", "funny"]},
-    {"id": "curious", "label_vi": "Tò mò", "faces_02b": "CURIOUS", "meme_02c": "JUDGE", "xiaozhi_aliases": ["curious", "thinking", "confused"]},
-    {"id": "sad", "label_vi": "Buồn", "faces_02b": "SAD", "meme_02c": "SLEEP", "xiaozhi_aliases": ["sad", "crying", "embarrassed"]},
-    {"id": "sleep", "label_vi": "Buồn ngủ", "faces_02b": "SLEEP", "meme_02c": "SLEEP", "xiaozhi_aliases": ["sleepy", "sleep"]},
-    {"id": "wink", "label_vi": "Nháy mắt", "faces_02b": "WINK", "meme_02c": "CHAD", "xiaozhi_aliases": ["wink", "cool", "silly"]},
-    {"id": "wow", "label_vi": "Ngạc nhiên", "faces_02b": "WOW", "meme_02c": "BEP", "xiaozhi_aliases": ["surprised", "shocked", "wow"]},
-    {"id": "love", "label_vi": "Yêu thích", "faces_02b": "LOVE", "meme_02c": "CUTE", "xiaozhi_aliases": ["loving", "love", "kissy"]},
-    {"id": "angry", "label_vi": "Nổi cáu", "faces_02b": "THINK", "meme_02c": "ANGRY", "xiaozhi_aliases": ["angry"]}
+    {"id": "idle", "label_vi": "Bình thường", "faces_02b": "IDLE", "faces_02b_firmware": "IDLE", "meme_02c": "HELLO", "xiaozhi_aliases": ["neutral", "idle", "relaxed"]},
+    {"id": "joy", "label_vi": "Vui vẻ", "faces_02b": "HAPPY", "faces_02b_firmware": "HAPPY", "meme_02c": "CUTE", "xiaozhi_aliases": ["happy", "joy", "laughing", "funny"]},
+    {"id": "curious", "label_vi": "Tò mò", "faces_02b": "CURIOUS", "faces_02b_firmware": "THINK", "meme_02c": "JUDGE", "xiaozhi_aliases": ["curious", "thinking", "confused"]},
+    {"id": "sad", "label_vi": "Buồn", "faces_02b": "SAD", "faces_02b_firmware": "SLEEP", "meme_02c": "SLEEP", "xiaozhi_aliases": ["sad", "crying", "embarrassed"]},
+    {"id": "sleep", "label_vi": "Buồn ngủ", "faces_02b": "SLEEP", "faces_02b_firmware": "SLEEP", "meme_02c": "SLEEP", "xiaozhi_aliases": ["sleepy", "sleep"]},
+    {"id": "wink", "label_vi": "Nháy mắt", "faces_02b": "WINK", "faces_02b_firmware": "WINK", "meme_02c": "CHAD", "xiaozhi_aliases": ["wink", "cool", "silly"]},
+    {"id": "wow", "label_vi": "Ngạc nhiên", "faces_02b": "WOW", "faces_02b_firmware": "WOW", "meme_02c": "BEP", "xiaozhi_aliases": ["surprised", "shocked", "wow"]},
+    {"id": "love", "label_vi": "Yêu thích", "faces_02b": "LOVE", "faces_02b_firmware": "LOVE", "meme_02c": "CUTE", "xiaozhi_aliases": ["loving", "love", "kissy"]},
+    {"id": "angry", "label_vi": "Nổi cáu", "faces_02b": "THINK", "faces_02b_firmware": "THINK", "meme_02c": "ANGRY", "xiaozhi_aliases": ["angry"]}
   ],
+  "firmware_02b_state_faces": {
+    "listening": "LISTEN",
+    "speaking": "SPEAK"
+  },
   "websocket": {
     "required_headers": ["Authorization", "Protocol-Version", "Device-Id", "Client-Id"],
     "hello_timeout_sec": 10.0,

@@ -44,9 +44,9 @@
     }
   },
   "required_nets": {
-    "display": ["ST7789_SCL", "ST7789_SDA", "ST7789_DC", "ST7789_RST", "ST7789_CS"],
-    "mic": ["INMP441_SCK", "INMP441_WS", "INMP441_SD"],
-    "amp": ["MAX98357A_BCLK", "MAX98357A_LRC", "MAX98357A_DIN"],
+    "display": ["ST7789_SCL", "ST7789_SDA", "ST7789_DC", "ST7789_RST", "ST7789_CS", "ST7789_VCC", "ST7789_BL"],
+    "mic": ["INMP441_SCK", "INMP441_WS", "INMP441_SD", "INMP441_VDD", "INMP441_LR"],
+    "amp": ["MAX98357A_BCLK", "MAX98357A_LRC", "MAX98357A_DIN", "MAX98357A_VIN"],
     "camera": [
       "CAM_SIOD", "CAM_SIOC", "CAM_VSYNC", "CAM_HREF", "CAM_PCLK", "CAM_XCLK",
       "CAM_D0", "CAM_D1", "CAM_D2", "CAM_D3", "CAM_D4", "CAM_D5", "CAM_D6", "CAM_D7"
@@ -59,6 +59,9 @@
       "allow_formal_solder_export": false,
       "solder_gate_reason": "ST7789 & Bare Board PASS; INMP441, MAX98357A (missing module), and OV2640 D0-D7 schematic order still pending verification; 16340 battery under safety hold (GAP-01).",
       "features": {
+        "pcb_v1695_carrier": true,
+        "pcb_hardware_reworked_isolated": false,
+        "camera_physically_removed": false,
         "keep_native_usb": true,
         "use_uart0_console": true,
         "microsd_slot_enabled": false,
@@ -70,16 +73,21 @@
       },
       "power_budget_ma": {
         "5V_USB": [
-          {"device": "esp32s3_board_avg", "ma": 180, "source": "Estimated"},
-          {"device": "st7789_vcc_u7", "ma": 15, "source": "Estimated"},
-          {"device": "max98357a_spk_5v_peak", "ma": 280, "source": "Datasheet/8ohm_2W_est"}
+          {"device": "3v3_ldo_active_no_cam_passthrough", "ma": 376.4, "source": "Datasheet/Estimated (340 WiFi TX + 35 ST7789 BL + 1.4 INMP441)"},
+          {"device": "ch343p_and_1117c_quiescent", "ma": 15.0, "source": "Datasheet/Estimated"},
+          {"device": "st7789_vcc_u7", "ma": 15.0, "source": "Estimated"}
         ],
         "3V3_LDO": [
           {"device": "esp32s3_core_wifi_peak", "ma": 340, "source": "Datasheet"},
           {"device": "st7789_backlight_3v3", "ma": 35, "source": "Estimated"},
           {"device": "inmp441_vdd", "ma": 1.4, "source": "Datasheet"},
           {"device": "ov2640_on_demand_peak", "ma": 120, "source": "Datasheet"}
-        ]
+        ],
+        "concurrent_peak_projections_ma": {
+          "voice_with_amp_no_cam_5v": 686.4,
+          "full_concurrent_cam_wifi_amp_5v": 806.4,
+          "amp_spk_5v_peak_component": 280.0
+        }
       },
       "pins": [
         {"net": "ST7789_SCL", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3 + 02_st7789_test.ino", "shared_with": [], "notes": "SPI2 FSPI SCLK, verified up to 40 MHz"},

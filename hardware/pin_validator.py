@@ -59,6 +59,17 @@ POWER_ONLY_NETS = {
     "MAX98357A_VIN",
 }
 
+RAIL_EXPECTED_VOLTAGE: dict[str, str] = {
+    "5V_USB": "5.0V",
+    "3V3_LDO": "3.3V",
+    "3.3V_LDO": "3.3V",
+    "GND": "0V",
+}
+
+RAIL_ALIASES: dict[str, str] = {
+    "3.3V_LDO": "3V3_LDO",
+}
+
 EXPECTED_INCOMPATIBLE_STATUSES = {
     "PROVISIONAL_SUPERSEDED",
     "UPSTREAM_REFERENCE_INCOMPATIBLE",
@@ -175,19 +186,47 @@ def _validate_pin_direction_and_voltage(
                     )
                 )
 
-    # Voltage & speaker GPIO safety checks
-    if owner == "speaker" or ("SPEAKER" in net.upper() and gpio is not None):
+    # Voltage & speaker GPIO / BTL safety checks
+    if owner == "speaker" or (
+        ("SPEAKER" in net.upper() or "OUT_MINUS" in net.upper() or "OUT_PLUS" in net.upper() or "OUT-" in net.upper() or "OUT+" in net.upper())
+        and (gpio is not None or (power_rail is not None and str(power_rail).upper() == "GND") or rail_voltage == "0V")
+    ):
         hard_errors.append(
             _make_issue(
                 "VOLTAGE_MISMATCH",
                 "ERROR",
-                f"Direct speaker connection on {net} / GPIO{gpio} is forbidden; drive 8 Ohm 2 W strictly via MAX98357A OUT+/OUT-.",
+                f"Forbidden speaker / BTL output wiring on {net} (gpio={gpio}, power_rail={power_rail}); drive 8 Ohm 2 W strictly across MAX98357A OUT+ and OUT-, never GPIO or GND.",
                 net=net,
                 gpio=gpio if isinstance(gpio, int) else None,
                 subsystem=subsystem,
                 owner=owner,
             )
         )
+
+    if gpio is None and power_rail is not None:
+        expected_v = RAIL_EXPECTED_VOLTAGE.get(str(power_rail))
+        if expected_v is None:
+            hard_errors.append(
+                _make_issue(
+                    "VOLTAGE_MISMATCH",
+                    "ERROR",
+                    f"{net} references unknown power_rail '{power_rail}'.",
+                    net=net,
+                    subsystem=subsystem,
+                    owner=owner,
+                )
+            )
+        elif rail_voltage != expected_v:
+            hard_errors.append(
+                _make_issue(
+                    "VOLTAGE_MISMATCH",
+                    "ERROR",
+                    f"{net} has conflicting power_rail='{power_rail}' (expects {expected_v}) vs rail_voltage='{rail_voltage}'.",
+                    net=net,
+                    subsystem=subsystem,
+                    owner=owner,
+                )
+            )
 
     if gpio is not None and rail_voltage != "3.3V":
         hard_errors.append(
@@ -202,24 +241,24 @@ def _validate_pin_direction_and_voltage(
             )
         )
 
-    if net == "INMP441_VDD" and (rail_voltage != "3.3V" or (power_rail and power_rail != "3V3_LDO")):
+    if net == "INMP441_VDD" and (rail_voltage != "3.3V" or power_rail != "3V3_LDO"):
         hard_errors.append(
             _make_issue(
                 "VOLTAGE_MISMATCH",
                 "ERROR",
-                f"INMP441_VDD must strictly be 3.3V (3V3_LDO, max 3.6V); got rail_voltage='{rail_voltage}', power_rail='{power_rail}'.",
+                f"INMP441_VDD must strictly be 3.3V on 3V3_LDO (max 3.6V); got rail_voltage='{rail_voltage}', power_rail='{power_rail}'.",
                 net=net,
                 subsystem=subsystem,
                 owner=owner,
             )
         )
 
-    if net == "ST7789_BL" and rail_voltage != "3.3V":
+    if net == "ST7789_BL" and (rail_voltage != "3.3V" or (power_rail is not None and RAIL_ALIASES.get(str(power_rail), str(power_rail)) != "3V3_LDO")):
         hard_errors.append(
             _make_issue(
                 "VOLTAGE_MISMATCH",
                 "ERROR",
-                f"ST7789_BL backlight drive must be 3.3V on this wiring, got '{rail_voltage}'.",
+                f"ST7789_BL backlight drive must be 3.3V on 3V3_LDO, got rail_voltage='{rail_voltage}', power_rail='{power_rail}'.",
                 net=net,
                 gpio=gpio if isinstance(gpio, int) else None,
                 subsystem=subsystem,
@@ -227,24 +266,24 @@ def _validate_pin_direction_and_voltage(
             )
         )
 
-    if net == "ST7789_VCC" and rail_voltage not in {"3.3V", "5.0V"}:
+    if net == "ST7789_VCC" and (rail_voltage not in {"3.3V", "5.0V"} or (power_rail is not None and RAIL_ALIASES.get(str(power_rail), str(power_rail)) not in {"3V3_LDO", "5V_USB"})):
         hard_errors.append(
             _make_issue(
                 "VOLTAGE_MISMATCH",
                 "ERROR",
-                f"ST7789_VCC must be 3.3V or 5.0V (via onboard U7 LDO), got '{rail_voltage}'.",
+                f"ST7789_VCC must be 3.3V (3V3_LDO) or 5.0V (5V_USB via U7), got rail_voltage='{rail_voltage}', power_rail='{power_rail}'.",
                 net=net,
                 subsystem=subsystem,
                 owner=owner,
             )
         )
 
-    if net == "MAX98357A_VIN" and rail_voltage not in {"3.3V", "5.0V"}:
+    if net == "MAX98357A_VIN" and (rail_voltage not in {"3.3V", "5.0V"} or (power_rail is not None and RAIL_ALIASES.get(str(power_rail), str(power_rail)) not in {"3V3_LDO", "5V_USB"})):
         hard_errors.append(
             _make_issue(
                 "VOLTAGE_MISMATCH",
                 "ERROR",
-                f"MAX98357A_VIN must be 3.3V or 5.0V, got '{rail_voltage}'.",
+                f"MAX98357A_VIN must be 3.3V or 5.0V, got rail_voltage='{rail_voltage}', power_rail='{power_rail}'.",
                 net=net,
                 subsystem=subsystem,
                 owner=owner,
@@ -260,14 +299,55 @@ def _validate_power_rails(
 ) -> dict[str, Any]:
     rail_limits = constraints.get("power_rails", {})
     budget = profile.get("power_budget_ma", {})
+    features = profile.get("features", {})
     summary: dict[str, Any] = {}
 
-    for rail_name, entries in budget.items():
+    if not budget and (features.get("camera_enabled", False) or features.get("speaker_amp_enabled", False)):
+        hard_errors.append(
+            _make_issue(
+                "POWER_BUDGET_MISSING",
+                "ERROR",
+                "power_budget_ma cannot be omitted when high-draw peripherals (camera/amp) are enabled.",
+                subsystem="power",
+            )
+        )
+        return summary
+
+    for raw_rail, entries in budget.items():
+        if raw_rail == "concurrent_peak_projections_ma":
+            if isinstance(entries, dict):
+                summary[raw_rail] = entries
+                full_5v = float(entries.get("full_concurrent_cam_wifi_amp_5v", 0.0))
+                if full_5v > 500.0:
+                    warnings.append(
+                        _make_issue(
+                            "POWER_RAIL_USB2_PEAK_EXCEEDED",
+                            "WARNING",
+                            f"Concurrent Wi-Fi TX + Camera + MAX98357A peak ({full_5v} mA @ 5V) exceeds 500 mA USB 2.0 host port limit; use USB 3.0 (>=900 mA) or powered USB hub when running all blocks together.",
+                            subsystem="power",
+                            extra={"peak_5v_ma": full_5v},
+                        )
+                    )
+            continue
+
+        rail_name = RAIL_ALIASES.get(raw_rail, raw_rail)
+        if rail_name not in rail_limits:
+            hard_errors.append(
+                _make_issue(
+                    "UNKNOWN_POWER_RAIL",
+                    "ERROR",
+                    f"Unknown power rail '{raw_rail}' in power_budget_ma (expected one of {sorted(rail_limits.keys())}).",
+                    subsystem="power",
+                )
+            )
+            continue
+
         total_ma = round(sum(float(item.get("ma", 0.0)) for item in entries), 2)
         limit_cfg = rail_limits.get(rail_name, {})
         max_ma = limit_cfg.get("max_current_ma")
         rec_ma = limit_cfg.get("recommended_budget_ma")
-        summary[rail_name] = {
+        summary[raw_rail] = {
+            "normalized_rail": rail_name,
             "total_ma": total_ma,
             "max_current_ma": max_ma,
             "recommended_budget_ma": rec_ma,
@@ -278,9 +358,9 @@ def _validate_power_rails(
                 _make_issue(
                     "POWER_RAIL_OVER_BUDGET",
                     "ERROR",
-                    f"Power rail {rail_name} total {total_ma} mA exceeds max limit {max_ma} mA.",
+                    f"Power rail {raw_rail} total {total_ma} mA exceeds max limit {max_ma} mA.",
                     subsystem="power",
-                    extra={"rail": rail_name, "total_ma": total_ma, "max_current_ma": max_ma},
+                    extra={"rail": raw_rail, "total_ma": total_ma, "max_current_ma": max_ma},
                 )
             )
         elif rec_ma is not None and total_ma > float(rec_ma):
@@ -288,19 +368,19 @@ def _validate_power_rails(
                 _make_issue(
                     "POWER_RAIL_RECOMMENDED_EXCEEDED",
                     "WARNING",
-                    f"Power rail {rail_name} peak {total_ma} mA exceeds recommended budget {rec_ma} mA (max {max_ma} mA).",
+                    f"Power rail {raw_rail} peak {total_ma} mA exceeds recommended budget {rec_ma} mA (max {max_ma} mA).",
                     subsystem="power",
-                    extra={"rail": rail_name, "total_ma": total_ma, "recommended_budget_ma": rec_ma},
+                    extra={"rail": raw_rail, "total_ma": total_ma, "recommended_budget_ma": rec_ma},
                 )
             )
-        elif max_ma is not None and total_ma >= 0.85 * float(max_ma):
+        elif max_ma is not None and total_ma >= 0.80 * float(max_ma):
             warnings.append(
                 _make_issue(
                     "POWER_RAIL_HEADROOM_TIGHT",
                     "WARNING",
-                    f"Power rail {rail_name} peak {total_ma} mA uses {total_ma / float(max_ma) * 100:.1f}% of {max_ma} mA budget; verify 5V drop under Wi-Fi + speaker peak.",
+                    f"Power rail {raw_rail} peak {total_ma} mA uses {total_ma / float(max_ma) * 100:.1f}% of {max_ma} mA budget; verify 5V drop under load.",
                     subsystem="power",
-                    extra={"rail": rail_name, "total_ma": total_ma, "max_current_ma": max_ma},
+                    extra={"rail": raw_rail, "total_ma": total_ma, "max_current_ma": max_ma},
                 )
             )
 
@@ -447,12 +527,15 @@ def validate_profile(pinmap: dict[str, Any], profile_name: str) -> dict[str, Any
                 )
             )
 
-        if gpio in native_usb_gpios and features.get("keep_native_usb", True):
+        pcb_carrier = bool(features.get("pcb_v1695_carrier", profile_name == "pcb_v1695_locked"))
+        pcb_isolated = bool(features.get("pcb_hardware_reworked_isolated", False))
+
+        if gpio in native_usb_gpios and (features.get("keep_native_usb", True) or (pcb_carrier and not pcb_isolated)):
             hard_errors.append(
                 _make_issue(
                     "NATIVE_USB_COLLISION",
                     "ERROR",
-                    f"{net} uses GPIO{gpio}, colliding with Native USB-OTG D-/D+ (GPIO19/20) while keep_native_usb=true.",
+                    f"{net} uses GPIO{gpio}, colliding with physically wired Native USB-OTG D-/D+ (GPIO19/20).",
                     net=net,
                     gpio=gpio,
                     subsystem=subsystem,
@@ -460,12 +543,12 @@ def validate_profile(pinmap: dict[str, Any], profile_name: str) -> dict[str, Any
                 )
             )
 
-        if gpio in uart0_gpios and features.get("use_uart0_console", True):
+        if gpio in uart0_gpios and (features.get("use_uart0_console", True) or (pcb_carrier and not pcb_isolated)):
             hard_errors.append(
                 _make_issue(
                     "UART0_COLLISION",
                     "ERROR",
-                    f"{net} uses GPIO{gpio}, colliding with CH343P UART0 console (GPIO43/44) while use_uart0_console=true.",
+                    f"{net} uses GPIO{gpio}, colliding with physically wired CH343P UART0 console (GPIO43/44).",
                     net=net,
                     gpio=gpio,
                     subsystem=subsystem,
@@ -474,29 +557,54 @@ def validate_profile(pinmap: dict[str, Any], profile_name: str) -> dict[str, Any
             )
 
         if gpio in strapping_gpios:
-            warnings.append(
-                _make_issue(
-                    "STRAPPING_PIN_WARNING",
-                    "WARNING",
-                    f"{net} uses ESP32-S3 strapping pin GPIO{gpio}; ensure external circuit never alters boot strap levels at reset.",
-                    net=net,
-                    gpio=gpio,
-                    subsystem=subsystem,
-                    owner=owner,
-                )
-            )
-            if direction in {"output", "clock", "bidir"}:
+            if gpio == 0 and owner != "board":
                 hard_errors.append(
                     _make_issue(
-                        "STRAPPING_PIN_OUTPUT_CONFLICT",
+                        "STRAPPING_PIN_BOOT_RESERVED",
                         "ERROR",
-                        f"{net} drives strapping pin GPIO{gpio} as '{direction}', risking improper boot mode or VDD_SPI level.",
+                        f"{net} attempts to reuse onboard BOOT button strapping pin GPIO0.",
                         net=net,
                         gpio=gpio,
                         subsystem=subsystem,
                         owner=owner,
                     )
                 )
+            elif pcb_carrier and gpio in {3, 45, 46} and owner != "board":
+                hard_errors.append(
+                    _make_issue(
+                        "STRAPPING_PIN_CONFLICT",
+                        "ERROR",
+                        f"{net} assigns peripheral onto ESP32-S3 strapping pin GPIO{gpio} on PCB V1695 (may alter VDD_SPI or boot straps).",
+                        net=net,
+                        gpio=gpio,
+                        subsystem=subsystem,
+                        owner=owner,
+                    )
+                )
+            else:
+                warnings.append(
+                    _make_issue(
+                        "STRAPPING_PIN_WARNING",
+                        "WARNING",
+                        f"{net} uses ESP32-S3 strapping pin GPIO{gpio}; ensure external circuit never alters boot strap levels at reset.",
+                        net=net,
+                        gpio=gpio,
+                        subsystem=subsystem,
+                        owner=owner,
+                    )
+                )
+                if direction in {"output", "clock", "bidir"}:
+                    hard_errors.append(
+                        _make_issue(
+                            "STRAPPING_PIN_OUTPUT_CONFLICT",
+                            "ERROR",
+                            f"{net} drives strapping pin GPIO{gpio} as '{direction}', risking improper boot mode or VDD_SPI level.",
+                            net=net,
+                            gpio=gpio,
+                            subsystem=subsystem,
+                            owner=owner,
+                        )
+                    )
 
         # Onboard peripheral checks
         if gpio == led_io2_gpio and owner != "board":
@@ -544,6 +652,18 @@ def validate_profile(pinmap: dict[str, Any], profile_name: str) -> dict[str, Any
                     "CAMERA_GROUP_MISMATCH",
                     "ERROR",
                     f"Camera net {net} uses GPIO{gpio}, which is outside PCB V1695 OV2640 DVP pin group {sorted(dvp_group_gpios)}.",
+                    net=net,
+                    gpio=gpio,
+                    subsystem=subsystem,
+                    owner=owner,
+                )
+            )
+        elif subsystem != "camera" and gpio in dvp_group_gpios and not features.get("camera_physically_removed", False):
+            hard_errors.append(
+                _make_issue(
+                    "CAMERA_DVP_GROUP_COLLISION",
+                    "ERROR",
+                    f"Non-camera net {net} uses GPIO{gpio}, which belongs to physically wired OV2640 DVP bus (GPIO4-13, 15-18).",
                     net=net,
                     gpio=gpio,
                     subsystem=subsystem,
@@ -613,6 +733,7 @@ def validate_profile(pinmap: dict[str, Any], profile_name: str) -> dict[str, Any
             )
 
     # Required subsystem nets completeness checks
+    is_neg_test = bool(profile.get("is_negative_test", False))
     subsystem_checks = {
         "display": True,
         "mic": True,
@@ -623,6 +744,9 @@ def validate_profile(pinmap: dict[str, Any], profile_name: str) -> dict[str, Any
         if not should_check:
             continue
         for req_net in required_nets_map.get(subsystem, []):
+            # For reference profiles or negative tests without power ties, keep backward-compatible strictness on core nets and enforce power nets on V1695
+            if req_net in POWER_ONLY_NETS and (is_neg_test or profile_name in ("readme_v4_2_provisional", "upstream_s3cam_ref")):
+                continue
             if req_net not in seen_nets:
                 hard_errors.append(
                     _make_issue(

@@ -18,15 +18,17 @@ Mọi thông số dòng điện và công suất dưới đây tách biệt rõ 
 
 ## 2. Ngân sách theo từng đường nguồn (Per-Rail Power Budget)
 
-### 2.1. Đường nguồn `5V_USB` (Ngõ vào USB-C `CH343P`)
+### 2.1. Đường nguồn `5V_USB` (Ngõ vào USB-C `CH343P`) — Phân tích theo chế độ đỉnh
 
-| Thiết bị / Nhánh tải | Trạng thái phần cứng | Dòng điển hình / đỉnh (`mA`) | Nhãn chứng cứ | Ghi chú kỹ thuật |
-| :--- | :--- | :---: | :--- | :--- |
-| **Bo `ESP32-S3-CAM V1695` (qua LDO `1117C 33` + `CH343P`)** | Đã chạy Bước 1, 3 | `180 mA` *(trung bình)* | `[Estimated]` (`pinmap.json`) | Chưa đo ampe kế; đã xác nhận chạy ổn định tới `273.3 s` không sụt áp (`rst=1`) `[Measured]` |
-| **Màn `ST7789 1.54"` chân `VCC` (qua LDO `U7 W206-3.3`)** | Đã chạy Bước 3 | `15 mA` | `[Estimated]` (`pinmap.json`) | Đấu thật `VCC -> 5V` (`NHAT_KY_TIEN_DO.md` Bước 3); logic SPI vẫn là `3.3 V` |
-| **Ampli `MAX98357A` + Loa `8 Ω 2 W` (`VIN = 5V`)** | Chưa mua (`GAP-03`) | `280 mA` *(đỉnh nói/TTS)* | `[Datasheet / Estimated]` (`pinmap.json`) | Phụ thuộc âm lượng & đỉnh xung; cần tụ `100 µF + 0.1 µF` sát `VIN/GND` |
-| **Tổng ngân sách thiết kế trên `5V_USB`** | Cấu hình tích hợp | **`475.0 mA`** | `[Estimated]` | **Chiếm `95.0%` ngưỡng bảo thủ `500 mA` của cổng USB 2.0 PC** (`POWER_RAIL_HEADROOM_TIGHT`) |
-| **Ngưỡng giới hạn cổng cấp `5V_USB`** | Cổng USB 2.0 PC | **`500 mA`** *(khuyến nghị USB 3.0 ≥ 900 mA hoặc hub có nguồn ngoài khi bật loa + camera + Wi-Fi)* | `[Datasheet]` (USB 2.0 spec) | Nếu bật đồng thời Wi-Fi TX đỉnh (`340 mA`) + OV2640 (`120 mA`) + ST7789 BL (`35 mA`) + MAX98357A đỉnh (`280 mA`), tổng tức thời có thể vượt `500 mA` và gây brownout trên cổng USB 2.0 yếu |
+Toàn bộ dòng qua LDO `1117C 33` (`3V3_LDO`) đều được cấp từ ngõ vào `5V_USB`. Bảng dưới tách rõ cấu hình hiện tại (chưa có ampli) và đỉnh đồng thời khi lắp đủ linh kiện:
+
+| Chế độ vận hành | Thành phần dòng cộng vào `5V_USB` (`mA`) | Tổng đỉnh `5V_USB` (`mA`) | So với cổng USB 2.0 (`500 mA`) | Khuyến nghị cấp nguồn |
+| :--- | :--- | :---: | :---: | :--- |
+| **Chế độ A — Hiện tại (Không ampli, không camera)** | `376.4 mA` qua `1117C 33` (`340` Wi-Fi TX + `35` BL + `1.4` mic) + `15 mA` (`CH343P` & tĩnh LDO) + `15 mA` (`ST7789 VCC` qua `U7`) | **`406.4 mA`** `[Estimated]` | Đạt (`81.3%`) | Cổng USB 2.0 / USB-C máy tính chạy được |
+| **Chế độ B — Hội thoại có ampli `MAX98357A` (không camera)** | `376.4 mA` (`3V3_LDO`) + `15 mA` (`CH343P/LDO`) + `15 mA` (`ST7789`) + `280 mA` (`MAX98357A` đỉnh loa `8 Ω`) | **`686.4 mA`** `[Datasheet / Estimated]` | **Vượt `500 mA`** | Cần cổng **USB 3.0 (≥ 900 mA)** hoặc **hub/nguồn 5V ≥ 1 A**; lắp tụ `100 µF + 0.1 µF` sát ampli |
+| **Chế độ C — Đỉnh đồng thời (Wi-Fi TX + OV2640 + Loa + LCD)** | `496.4 mA` (`3V3_LDO` gồm `120 mA` OV2640) + `15 mA` (`CH343P/LDO`) + `15 mA` (`ST7789`) + `280 mA` (`MAX98357A`) | **`806.4 mA`** `[Datasheet / Estimated]` | **Vượt `500 mA` mạnh** | **Không dùng cổng USB 2.0 500 mA**; bắt buộc nguồn USB 3.0 / adapter `5V >= 1.5–2 A` qua cầu đo điện áp `5V` và `3V3` trước khi bật đồng thời |
+
+*(Lưu ý nhóm chân PSRAM: mặt sau PCB `V1695` in ký hiệu nhóm PSRAM ở `GPIO35–37`, còn validator phần mềm bảo vệ toàn bộ dải Octal Flash/PSRAM `GPIO33–37` theo thiết kế N16R8.)*
 
 ### 2.2. Đường nguồn `3.3V_LDO` (Ngõ ra IC `1117C 33` trên PCB `V1695`)
 

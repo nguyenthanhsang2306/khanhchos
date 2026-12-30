@@ -90,7 +90,8 @@
 - **`[MICROSD_SLOT_MUST_STAY_EMPTY]`** MAX98357A_LRC reuses MicroSD pin GPIO40; MicroSD slot MUST remain physically empty.
 - **`[STRAPPING_PIN_WARNING]`** BOOT_BUTTON uses ESP32-S3 strapping pin GPIO0; ensure external circuit never alters boot strap levels at reset.
 - **`[ONBOARD_RGB_LED_SHARED]`** GPIO48 (MAX98357A_DIN) shares onboard RGB LED; firmware MUST undef/disable BUILTIN_LED_GPIO.
-- **`[POWER_RAIL_HEADROOM_TIGHT]`** Power rail 5V_USB peak 475.0 mA uses 95.0% of 500 mA budget; verify 5V drop under Wi-Fi + speaker peak.
+- **`[POWER_RAIL_HEADROOM_TIGHT]`** Power rail 5V_USB peak 406.4 mA uses 81.3% of 500 mA budget; verify 5V drop under load.
+- **`[POWER_RAIL_USB2_PEAK_EXCEEDED]`** Concurrent Wi-Fi TX + Camera + MAX98357A peak (806.4 mA @ 5V) exceeds 500 mA USB 2.0 host port limit; use USB 3.0 (>=900 mA) or powered USB hub when running all blocks together.
 - **`[OV2640_D0_D7_UNVERIFIED]`** OV2640 D0-D7 mapping uses ESP32S3-EYE convention (PROVISIONAL_UNVERIFIED, GAP-02); verify continuity against PCB V1695 before camera bring-up.
 
 ### Evidence Gates (Đang chặn xuất sơ đồ hàn chính thức & flash ngoại vi chưa kiểm thử)
