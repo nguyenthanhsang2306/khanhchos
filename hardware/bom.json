@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0.0",
+  "project": "KhanhChos Xiaozhi AI Desktop Robot",
+  "hardware_revision": "Rev A (USB-Only Bring-Up, PCB V1695)",
+  "updated_utc": "2026-12-30",
+  "safety_holds": [
+    {
+      "gap_id": "GAP-01",
+      "status": "ACTIVE_HOLD",
+      "affected_ids": ["A03", "A06"],
+      "rule": "USB power ONLY (CH343P USB-UART). 2x 16340 + 5V 2A module strictly prohibited until cell chemistry (avoid primary 3.0V CR123A), BMS, charger IC R_PROG datasheet, and dual-5V back-feed isolation are verified."
+    },
+    {
+      "gap_id": "GAP-02",
+      "status": "OPEN",
+      "affected_ids": ["P06", "P07"],
+      "rule": "Full PCB V1695 schematic PDF missing locally; OV2640 D0-D7 pin order is PROVISIONAL_UNVERIFIED until continuity/schematic or Step 6 test."
+    },
+    {
+      "gap_id": "GAP-03",
+      "status": "MISSING_HARDWARE",
+      "affected_ids": ["P09", "P10", "A01"],
+      "rule": "MAX98357A amplifier (P10) and 22-24 AWG power/speaker wire (A01) must be purchased before Step 5 speaker bring-up; never connect 8 Ohm 2 W speaker directly to GPIO."
+    }
+  ],
+  "items": [
+    {
+      "bom_id": "P01",
+      "name": "Front Bezel (KhanhChos Enclosure)",
+      "category": "mechanical_enclosure",
+      "qty": 1,
+      "status": "PLANNED_MECHANICAL",
+      "verification_tier": "NOT_FABRICATED",
+      "evidence_source": "Project Enclosure Specification (no CAD/STL in repo yet)",
+      "safety_and_design_notes": "Must provide viewing aperture for 1.54\" ST7789 (P05), lens cutout for OV2640 (P07), and clearance for 470R/U7 back PCB."
+    },
+    {
+      "bom_id": "P02",
+      "name": "Cream Body (Main Enclosure Shell)",
+      "category": "mechanical_enclosure",
+      "qty": 1,
+      "status": "PLANNED_MECHANICAL",
+      "verification_tier": "NOT_FABRICATED",
+      "evidence_source": "Project Enclosure Specification (no CAD/STL in repo yet)",
+      "safety_and_design_notes": "Houses ESP32-S3-CAM V1695 (P06), INMP441 acoustic port (P08), 3525 speaker acoustic chamber (P09), and MAX98357A (P10)."
+    },
+    {
+      "bom_id": "P03",
+      "name": "Rear Lid (Service Access Cover)",
+      "category": "mechanical_enclosure",
+      "qty": 1,
+      "status": "PLANNED_MECHANICAL",
+      "verification_tier": "NOT_FABRICATED",
+      "evidence_source": "Project Enclosure Specification (no CAD/STL in repo yet)",
+      "safety_and_design_notes": "Requires cutout for CH343P USB-UART cable, BOOT IO0/EN access, and airflow; do not enclose unverified 16340 cells (GAP-01)."
+    },
+    {
+      "bom_id": "P04",
+      "name": "Desk Stand",
+      "category": "mechanical_enclosure",
+      "qty": 1,
+      "status": "PLANNED_MECHANICAL",
+      "verification_tier": "NOT_FABRICATED",
+      "evidence_source": "Project Enclosure Specification (no CAD/STL in repo yet)",
+      "safety_and_design_notes": "Desktop angled base with USB-C cable strain-relief channel."
+    },
+    {
+      "bom_id": "P05",
+      "name": "LCD TFT 1.54\" ST7789 SPI 240x240",
+      "marking_or_lot": "1.54TFT-SPI-ST7789 Ver:1.1 (U7 W206-3.3, U6 BL, 470R 471)",
+      "category": "display",
+      "qty": 1,
+      "status": "PASS_UNO_AND_S3",
+      "verification_tier": "HARDWARE_VERIFIED",
+      "evidence_source": "README.md#2 (UNO PASS after cleaning GND-VCC bridge) + NHAT_KY_TIEN_DO.md#Step3 (S3 PASS @ 40 MHz)",
+      "safety_and_design_notes": "S3 verified wiring: VCC=5V (via U7), BL=3V3, SCL=21, SDA=47, RST=2, DC=14, CS=38 (SD slot empty). Inspect GND-VCC before every re-solder; avoid adjacent EN pin."
+    },
+    {
+      "bom_id": "P06",
+      "name": "ESP32-S3-CAM N16R8 Development Board",
+      "marking_or_lot": "ESP32-S3 WROOM / V1695 127294G_Y1127_231016 (CH343P, 1117C 33)",
+      "category": "mcu_board",
+      "qty": 1,
+      "status": "PASS_STEP_1",
+      "verification_tier": "HARDWARE_VERIFIED",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#Step1 + 01_board_info.ino",
+      "safety_and_design_notes": "Verified ESP32-S3 rev 2, 2 cores, 16 MiB QIO Flash, 8 MiB OPI PSRAM, SDK v5.5.5, rst=1. Keep MicroSD slot (GPIO38-40) empty. USB-UART port CH343P with CDCOnBoot=Disabled."
+    },
+    {
+      "bom_id": "P07",
+      "name": "Camera Module OV2640",
+      "marking_or_lot": "TY-OV2640-V1.0",
+      "category": "camera",
+      "qty": 1,
+      "status": "UNVERIFIED_PENDING_STEP_6",
+      "verification_tier": "PROVISIONAL_UNVERIFIED",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#2 + pinmap.json (GAP-02)",
+      "safety_and_design_notes": "Attached to V1695 14-pin DVP group (GPIO4-13, 15-18). D0-D7 permutation currently uses ESP32S3-EYE assumption and requires schematic/continuity or Step 6 SCCB+QVGA verification."
+    },
+    {
+      "bom_id": "P08",
+      "name": "MEMS I2S Microphone INMP441",
+      "marking_or_lot": "Lot CU212906",
+      "category": "audio_input",
+      "qty": 1,
+      "status": "PENDING_STEP_4",
+      "verification_tier": "DESIGN_ONLY",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#Step2 + README.md#2",
+      "safety_and_design_notes": "STRICTLY 3.3V VDD (max 3.6V) — NEVER connect to 5V. Locked pins: SCK=GPIO41, WS=GPIO42, SD=GPIO1, L/R=GND (Left). I2S0 Simplex RX 16 kHz (BCLK=1.024 MHz)."
+    },
+    {
+      "bom_id": "P09",
+      "name": "Mini Thin Speaker 3525 8 Ohm 2 W",
+      "marking_or_lot": "3525 8 Ohm 2 W",
+      "category": "audio_output",
+      "qty": 1,
+      "status": "PENDING_STEP_5",
+      "verification_tier": "DESIGN_ONLY",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#2 + README.md#2",
+      "safety_and_design_notes": "NEVER connect directly to ESP32-S3 GPIO. Must be driven via MAX98357A BTL OUT+/OUT- using 22-24 AWG wire (never ground OUT-)."
+    },
+    {
+      "bom_id": "P10",
+      "name": "I2S Class-D Audio Amplifier MAX98357A",
+      "marking_or_lot": "MAX98357A breakout",
+      "category": "audio_amp",
+      "qty": 1,
+      "status": "MISSING_CAN_MUA",
+      "verification_tier": "MISSING_HARDWARE",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#2#5 + README.md#2.1 (GAP-03)",
+      "safety_and_design_notes": "Required before Step 5. Locked pins: BCLK=GPIO39, LRC=GPIO40, DIN=GPIO48 (must disable BUILTIN_LED_GPIO) or GPIO38 if TFT_CS=GND; VIN=5V with >=100uF+0.1uF decoupling."
+    },
+    {
+      "bom_id": "A01",
+      "name": "22-24 AWG Stranded Wire (Red/Black)",
+      "category": "wiring_power",
+      "qty": 1,
+      "status": "MISSING_CAN_MUA",
+      "verification_tier": "MISSING_HARDWARE",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#1.2 + README.md#2.1",
+      "safety_and_design_notes": "Mandatory for 5V/GND rails and 8 Ohm 2 W speaker leads; 0.1 mm magnet wire is forbidden for power/speaker."
+    },
+    {
+      "bom_id": "A02",
+      "name": "USB-C Data Cable (Verified D+/D- Lines)",
+      "category": "power_and_comms",
+      "qty": 1,
+      "status": "IN_USE_PASS_STEPS_1_3",
+      "verification_tier": "HARDWARE_VERIFIED",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#Step1#Step3",
+      "safety_and_design_notes": "Powers and flashes board via CH343P USB-UART port. Must be data-capable, short/low-resistance for 5V ~475 mA peak."
+    },
+    {
+      "bom_id": "A03",
+      "name": "2x 16340 Cells + 5V 2A Type-C 1S Charge/Discharge Module",
+      "marking_or_lot": "Shop label: 16340 CR123A 3.7V 1300mAh pointed-top + unpopulated 1S 5V 2A PCB",
+      "category": "battery_power",
+      "qty": 1,
+      "status": "SAFETY_HOLD_GAP_01",
+      "verification_tier": "BLOCKED_UNVERIFIED",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#1.2#2#6 (overrides README.md#3)",
+      "safety_and_design_notes": "DO NOT CONNECT OR CHARGE. Conflicting '16340 CR123A' label risk (primary 3.0V CR123A explodes if charged), missing BMS, missing R_PROG IC datasheet, and missing dual-5V back-feed isolation."
+    },
+    {
+      "bom_id": "A04",
+      "name": "0.1 mm Enameled Copper Magnet Wire (3-spool combo)",
+      "category": "wiring_signal",
+      "qty": 1,
+      "status": "ON_HAND",
+      "verification_tier": "HARDWARE_AVAILABLE",
+      "evidence_source": "NHAT_KY_TIEN_DO.md#2#7 + README.md#2#7",
+      "safety_and_design_notes": "SIGNAL-ONLY (~2.14 Ohm/m, ~0.43V drop @ 1A over 2x10 cm). Verify enamel stripping cleanly; NEVER use for 5V/3V3/GND main power or speaker."
+    },
+    {
+      "bom_id": "A05",
+      "name": "Shengbo CXQ2032 60W 220V Soldering Kit (15-piece)",
+      "category": "tools",
+      "qty": 1,
+      "status": "ON_HAND",
+      "verification_tier": "HARDWARE_AVAILABLE",
+      "evidence_source": "README.md#2#8",
+      "safety_and_design_notes": "Use jumper/header pins for temporary Stage 4-6 verification before permanent soldering; always check GND-VCC continuity after soldering."
+    },
+    {
+      "bom_id": "A06",
+      "name": "Dual 16340 Battery Holder + Insulating/Kapton Tape",
+      "category": "battery_hardware",
+      "qty": 1,
+      "status": "MISSING_AND_HOLD_GAP_01",
+      "verification_tier": "BLOCKED_UNVERIFIED",
+      "evidence_source": "README.md#2.1 + NHAT_KY_TIEN_DO.md#1.2",
+      "safety_and_design_notes": "Never solder directly onto bare lithium cell terminals. Remains on hold until GAP-01 battery verification closes."
+    },
+    {
+      "bom_id": "A07",
+      "name": "Optional Tactile Push-Button, Slide Switch & Decoupling Caps (100uF + 0.1uF)",
+      "category": "controls_and_passives",
+      "qty": 1,
+      "status": "OPTIONAL_MISSING",
+      "verification_tier": "DESIGN_ONLY",
+      "evidence_source": "README.md#2.1 + embedded-bringup checklist",
+      "safety_and_design_notes": "100 uF + 0.1 uF recommended across MAX98357A VIN/GND to prevent 5V dip resets; tactile button/slide switch for wake & power cutoff."
+    }
+  ],
+  "replacement_criteria": [
+    {
+      "item": "MAX98357A Breakout (P10)",
+      "criteria": "Genuine MAX98357A/compatible I2S Class-D mono amp; Philips I2S standard (16/24/32-bit, 8-96 kHz); VIN 2.5-5.5V; exposed BCLK/LRC/DIN/GAIN/SD/OUT+/OUT-; verify SD/GAIN pull resistors on silkscreen."
+    },
+    {
+      "item": "22-24 AWG Hookup Wire (A01)",
+      "criteria": "Stranded copper (22 AWG preferred for <=0.053 Ohm/m, max 24 AWG <=0.084 Ohm/m), flexible silicone/PVC insulation, distinct red/black colors."
+    },
+    {
+      "item": "USB-C Cable (A02)",
+      "criteria": "Shielded USB 2.0+ cable with verified D+/D- data lines and >=22 AWG power conductors (voltage drop <0.25V at 500 mA)."
+    },
+    {
+      "item": "Battery Replacement if 16340 Fails GAP-01 (A03)",
+      "criteria": "Protected 1S Li-ion/LiPo pack with verifiable datasheet chemistry (3.6/3.7V rechargeable, NEVER primary CR123A), integrated BMS (overcharge/overdischarge/overcurrent/short), documented charger IC R_PROG (<=0.5C charge rate), and power-path mux preventing USB + boost 5V back-feed."
+    },
+    {
+      "item": "ST7789 1.54\" Replacement (if spare needed for P05)",
+      "criteria": "240x240 IPS, ST7789V controller, SPI interface with CS pin exposed, 3.3V-compatible logic or onboard LDO + series resistors, clean solder joints without GND-VCC bridge."
+    }
+  ]
+}

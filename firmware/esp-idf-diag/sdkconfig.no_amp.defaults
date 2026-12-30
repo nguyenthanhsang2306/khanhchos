@@ -1,0 +1,3 @@
+# Variant override: No MAX98357A speaker amp (safe default while GAP-03 open)
+CONFIG_KHANHCHOS_DIAG_ENABLE_AMP=n
+CONFIG_KHANHCHOS_DIAG_RUN_AMP_TEST=n

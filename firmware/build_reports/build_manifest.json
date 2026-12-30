@@ -1,0 +1,512 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-30T21:46:11.551239+00:00",
+  "mode": "full-build",
+  "upstream_sha": "e954b6b32bab1eb660df8a96919494d849d1dcba",
+  "checks": {
+    "overlay_validation": {
+      "passed": true,
+      "errors": []
+    },
+    "partitions_16m": {
+      "path": "D:\\Khanh_beo\\firmware\\esp-idf-diag\\partitions_16m.csv",
+      "passed": true,
+      "flash_capacity_bytes": 16777216,
+      "partitions": [
+        {
+          "name": "nvs",
+          "type": "data",
+          "subtype": "nvs",
+          "offset": 36864,
+          "offset_hex": "0x9000",
+          "size": 24576,
+          "size_hex": "0x6000",
+          "end": 61440,
+          "end_hex": "0xf000"
+        },
+        {
+          "name": "otadata",
+          "type": "data",
+          "subtype": "ota",
+          "offset": 61440,
+          "offset_hex": "0xf000",
+          "size": 8192,
+          "size_hex": "0x2000",
+          "end": 69632,
+          "end_hex": "0x11000"
+        },
+        {
+          "name": "phy_init",
+          "type": "data",
+          "subtype": "phy",
+          "offset": 69632,
+          "offset_hex": "0x11000",
+          "size": 4096,
+          "size_hex": "0x1000",
+          "end": 73728,
+          "end_hex": "0x12000"
+        },
+        {
+          "name": "app0",
+          "type": "app",
+          "subtype": "ota_0",
+          "offset": 131072,
+          "offset_hex": "0x20000",
+          "size": 4128768,
+          "size_hex": "0x3f0000",
+          "end": 4259840,
+          "end_hex": "0x410000"
+        },
+        {
+          "name": "app1",
+          "type": "app",
+          "subtype": "ota_1",
+          "offset": 4259840,
+          "offset_hex": "0x410000",
+          "size": 4128768,
+          "size_hex": "0x3f0000",
+          "end": 8388608,
+          "end_hex": "0x800000"
+        },
+        {
+          "name": "storage",
+          "type": "data",
+          "subtype": "spiffs",
+          "offset": 8388608,
+          "offset_hex": "0x800000",
+          "size": 8388608,
+          "size_hex": "0x800000",
+          "end": 16777216,
+          "end_hex": "0x1000000"
+        }
+      ],
+      "errors": []
+    },
+    "pinmap_parity": {
+      "passed": true,
+      "errors": []
+    },
+    "gpp_config_h_syntax": {
+      "gpp_path": "C:\\Program Files\\MinGW\\bin\\g++.EXE",
+      "status": "PASS",
+      "profiles": [
+        {
+          "profile": "no-amp",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "profile": "amp",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "profile": "cam-lab",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ]
+    },
+    "sketches_static": {
+      "passed": true,
+      "sketches": [
+        {
+          "name": "01_board_info",
+          "kind": "baseline",
+          "path": "D:\\Khanh_beo\\tests\\arduino\\01_board_info\\01_board_info.ino",
+          "issues": []
+        },
+        {
+          "name": "02_st7789_test",
+          "kind": "baseline",
+          "path": "D:\\Khanh_beo\\tests\\arduino\\02_st7789_test\\02_st7789_test.ino",
+          "issues": []
+        },
+        {
+          "name": "02b_st7789_faces",
+          "kind": "baseline",
+          "path": "D:\\Khanh_beo\\tests\\arduino\\02b_st7789_faces\\02b_st7789_faces.ino",
+          "issues": []
+        },
+        {
+          "name": "02c_teddyy_meme",
+          "kind": "baseline",
+          "path": "D:\\Khanh_beo\\tests\\arduino\\02c_teddyy_meme\\02c_teddyy_meme.ino",
+          "issues": []
+        },
+        {
+          "name": "03_inmp441_test",
+          "kind": "diag",
+          "path": "D:\\Khanh_beo\\firmware\\arduino_diag\\03_inmp441_test\\03_inmp441_test.ino",
+          "issues": []
+        },
+        {
+          "name": "04_max98357a_test",
+          "kind": "diag",
+          "path": "D:\\Khanh_beo\\firmware\\arduino_diag\\04_max98357a_test\\04_max98357a_test.ino",
+          "issues": []
+        },
+        {
+          "name": "05_ov2640_test",
+          "kind": "diag",
+          "path": "D:\\Khanh_beo\\firmware\\arduino_diag\\05_ov2640_test\\05_ov2640_test.ino",
+          "issues": []
+        },
+        {
+          "name": "06_khanhchos_minimal_diag",
+          "kind": "diag",
+          "path": "D:\\Khanh_beo\\firmware\\arduino_diag\\06_khanhchos_minimal_diag\\06_khanhchos_minimal_diag.ino",
+          "issues": []
+        }
+      ]
+    }
+  },
+  "arduino_cli": {
+    "mode": "compile",
+    "arduino_cli_path": "C:\\Users\\Nguyen Thanh Sang\\AppData\\Local\\Programs\\Arduino IDE\\resources\\app\\lib\\backend\\resources\\arduino-cli.exe",
+    "arduino_cli_exists": true,
+    "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+    "builds": [
+      {
+        "name": "01_board_info",
+        "kind": "baseline",
+        "sketch_dir": "D:\\Khanh_beo\\tests\\arduino\\01_board_info",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\01_board_info",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\01_board_info_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 280267,
+          "flash_percent": 8,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 22076,
+          "ram_percent": 6,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\01_board_info_out\\01_board_info.ino.bin",
+            "sha256": "1a503a120c4cafc49e36b5caa3005828bce1be31e929f95f7554006fad1d6a5d"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\01_board_info_out\\01_board_info.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\01_board_info_out\\01_board_info.ino.merged.bin",
+            "sha256": "0c7feac8b3a24f10284646de40f5c957a7587dd4871499236c1fc2a8846f7b1e"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\01_board_info_out\\01_board_info.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 280267 bytes (8%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 22076 bytes (6%) of dynamic memory, leaving 305604 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "02_st7789_test",
+        "kind": "baseline",
+        "sketch_dir": "D:\\Khanh_beo\\tests\\arduino\\02_st7789_test",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02_st7789_test",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02_st7789_test_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 314548,
+          "flash_percent": 9,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 23208,
+          "ram_percent": 7,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02_st7789_test_out\\02_st7789_test.ino.bin",
+            "sha256": "dcb6b592fd0c4d544e586870a5eb0a118d33c17c9c60d49a618088df397a0ef1"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02_st7789_test_out\\02_st7789_test.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02_st7789_test_out\\02_st7789_test.ino.merged.bin",
+            "sha256": "8a1f3127ae1512333ba5dbfea6469219437b341944d7708aa8f2e6cb39116989"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02_st7789_test_out\\02_st7789_test.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 314548 bytes (9%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 23208 bytes (7%) of dynamic memory, leaving 304472 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "02b_st7789_faces",
+        "kind": "baseline",
+        "sketch_dir": "D:\\Khanh_beo\\tests\\arduino\\02b_st7789_faces",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02b_st7789_faces",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02b_st7789_faces_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 332628,
+          "flash_percent": 10,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 28488,
+          "ram_percent": 8,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02b_st7789_faces_out\\02b_st7789_faces.ino.bin",
+            "sha256": "79561af16cfa4f5a16dec31593b3a26a8b82ebf7842f189d69efc175b49bfad8"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02b_st7789_faces_out\\02b_st7789_faces.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02b_st7789_faces_out\\02b_st7789_faces.ino.merged.bin",
+            "sha256": "b10dd320ce1104b914e2fbe59b37e16f336925c93fd7776204d891aad63ba4b3"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02b_st7789_faces_out\\02b_st7789_faces.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 332628 bytes (10%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 28488 bytes (8%) of dynamic memory, leaving 299192 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "02c_teddyy_meme",
+        "kind": "baseline",
+        "sketch_dir": "D:\\Khanh_beo\\tests\\arduino\\02c_teddyy_meme",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02c_teddyy_meme",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02c_teddyy_meme_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 695320,
+          "flash_percent": 22,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 26632,
+          "ram_percent": 8,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02c_teddyy_meme_out\\02c_teddyy_meme.ino.bin",
+            "sha256": "98164f23c3eb64719f7f090b911c82a5c0b3d3f3a6b51402621b8e4b522055d8"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02c_teddyy_meme_out\\02c_teddyy_meme.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02c_teddyy_meme_out\\02c_teddyy_meme.ino.merged.bin",
+            "sha256": "1f1a882e694f4146be3988f06bbdcf9179b3fe5ce593b1b150146159cef5eede"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\02c_teddyy_meme_out\\02c_teddyy_meme.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 695320 bytes (22%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 26632 bytes (8%) of dynamic memory, leaving 301048 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "03_inmp441_test",
+        "kind": "diag",
+        "sketch_dir": "D:\\Khanh_beo\\firmware\\arduino_diag\\03_inmp441_test",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 298439,
+          "flash_percent": 9,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 24156,
+          "ram_percent": 7,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.bin",
+            "sha256": "a064649d84ad1fd73ae36aa73046a5e1dde64ee636e96972169426145a49ae52"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.merged.bin",
+            "sha256": "4d2f84fd4f4a5bb6e45681dcb400b400f678e5a83a46a7e92b6cf257c1691a5a"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 298439 bytes (9%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 24156 bytes (7%) of dynamic memory, leaving 303524 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "04_max98357a_test",
+        "kind": "diag",
+        "sketch_dir": "D:\\Khanh_beo\\firmware\\arduino_diag\\04_max98357a_test",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 279551,
+          "flash_percent": 8,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 22068,
+          "ram_percent": 6,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.bin",
+            "sha256": "a302ef8515a75dca4fde7ec8019636412d26ea24bd47850f5e24c6fad1ede735"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.merged.bin",
+            "sha256": "8cc641519e2c78e469ea08dd2f5a630fccfc57d7fc1468bf571e8eed9ea90035"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 279551 bytes (8%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 22068 bytes (6%) of dynamic memory, leaving 305612 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "05_ov2640_test",
+        "kind": "diag",
+        "sketch_dir": "D:\\Khanh_beo\\firmware\\arduino_diag\\05_ov2640_test",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\05_ov2640_test",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\05_ov2640_test_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 279219,
+          "flash_percent": 8,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 22068,
+          "ram_percent": 6,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\05_ov2640_test_out\\05_ov2640_test.ino.bin",
+            "sha256": "0de96d47f03d8cad09c5ef1f78018ef57ecffc13bbf935aae42cf6d7777caf5a"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\05_ov2640_test_out\\05_ov2640_test.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\05_ov2640_test_out\\05_ov2640_test.ino.merged.bin",
+            "sha256": "5764b3d88adf7d1600b4b87b9032d045bc0e6fa19e5ff66d5027883e4aa637b3"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\05_ov2640_test_out\\05_ov2640_test.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 279219 bytes (8%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 22068 bytes (6%) of dynamic memory, leaving 305612 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      },
+      {
+        "name": "06_khanhchos_minimal_diag",
+        "kind": "diag",
+        "sketch_dir": "D:\\Khanh_beo\\firmware\\arduino_diag\\06_khanhchos_minimal_diag",
+        "build_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\06_khanhchos_minimal_diag",
+        "output_dir": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\06_khanhchos_minimal_diag_out",
+        "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+        "status": "PASS",
+        "exit_code": 0,
+        "sizes": {
+          "flash_used_bytes": 329844,
+          "flash_percent": 10,
+          "flash_max_bytes": 3145728,
+          "ram_used_bytes": 24240,
+          "ram_percent": 7,
+          "ram_max_bytes": 327680
+        },
+        "binaries": [
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\06_khanhchos_minimal_diag_out\\06_khanhchos_minimal_diag.ino.bin",
+            "sha256": "61feca7ec6c84f4ba3b7f6f33735c43b57c266eb2dcc1cb43873c9e679e6076a"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\06_khanhchos_minimal_diag_out\\06_khanhchos_minimal_diag.ino.bootloader.bin",
+            "sha256": "84bb365666003b051f564d04380d0cf5d9d85c420ddafe9fc863071b49e49bfc"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\06_khanhchos_minimal_diag_out\\06_khanhchos_minimal_diag.ino.merged.bin",
+            "sha256": "6c6e80e05f767ceade49fc2911238e03005ae7fccc3167a0ad676e74b23b9e5b"
+          },
+          {
+            "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\06_khanhchos_minimal_diag_out\\06_khanhchos_minimal_diag.ino.partitions.bin",
+            "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+          }
+        ],
+        "output_tail": [
+          "Sketch uses 329844 bytes (10%) of program storage space. Maximum is 3145728 bytes.",
+          "Global variables use 24240 bytes (7%) of dynamic memory, leaving 303440 bytes for local variables. Maximum is 327680 bytes."
+        ]
+      }
+    ]
+  },
+  "esp_idf": {
+    "idf_py_path": null,
+    "idf_path_env": null,
+    "detected_version": null,
+    "meets_6_0_1": false,
+    "builds": [],
+    "setup_instructions": [
+      "1. Install ESP-IDF >= 6.0.1 (release/v6.1 preferred; IDF 5.x is NOT supported for Xiaozhi SHA e954b6b3).",
+      "2. Activate environment in PowerShell: & $env:IDF_PATH\\export.ps1",
+      "3. Run sequential builds in isolated build dirs:",
+      "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\esp-idf-diag -C firmware\\esp-idf-diag set-target esp32s3",
+      "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\esp-idf-diag -C firmware\\esp-idf-diag build",
+      "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\no-amp -C firmware\\esp-idf-diag -D \"SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.no_amp.defaults\" build",
+      "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\amp -C firmware\\esp-idf-diag -D \"SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.with_amp.defaults\" build"
+    ],
+    "status": "IDF_NOT_INSTALLED"
+  }
+}

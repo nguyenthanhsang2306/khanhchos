@@ -1,0 +1,26 @@
+{
+  "_comment": "Copy to services/ai_config.local.json (gitignored) to configure local/LAN AI backends. Never commit API keys.",
+  "llm": {
+    "provider": "ollama",
+    "ollama_url": "http://127.0.0.1:11434",
+    "openai_base_url": "http://127.0.0.1:8080/v1",
+    "model": "qwen2.5:3b",
+    "vision_model": "qwen2.5vl:3b",
+    "api_key_env": "KHANHCHOS_AI_API_KEY",
+    "allow_external_endpoint": false,
+    "timeout_sec": 15.0,
+    "system_prompt": "Bạn là Teddyy Xiaozhi, robot trợ lý bàn làm việc nói tiếng Việt ngắn gọn, thân thiện, trung thực."
+  },
+  "stt": {
+    "backend": "faster_whisper",
+    "model_path": "",
+    "language": "vi",
+    "local_files_only": true
+  },
+  "tts": {
+    "backend": "piper",
+    "piper_bin": "piper",
+    "piper_model_path": "",
+    "use_windows_sapi_fallback": false
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "state_transition_cases": [
+    {"name": "startup_flow", "start": "unknown", "steps": [["starting", true], ["activating", true], ["idle", true]]},
+    {"name": "self_noop", "start": "idle", "steps": [["idle", true], ["listening", true], ["listening", true]]},
+    {"name": "voice_turn", "start": "idle", "steps": [["connecting", true], ["listening", true], ["speaking", true], ["idle", true]]},
+    {"name": "barge_in_speak_to_listen", "start": "speaking", "steps": [["listening", true], ["idle", true]]},
+    {"name": "manual_listen_from_idle", "start": "idle", "steps": [["listening", true], ["speaking", true], ["idle", true]]},
+    {"name": "illegal_unknown_to_idle", "start": "unknown", "steps": [["idle", false], ["speaking", false]]},
+    {"name": "illegal_connecting_to_speaking", "start": "connecting", "steps": [["speaking", false]]},
+    {"name": "illegal_audio_testing_to_idle", "start": "audio_testing", "steps": [["idle", false], ["wifi_configuring", true], ["activating", true], ["idle", true]]},
+    {"name": "fatal_error_terminal", "start": "fatal_error", "steps": [["idle", false], ["starting", false], ["fatal_error", true]]},
+    {"name": "invalid_target", "start": "idle", "steps": [["nonexistent_state", false]]}
+  ],
+  "intent_cases": [
+    {
+      "id": "greeting_xin_chao",
+      "input": "Xin chào",
+      "expected_emotion": "joy",
+      "expected_faces_02b": "HAPPY",
+      "expected_meme_02c": "HELLO",
+      "expected_final_state": "idle",
+      "reply_contains": "Chào Sang",
+      "audio_sample": "tts_reply_joy.wav"
+    },
+    {
+      "id": "vision_ban_thay_gi",
+      "input": "Bạn thấy gì?",
+      "scene_id": "plant_window",
+      "expected_emotion": "curious",
+      "expected_faces_02b": "CURIOUS",
+      "expected_meme_02c": "JUDGE",
+      "expected_final_state": "idle",
+      "reply_contains": "chậu cây",
+      "audio_sample": "tts_reply_curious.wav"
+    },
+    {
+      "id": "sleep_di_ngu",
+      "input": "Đi ngủ",
+      "expected_emotion": "sleep",
+      "expected_faces_02b": "SLEEP",
+      "expected_meme_02c": "SLEEP",
+      "expected_final_state": "idle",
+      "reply_contains": "chợp mắt",
+      "audio_sample": "tts_reply_sleep.wav"
+    },
+    {
+      "id": "wake_thuc_day",
+      "input": "Thức dậy",
+      "expected_emotion": "joy",
+      "expected_faces_02b": "HAPPY",
+      "expected_meme_02c": "CUTE",
+      "expected_final_state": "idle",
+      "reply_contains": "dậy rồi",
+      "audio_sample": "tts_reply_joy.wav"
+    },
+    {
+      "id": "sad_empathy",
+      "input": "Hôm nay hơi buồn và mệt",
+      "expected_emotion": "sad",
+      "expected_faces_02b": "SAD",
+      "expected_meme_02c": "SLEEP",
+      "expected_final_state": "idle",
+      "reply_contains": "ở đây với bạn",
+      "audio_sample": "tts_reply_sad.wav"
+    },
+    {
+      "id": "unknown_fallback",
+      "input": "Kể chuyện thời tiết sao Hỏa",
+      "expected_emotion": "curious",
+      "expected_faces_02b": "CURIOUS",
+      "expected_meme_02c": "CHILL",
+      "expected_final_state": "idle",
+      "reply_contains": "câu mẫu",
+      "audio_sample": "tts_reply_curious.wav"
+    }
+  ]
+}

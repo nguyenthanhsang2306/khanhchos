@@ -1,0 +1,506 @@
+{
+  "schema_version": "1.0.0",
+  "project": "KhanhChos Xiaozhi AI Desktop Robot (ESP32-S3-CAM N16R8)",
+  "revision": "Rev A (USB-Powered Only)",
+  "all_measured_verified": false,
+  "stl_release_allowed": false,
+  "release_gate_note": "HARD RELEASE GATE: Real Vernier caliper measurements of physical modules (P05..P10) have NOT been completed yet. Set all_measured_verified=true and stl_release_allowed=true ONLY after updating every ESTIMATED_UNMEASURED field in this file with caliper-measured values.",
+  "power_architecture": {
+    "rev_a_mode": "USB_POWERED_ONLY",
+    "usb_port_note": "Powered strictly via onboard USB-UART CH343P (or USB-OTG with single-source rule); no internal battery inside Rev A cavity.",
+    "rev_b_battery_deferred": true,
+    "rev_b_hold_reason": "GAP-01: 2x 16340 parallel cells + 5V 2A charge/discharge module deferred outside Rev A enclosure pending cell chemistry, BMS cutoff, R_PROG, and back-feed isolation verification."
+  },
+  "units": "mm",
+  "coordinate_frame": {
+    "origin": [0.0, 0.0, 0.0],
+    "origin_description": "Center of desk contact plane under P04 pedestal.",
+    "axes": {
+      "+X": "Viewer Right / Robot Left",
+      "-X": "Viewer Left / Robot Right",
+      "-Y": "Front Face (LCD, Camera, Mic)",
+      "+Y": "Rear Face (Rear Lid, Speaker Grille, Dual USB-C)",
+      "+Z": "Up (desk plane at Z=0)"
+    }
+  },
+  "aesthetic_palette": {
+    "theme": "KhanhChos_Studio Cream & Sage Retro-Companion",
+    "cream_shell_hex": "#F3EAD8",
+    "bezel_trim_hex": "#2A2E35",
+    "sage_rear_lid_hex": "#7FA68A",
+    "pedestal_graphite_hex": "#3A3F47",
+    "lcd_pcb_hex": "#1B6CA8",
+    "esp32_pcb_hex": "#1F242B",
+    "camera_hex": "#2E3440",
+    "mic_pcb_hex": "#5E35B1",
+    "speaker_hex": "#454D59",
+    "amp_pocket_hex": "#7E57C2"
+  },
+  "critical_notes": {
+    "st7789_diagonal_vs_pcb": "1.54 inch diagonal LCD active window (27.72 x 27.72 mm, DATASHEET_NOMINAL) is NOT the 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB size (estimated 32.0 x 43.0 x 4.5 mm, ESTIMATED_UNMEASURED). Never size the bezel pocket from the 1.54 inch diagonal alone.",
+    "mic_speaker_separation": "P08 INMP441 front-top acoustic port must remain >= 45.0 mm away from P09 3525 8 Ohm 2W rear speaker to suppress acoustic feedback.",
+    "fpc_bend_radius": "P07 OV2640 FPC bend corridor enforces minimum bend radius >= 6.0 mm (designed 7.0 mm) without sharp kinks.",
+    "wifi_antenna_keepout": "P06 ESP32-S3-WROOM-1 PCB meander antenna tip requires >= 10.0 mm clearance from metal shields, LCD backplane, speaker magnet, and copper pours.",
+    "wiring_gauge_rule": "0.1 mm enameled copper wire is allowed ONLY for short low-current signals; 5V, GND, and MAX98357A speaker leads require 22-24 AWG routed through the dedicated harness duct."
+  },
+  "enclosure_global": {
+    "body_width_x": {
+      "value_mm": 88.0,
+      "tolerance_mm": 0.3,
+      "source": "KhanhChos_Studio Rev A enclosure CAD master",
+      "verification_status": "DATASHEET_NOMINAL"
+    },
+    "body_depth_y": {
+      "value_mm": 80.0,
+      "tolerance_mm": 0.3,
+      "source": "KhanhChos_Studio Rev A enclosure CAD master",
+      "verification_status": "DATASHEET_NOMINAL"
+    },
+    "body_height_z": {
+      "value_mm": 92.0,
+      "tolerance_mm": 0.3,
+      "source": "KhanhChos_Studio Rev A enclosure CAD master",
+      "verification_status": "DATASHEET_NOMINAL"
+    },
+    "wall_thickness": {
+      "value_mm": 2.2,
+      "tolerance_mm": 0.15,
+      "source": "FDM 0.4mm nozzle structural wall rule (5-6 perimeters)",
+      "verification_status": "DATASHEET_NOMINAL"
+    },
+    "corner_radius_xz": {
+      "value_mm": 14.0,
+      "tolerance_mm": 0.2,
+      "source": "KhanhChos_Studio rounded profile spec",
+      "verification_status": "DATASHEET_NOMINAL"
+    },
+    "print_clearance_fit": {
+      "value_mm": 0.25,
+      "tolerance_mm": 0.05,
+      "source": "FDM snap/lip fit nominal clearance",
+      "verification_status": "DATASHEET_NOMINAL"
+    }
+  },
+  "parts": {
+    "P01": {
+      "bom_id": "P01",
+      "name_vi": "Nắp trước (Khung viền kem + cửa sổ LCD + lỗ camera trán + lỗ âm micro trên-trước)",
+      "name_en": "Front Bezel",
+      "category": "enclosure",
+      "material": "PLA/PETG Matte Cream (#F3EAD8)",
+      "y_front_outer_mm": -40.0,
+      "y_inner_pocket_mm": -37.4,
+      "y_flange_back_mm": -35.0,
+      "bezel_plate_thickness": {
+        "value_mm": 2.6,
+        "tolerance_mm": 0.15,
+        "source": "Rev A enclosure front bezel wall spec",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "lcd_window_width_x": {
+        "value_mm": 28.4,
+        "tolerance_mm": 0.2,
+        "source": "27.72mm active area + 0.34mm margin per side",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "lcd_window_height_z": {
+        "value_mm": 28.4,
+        "tolerance_mm": 0.2,
+        "source": "27.72mm active area + 0.34mm margin per side",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "lcd_window_center_x_mm": 0.0,
+      "lcd_window_center_z_mm": 48.0,
+      "lcd_window_corner_radius_mm": 2.5,
+      "camera_aperture_inner_dia": {
+        "value_mm": 9.0,
+        "tolerance_mm": 0.2,
+        "source": "OV2640 forehead lens bore + 68 deg FOV bevel",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "camera_aperture_outer_dia": {
+        "value_mm": 13.0,
+        "tolerance_mm": 0.2,
+        "source": "45 deg optical bevel avoiding 68 deg DFOV vignetting",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "camera_aperture_center_x_mm": 0.0,
+      "camera_aperture_center_z_mm": 79.0,
+      "mic_port_dia": {
+        "value_mm": 3.0,
+        "tolerance_mm": 0.15,
+        "source": "Front-top acoustic port aligned with INMP441 tunnel",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "mic_port_center_x_mm": 0.0,
+      "mic_port_center_z_mm": 95.5,
+      "estimated_mass_g": 18.0
+    },
+    "P02": {
+      "bom_id": "P02",
+      "name_vi": "Thân vỏ chính (Vỏ bo tròn kem, thành 2.2 mm, ụ vít, rãnh thoát USB-C, lỗ chọc BOOT/RESET, vùng cấm ăng-ten Wi-Fi)",
+      "name_en": "Main Rounded Cream Shell",
+      "category": "enclosure",
+      "material": "PLA/PETG Matte Cream (#F3EAD8)",
+      "y_front_mm": -35.0,
+      "y_rear_mm": 35.0,
+      "z_bottom_mm": 12.0,
+      "z_top_mm": 104.0,
+      "wall_thickness_mm": 2.2,
+      "screw_boss_outer_radius": {
+        "value_mm": 3.8,
+        "tolerance_mm": 0.15,
+        "source": "M3 self-tapping / heat-set insert boss",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "screw_boss_positions_xz": [
+        [-33.5, 93.5],
+        [33.5, 93.5],
+        [-33.5, 22.5],
+        [33.5, 22.5]
+      ],
+      "boot_reset_pinhole_dia": {
+        "value_mm": 2.5,
+        "tolerance_mm": 0.15,
+        "source": "Paperclip / SIM pin access chimney to P06 BOOT & RST tact buttons",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "usbc_clearance_cutout_width_x": {
+        "value_mm": 26.0,
+        "tolerance_mm": 0.25,
+        "source": "Dual USB-C connector clearance spanning CH343P + USB-OTG ports",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "usbc_clearance_cutout_height_z": {
+        "value_mm": 10.5,
+        "tolerance_mm": 0.25,
+        "source": "USB-C plug overmold recess height",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "wifi_keepout_min_clearance": {
+        "value_mm": 10.0,
+        "tolerance_mm": 0.5,
+        "source": "Espressif ESP32-S3-WROOM-1 PCB antenna hardware design guidelines",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "estimated_mass_g": 62.0
+    },
+    "P03": {
+      "bom_id": "P03",
+      "name_vi": "Nắp sau (Xanh sage KhanhChos_Studio, lưới loa 3525, khe 2 cổng USB-C, ụ bắt vít M3)",
+      "name_en": "Sage Green Rear Lid",
+      "category": "enclosure",
+      "material": "PLA/PETG Sage Green (#7FA68A)",
+      "y_flange_front_mm": 35.0,
+      "y_inner_face_mm": 37.6,
+      "y_rear_outer_mm": 40.0,
+      "lid_plate_thickness": {
+        "value_mm": 2.4,
+        "tolerance_mm": 0.15,
+        "source": "Rev A rear lid plate thickness",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "speaker_grille_hole_dia": {
+        "value_mm": 2.6,
+        "tolerance_mm": 0.15,
+        "source": "Acoustic perforation matrix (>= 38% open area over 35x25 mm driver)",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "speaker_grille_pitch_mm": 4.2,
+      "speaker_grille_center_xz": [0.0, 34.5],
+      "usbc_slot_width_x": {
+        "value_mm": 10.2,
+        "tolerance_mm": 0.25,
+        "source": "Standard USB-C receptacle metal shell + overmold allowance",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "usbc_slot_height_z": {
+        "value_mm": 4.8,
+        "tolerance_mm": 0.25,
+        "source": "Standard USB-C receptacle height + allowance",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "usbc_recess_width_x_mm": 26.0,
+      "usbc_recess_height_z_mm": 10.5,
+      "estimated_mass_g": 16.0
+    },
+    "P04": {
+      "bom_id": "P04",
+      "name_vi": "Đế chống lật có gia trọng (Tròn vát cạnh, trọng tâm thấp, vòng cao su chống trượt)",
+      "name_en": "Weighted Anti-Tip Desk Stand",
+      "category": "enclosure",
+      "material": "PLA/PETG Matte Graphite (#3A3F47) + Steel Ballast",
+      "outer_diameter": {
+        "value_mm": 98.0,
+        "tolerance_mm": 0.3,
+        "source": "Anti-tip stability ratio (tipping angle >= 30 deg)",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "height_z": {
+        "value_mm": 12.0,
+        "tolerance_mm": 0.2,
+        "source": "Rev A low-CG desk stand height",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "ballast_pocket_dia_mm": 70.0,
+      "ballast_pocket_height_mm": 7.0,
+      "estimated_plastic_mass_g": 32.0,
+      "recommended_ballast_mass_g": 180.0,
+      "min_static_tip_angle_deg": 30.0
+    },
+    "P05": {
+      "bom_id": "P05",
+      "name_vi": "Màn hình TFT ST7789 1.54\" Ver:1.1 (240x240 SPI, U7 LDO, U6 BL, trở 470 Ohm)",
+      "name_en": "ST7789 1.54\" TFT Module (1.54TFT-SPI-ST7789 Ver:1.1)",
+      "category": "electronics",
+      "is_measured_hardware": true,
+      "active_area_note": "1.54 inch diagonal active area is 27.72 x 27.72 mm (DATASHEET_NOMINAL), which is NOT the PCB carrier size (estimated 32.0 x 43.0 x 4.5 mm, ESTIMATED_UNMEASURED).",
+      "active_area_width_x": {
+        "value_mm": 27.72,
+        "tolerance_mm": 0.15,
+        "source": "1.54 inch 240x240 IPS TFT glass panel datasheet nominal",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "active_area_height_z": {
+        "value_mm": 27.72,
+        "tolerance_mm": 0.15,
+        "source": "1.54 inch 240x240 IPS TFT glass panel datasheet nominal",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "pcb_width_x": {
+        "value_mm": 32.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB width (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "pcb_height_z": {
+        "value_mm": 43.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB length incl. 8-pin header strip (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "pcb_thickness_y": {
+        "value_mm": 4.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated LCD glass + PCB + rear U7/U6/resistor stack (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "header_rear_protrusion_y": {
+        "value_mm": 8.0,
+        "tolerance_mm": 1.0,
+        "source": "Estimated rear 8-pin header / right-angle solder wire bend clearance (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "active_center_z_offset_on_pcb": {
+        "value_mm": 2.4,
+        "tolerance_mm": 0.5,
+        "source": "Estimated vertical offset of active window above PCB center due to bottom 8-pin header (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "center_xyz_mm": [0.0, -34.95, 45.6],
+      "estimated_mass_g": 16.0
+    },
+    "P06": {
+      "bom_id": "P06",
+      "name_vi": "Bo mạch ESP32-S3-CAM N16R8 (PCB V1695, CH343P + USB-OTG, WROOM-1)",
+      "name_en": "ESP32-S3-CAM N16R8 (PCB V1695)",
+      "category": "electronics",
+      "is_measured_hardware": true,
+      "pcb_width_x": {
+        "value_mm": 25.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated ESP32-S3-CAM V1695 PCB width (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "pcb_length_y": {
+        "value_mm": 57.0,
+        "tolerance_mm": 0.8,
+        "source": "Estimated ESP32-S3-CAM V1695 PCB length (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "overall_thickness_z": {
+        "value_mm": 11.5,
+        "tolerance_mm": 0.8,
+        "source": "Estimated stack height incl. PCB, WROOM shield, USB-C, and bottom header pins (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "wifi_antenna_width_x": {
+        "value_mm": 18.0,
+        "tolerance_mm": 0.5,
+        "source": "ESP32-S3-WROOM-1 module width",
+        "verification_status": "DATASHEET_NOMINAL"
+      },
+      "wifi_antenna_length_y": {
+        "value_mm": 6.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated exposed PCB meander antenna end on V1695 (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "usbc_port_spacing_x": {
+        "value_mm": 12.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated center-to-center spacing between USB-UART CH343P and USB-OTG receptacles (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "usbc_center_z_above_bottom": {
+        "value_mm": 3.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated vertical center of USB-C ports relative to P06 lower envelope (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "boot_btn_offset_x": {
+        "value_mm": -8.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated IO0 BOOT switch X offset relative to P06 centerline (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "reset_btn_offset_x": {
+        "value_mm": 8.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated EN/RST switch X offset relative to P06 centerline (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "btn_offset_from_rear_y": {
+        "value_mm": 7.6,
+        "tolerance_mm": 0.6,
+        "source": "Estimated distance of BOOT/RST switches from rear USB-C PCB edge (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "center_xyz_mm": [0.0, 9.1, 76.25],
+      "estimated_mass_g": 18.0
+    },
+    "P07": {
+      "bom_id": "P07",
+      "name_vi": "Cụm camera OV2640 (TY-OV2640-V1.0) + hành lang uốn cáp FPC (R >= 6 mm)",
+      "name_en": "OV2640 Camera Module + FPC Bend Corridor",
+      "category": "electronics",
+      "is_measured_hardware": true,
+      "sensor_head_width_x": {
+        "value_mm": 8.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated TY-OV2640-V1.0 sensor barrel housing width (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "sensor_head_height_z": {
+        "value_mm": 8.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated TY-OV2640-V1.0 sensor barrel housing height (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "sensor_head_depth_y": {
+        "value_mm": 6.0,
+        "tolerance_mm": 0.6,
+        "source": "Estimated TY-OV2640-V1.0 head + lens protrusion (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "lens_diameter": {
+        "value_mm": 6.8,
+        "tolerance_mm": 0.4,
+        "source": "Estimated OV2640 front lens barrel OD (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "fpc_width_x": {
+        "value_mm": 8.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated 24-pin FPC ribbon width (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "fpc_available_length": {
+        "value_mm": 22.0,
+        "tolerance_mm": 2.0,
+        "source": "Estimated stock TY-OV2640-V1.0 FPC ribbon length (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "fpc_min_bend_radius_mm": 6.0,
+      "fpc_design_bend_radius_mm": 7.0,
+      "fov_diagonal_deg": 68.0,
+      "center_xyz_mm": [0.0, -33.5, 79.0],
+      "estimated_mass_g": 4.0
+    },
+    "P08": {
+      "bom_id": "P08",
+      "name_vi": "Micro INMP441 I2S (lô CU212906, gắn khoang âm trên-trước, cách loa >= 45 mm)",
+      "name_en": "INMP441 MEMS I2S Microphone",
+      "category": "acoustic",
+      "is_measured_hardware": true,
+      "pcb_width_x": {
+        "value_mm": 14.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated INMP441 circular/square breakout board width (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "pcb_depth_y": {
+        "value_mm": 14.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated INMP441 breakout board length (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "pcb_thickness_z": {
+        "value_mm": 3.2,
+        "tolerance_mm": 0.4,
+        "source": "Estimated INMP441 PCB + MEMS cap + solder joint height (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "min_speaker_separation_mm": 45.0,
+      "center_xyz_mm": [0.0, -27.0, 95.1],
+      "estimated_mass_g": 2.0
+    },
+    "P09": {
+      "bom_id": "P09",
+      "name_vi": "Loa 3525 8 Ohm 2 W (Khoang âm mặt sau hướng lưới P03)",
+      "name_en": "3525 8 Ohm 2W Speaker",
+      "category": "acoustic",
+      "is_measured_hardware": true,
+      "width_x": {
+        "value_mm": 35.0,
+        "tolerance_mm": 0.5,
+        "source": "3525 nominal form factor 35mm width (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "height_z": {
+        "value_mm": 25.0,
+        "tolerance_mm": 0.5,
+        "source": "3525 nominal form factor 25mm height (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "depth_y": {
+        "value_mm": 5.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated 3525 driver total magnet-to-gasket thickness (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "center_xyz_mm": [0.0, 32.25, 34.5],
+      "estimated_mass_g": 12.0
+    },
+    "P10": {
+      "bom_id": "P10",
+      "name_vi": "Khoang dự phòng ampli MAX98357A + hành lang đi dây nguồn/loa 22-24 AWG",
+      "name_en": "Reserved MAX98357A Pocket + 22-24 AWG Wire Channel",
+      "category": "electronics",
+      "is_measured_hardware": true,
+      "module_width_x": {
+        "value_mm": 18.0,
+        "tolerance_mm": 0.5,
+        "source": "Estimated MAX98357A breakout board width (NOT YET PURCHASED GAP-03, CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "module_height_z": {
+        "value_mm": 19.5,
+        "tolerance_mm": 0.5,
+        "source": "Estimated MAX98357A breakout board height (NOT YET PURCHASED GAP-03, CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "module_depth_y": {
+        "value_mm": 10.5,
+        "tolerance_mm": 1.0,
+        "source": "Estimated MAX98357A thickness incl. 2-pin speaker terminal block (CALIPER PENDING)",
+        "verification_status": "ESTIMATED_UNMEASURED"
+      },
+      "pocket_size_xyz_mm": [22.0, 18.0, 22.0],
+      "center_xyz_mm": [-20.0, 1.0, 33.0],
+      "wire_duct_size_xyz_mm": [22.0, 18.0, 22.0],
+      "wire_duct_center_xyz_mm": [20.0, 1.0, 33.0],
+      "estimated_mass_g": 5.0
+    }
+  }
+}

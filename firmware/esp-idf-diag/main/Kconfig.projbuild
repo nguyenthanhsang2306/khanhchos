@@ -1,0 +1,49 @@
+menu "KhanhChos ESP32-S3-CAM N16R8 Diagnostic Config"
+
+    config KHANHCHOS_DIAG_ENABLE_CONSOLE
+        bool "Enable interactive UART0 command console (recommended)"
+        default y
+        help
+            Enables non-blocking UART0 console commands ('info', 'lcd', 'mic', 'amp', 'cam', 'help')
+            so peripheral tests run only on explicit request without driving unverified GPIOs at boot.
+
+    config KHANHCHOS_DIAG_RUN_LCD_TEST
+        bool "Auto-run verified ST7789 LCD test at boot (GPIO21/47/14/2/38)"
+        default n
+        help
+            Runs 5-color fill, 4-corner border, and Vietnamese banner on verified ST7789 SPI2 panel.
+
+    config KHANHCHOS_DIAG_RUN_MIC_TEST
+        bool "Auto-run INMP441 I2S0 RX probe at boot (GPIO41/42/1)"
+        default n
+        help
+            Captures 1 second of 16 kHz audio from INMP441 (3.3V only) and prints RMS/peak/clipping.
+
+    config KHANHCHOS_DIAG_ENABLE_AMP
+        bool "Enable MAX98357A I2S1 TX support (GPIO39/40/48 — disables RGB LED)"
+        default n
+        help
+            Compiles I2S1 TX tone test on BCLK=39, LRC=40, DOUT=48.
+            Leave disabled when MAX98357A is not attached (GAP-03).
+
+    config KHANHCHOS_DIAG_RUN_AMP_TEST
+        bool "Auto-run soft 1 kHz speaker tone at boot (requires ENABLE_AMP)"
+        depends on KHANHCHOS_DIAG_ENABLE_AMP
+        default n
+        help
+            Plays a short -18 dBFS 1 kHz tone on MAX98357A at boot. Prefer console 'amp' trigger.
+
+    config KHANHCHOS_DIAG_ENABLE_CAMERA
+        bool "Enable OV2640 DVP camera lab driver (PROVISIONAL D0-D7)"
+        default n
+        help
+            Requires espressif/esp32-camera component. Keep disabled until PCB V1695 D0-D7 is verified.
+
+    config KHANHCHOS_DIAG_RUN_CAM_TEST
+        bool "Auto-run single OV2640 JPEG capture at boot (requires ENABLE_CAMERA)"
+        depends on KHANHCHOS_DIAG_ENABLE_CAMERA
+        default n
+        help
+            Captures a single QVGA JPEG frame on boot and returns framebuffer cleanly.
+
+endmenu

@@ -1,0 +1,200 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-30T21:37:45.083492+00:00",
+  "python_version": "3.12.2 (tags/v3.12.2:6abddd9, Feb  6 2024, 21:26:36) [MSC v.1937 64 bit (AMD64)]",
+  "skip_browser": false,
+  "suites_loaded": [
+    "tests.test_hardware_pins",
+    "tests.test_state_machine_parity",
+    "tests.test_ws_protocol",
+    "tests.test_mechanical_cad",
+    "tests.test_firmware_overlay",
+    "tests.test_browser_e2e"
+  ],
+  "elapsed_sec": 58.392,
+  "tests_run": 35,
+  "passed": 35,
+  "skipped": 0,
+  "method_skipped": 0,
+  "setup_skipped": 0,
+  "failures": 0,
+  "errors": 0,
+  "overall_ok": true,
+  "results": [
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_bom_json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_generated_khanhchos_pins_h",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_generated_wiring_diagram_svg",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_generated_wiring_table_md",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_negative_profiles_all_fail_as_expected",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_pcb_v1695_locked_valid_but_gated",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_readme_v4_2_provisional_rejected",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_upstream_s3cam_ref_rejected",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_validate_all_suite_passes",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_asset_bridge_memes_pngs_and_fnv1a_parity",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_cpp_host_verify_02b_sdf_parity",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_cpp_host_verify_rle16_parity",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_js_renderer_modules_syntax_and_constants",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_node_js_state_machine_exact_parity",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_python_state_machine_golden_transitions",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_teddyy_v3_presets_match_02b_ino",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_state_machine_parity.TestStateMachineParity.test_vietnamese_intent_cases_via_mock_adapter",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_100_turn_soak_writes_pc_measured_report",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_abort_mid_stream_and_hello_timeout",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_binary_protocol_v1_v2_v3_codec_roundtrip",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_full_listen_stt_llm_tts_stop_lifecycle_and_mcp",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_headers_strict_rejection_and_binary_protocols_live",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_local_ai_probe_honesty_and_http_api",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_mid_sentence_drop_reconnect_and_zero_duplicate_sessions",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_slow_server_no_amp_and_camera_off_faults",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_mechanical_cad.TestMechanicalCad.test_dimensions_schema_units_tolerances_and_sources",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_mechanical_cad.TestMechanicalCad.test_export_stl_gate_refuses_when_unverified",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_mechanical_cad.TestMechanicalCad.test_exported_five_artifacts_exist_and_parse",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_mechanical_cad.TestMechanicalCad.test_zero_aabb_collisions_and_engineering_clearances",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_apply_overlay_end_to_end_on_mock_upstream",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_arduino_diag_sketches_03_to_06",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_baseline_arduino_sketches_sha256_unchanged",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_partitions_16m_csv_valid",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_xiaozhi_overlay_config_json_h_and_single_declare_board",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_browser_e2e.TestBrowserE2E.test_desktop_and_mobile_full_e2e",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

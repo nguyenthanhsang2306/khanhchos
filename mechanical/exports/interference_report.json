@@ -1,0 +1,498 @@
+{
+  "schema_version": "1.0.0",
+  "overall_geometry_status": "PASS",
+  "all_measured_verified": false,
+  "stl_release_allowed": false,
+  "unmeasured_field_count": 29,
+  "unmeasured_fields": [
+    {
+      "path": "parts.P05.pcb_width_x",
+      "value_mm": 32.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB width (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P05.pcb_height_z",
+      "value_mm": 43.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB length incl. 8-pin header strip (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P05.pcb_thickness_y",
+      "value_mm": 4.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated LCD glass + PCB + rear U7/U6/resistor stack (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P05.header_rear_protrusion_y",
+      "value_mm": 8.0,
+      "tolerance_mm": 1.0,
+      "source": "Estimated rear 8-pin header / right-angle solder wire bend clearance (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P05.active_center_z_offset_on_pcb",
+      "value_mm": 2.4,
+      "tolerance_mm": 0.5,
+      "source": "Estimated vertical offset of active window above PCB center due to bottom 8-pin header (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.pcb_width_x",
+      "value_mm": 25.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated ESP32-S3-CAM V1695 PCB width (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.pcb_length_y",
+      "value_mm": 57.0,
+      "tolerance_mm": 0.8,
+      "source": "Estimated ESP32-S3-CAM V1695 PCB length (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.overall_thickness_z",
+      "value_mm": 11.5,
+      "tolerance_mm": 0.8,
+      "source": "Estimated stack height incl. PCB, WROOM shield, USB-C, and bottom header pins (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.wifi_antenna_length_y",
+      "value_mm": 6.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated exposed PCB meander antenna end on V1695 (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.usbc_port_spacing_x",
+      "value_mm": 12.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated center-to-center spacing between USB-UART CH343P and USB-OTG receptacles (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.usbc_center_z_above_bottom",
+      "value_mm": 3.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated vertical center of USB-C ports relative to P06 lower envelope (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.boot_btn_offset_x",
+      "value_mm": -8.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated IO0 BOOT switch X offset relative to P06 centerline (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.reset_btn_offset_x",
+      "value_mm": 8.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated EN/RST switch X offset relative to P06 centerline (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P06.btn_offset_from_rear_y",
+      "value_mm": 7.6,
+      "tolerance_mm": 0.6,
+      "source": "Estimated distance of BOOT/RST switches from rear USB-C PCB edge (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P07.sensor_head_width_x",
+      "value_mm": 8.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated TY-OV2640-V1.0 sensor barrel housing width (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P07.sensor_head_height_z",
+      "value_mm": 8.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated TY-OV2640-V1.0 sensor barrel housing height (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P07.sensor_head_depth_y",
+      "value_mm": 6.0,
+      "tolerance_mm": 0.6,
+      "source": "Estimated TY-OV2640-V1.0 head + lens protrusion (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P07.lens_diameter",
+      "value_mm": 6.8,
+      "tolerance_mm": 0.4,
+      "source": "Estimated OV2640 front lens barrel OD (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P07.fpc_width_x",
+      "value_mm": 8.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated 24-pin FPC ribbon width (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P07.fpc_available_length",
+      "value_mm": 22.0,
+      "tolerance_mm": 2.0,
+      "source": "Estimated stock TY-OV2640-V1.0 FPC ribbon length (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P08.pcb_width_x",
+      "value_mm": 14.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated INMP441 circular/square breakout board width (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P08.pcb_depth_y",
+      "value_mm": 14.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated INMP441 breakout board length (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P08.pcb_thickness_z",
+      "value_mm": 3.2,
+      "tolerance_mm": 0.4,
+      "source": "Estimated INMP441 PCB + MEMS cap + solder joint height (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P09.width_x",
+      "value_mm": 35.0,
+      "tolerance_mm": 0.5,
+      "source": "3525 nominal form factor 35mm width (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P09.height_z",
+      "value_mm": 25.0,
+      "tolerance_mm": 0.5,
+      "source": "3525 nominal form factor 25mm height (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P09.depth_y",
+      "value_mm": 5.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated 3525 driver total magnet-to-gasket thickness (CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P10.module_width_x",
+      "value_mm": 18.0,
+      "tolerance_mm": 0.5,
+      "source": "Estimated MAX98357A breakout board width (NOT YET PURCHASED GAP-03, CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P10.module_height_z",
+      "value_mm": 19.5,
+      "tolerance_mm": 0.5,
+      "source": "Estimated MAX98357A breakout board height (NOT YET PURCHASED GAP-03, CALIPER PENDING)"
+    },
+    {
+      "path": "parts.P10.module_depth_y",
+      "value_mm": 10.5,
+      "tolerance_mm": 1.0,
+      "source": "Estimated MAX98357A thickness incl. 2-pin speaker terminal block (CALIPER PENDING)"
+    }
+  ],
+  "checks": {
+    "aabb_interference": {
+      "pairs_checked": 136,
+      "collision_count": 0,
+      "collisions": [],
+      "min_all_pair_distance_mm": 0.0,
+      "min_distinct_bom_clearance_mm": 0.2,
+      "status": "PASS"
+    },
+    "enclosure_containment": {
+      "boss_corner_clearances_mm": [
+        3.05,
+        3.05,
+        3.05,
+        3.05
+      ],
+      "parts": [
+        {
+          "part": "P05_lcd_pcb",
+          "min_wall_margin_mm": 0.2,
+          "margins_xyz_min_max_mm": [
+            25.8,
+            25.8,
+            0.2,
+            70.3,
+            9.9,
+            34.7
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P05_wire_zone",
+          "min_wall_margin_mm": 4.7,
+          "margins_xyz_min_max_mm": [
+            30.3,
+            30.3,
+            4.7,
+            62.3,
+            9.9,
+            70.7
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P06_esp32_cam",
+          "min_wall_margin_mm": 0.0,
+          "margins_xyz_min_max_mm": [
+            29.05,
+            29.05,
+            18.0,
+            0.0,
+            56.3,
+            19.8
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P07_ov2640_head",
+          "min_wall_margin_mm": 0.9,
+          "margins_xyz_min_max_mm": [
+            37.55,
+            37.55,
+            0.9,
+            68.1,
+            60.55,
+            18.55
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P07_fpc_corridor",
+          "min_wall_margin_mm": 7.1,
+          "margins_xyz_min_max_mm": [
+            36.8,
+            36.8,
+            7.1,
+            57.2,
+            56.3,
+            20.8
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P08_inmp441",
+          "min_wall_margin_mm": 3.4,
+          "margins_xyz_min_max_mm": [
+            34.8,
+            34.8,
+            3.4,
+            57.6,
+            79.3,
+            5.1
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P09_speaker_3525",
+          "min_wall_margin_mm": 2.6,
+          "margins_xyz_min_max_mm": [
+            24.3,
+            24.3,
+            66.9,
+            2.6,
+            7.8,
+            54.8
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "P10_max98357a_pocket",
+          "min_wall_margin_mm": 7.8,
+          "margins_xyz_min_max_mm": [
+            10.8,
+            50.8,
+            29.4,
+            27.6,
+            7.8,
+            57.8
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "wire_harness_duct",
+          "min_wall_margin_mm": 7.8,
+          "margins_xyz_min_max_mm": [
+            50.8,
+            10.8,
+            29.4,
+            27.6,
+            7.8,
+            57.8
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_rear_tl",
+          "min_wall_margin_mm": 2.6,
+          "margins_xyz_min_max_mm": [
+            4.5,
+            71.5,
+            62.4,
+            2.6,
+            75.5,
+            4.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_front_tl",
+          "min_wall_margin_mm": 2.4,
+          "margins_xyz_min_max_mm": [
+            4.5,
+            71.5,
+            2.4,
+            65.6,
+            75.5,
+            4.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_rear_tr",
+          "min_wall_margin_mm": 2.6,
+          "margins_xyz_min_max_mm": [
+            71.5,
+            4.5,
+            62.4,
+            2.6,
+            75.5,
+            4.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_front_tr",
+          "min_wall_margin_mm": 2.4,
+          "margins_xyz_min_max_mm": [
+            71.5,
+            4.5,
+            2.4,
+            65.6,
+            75.5,
+            4.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_rear_bl",
+          "min_wall_margin_mm": 2.6,
+          "margins_xyz_min_max_mm": [
+            4.5,
+            71.5,
+            62.4,
+            2.6,
+            4.5,
+            75.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_front_bl",
+          "min_wall_margin_mm": 2.4,
+          "margins_xyz_min_max_mm": [
+            4.5,
+            71.5,
+            2.4,
+            65.6,
+            4.5,
+            75.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_rear_br",
+          "min_wall_margin_mm": 2.6,
+          "margins_xyz_min_max_mm": [
+            71.5,
+            4.5,
+            62.4,
+            2.6,
+            4.5,
+            75.5
+          ],
+          "status": "PASS"
+        },
+        {
+          "part": "boss_front_br",
+          "min_wall_margin_mm": 2.4,
+          "margins_xyz_min_max_mm": [
+            71.5,
+            4.5,
+            2.4,
+            65.6,
+            4.5,
+            75.5
+          ],
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS"
+    },
+    "fpc_bend_corridor": {
+      "design_bend_radius_mm": 7.0,
+      "min_required_bend_radius_mm": 6.0,
+      "estimated_required_length_mm": 21.05,
+      "available_fpc_length_mm": 22.0,
+      "status": "PASS"
+    },
+    "mic_speaker_separation": {
+      "surface_to_surface_mm": 67.9154,
+      "center_to_center_mm": 84.752,
+      "min_required_mm": 45.0,
+      "status": "PASS"
+    },
+    "wifi_antenna_keepout": {
+      "min_required_mm": 10.0,
+      "actual_min_clearance_mm": 11.1,
+      "clearances_by_part_mm": {
+        "P05_lcd_pcb": 14.9833,
+        "P05_wire_zone": 43.2261,
+        "P07_ov2640_head": 11.1,
+        "P08_inmp441": 16.0112,
+        "P09_speaker_3525": 50.6893,
+        "P10_max98357a_pocket": 30.4821
+      },
+      "status": "PASS"
+    },
+    "camera_fov_cone": {
+      "fov_diagonal_deg": 68.0,
+      "required_outer_radius_mm": 5.761,
+      "actual_bezel_outer_radius_mm": 6.5,
+      "radial_margin_mm": 0.739,
+      "status": "PASS"
+    },
+    "usbc_boot_reset_alignment": {
+      "usbc_center_z_mm": 73.5,
+      "usbc_margin_x_mm": 0.6,
+      "usbc_margin_z_mm": 0.8,
+      "boot_xy_mm": [
+        -8.5,
+        30.0
+      ],
+      "reset_xy_mm": [
+        8.5,
+        30.0
+      ],
+      "pinhole_dia_mm": 2.5,
+      "status": "PASS"
+    },
+    "antitip_stability": {
+      "pedestal_diameter_mm": 98.0,
+      "total_height_mm": 104.0,
+      "unballasted_mass_g": 185.0,
+      "unballasted_com_mm": [
+        -0.541,
+        -1.435,
+        48.364
+      ],
+      "unballasted_tip_angle_deg": 44.46,
+      "ballasted_mass_g": 365.0,
+      "ballasted_com_mm": [
+        -0.274,
+        -0.727,
+        27.225
+      ],
+      "ballasted_tip_angle_deg": 60.55,
+      "min_required_tip_angle_deg": 30.0,
+      "status": "PASS"
+    },
+    "rev_a_power_safety_gap01": {
+      "rev_a_mode": "USB_POWERED_ONLY",
+      "rev_b_battery_deferred": true,
+      "status": "PASS"
+    }
+  }
+}

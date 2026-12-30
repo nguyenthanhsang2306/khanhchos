@@ -1,0 +1,9 @@
+# KhanhChos ESP32-S3-CAM N16R8 (16 MiB Flash) Diagnostic Partition Table
+# 64 KiB (0x10000) alignment enforced for app0/app1; total end = 0x1000000 (16 MiB)
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x6000,
+otadata,  data, ota,     0xF000,   0x2000,
+phy_init, data, phy,     0x11000,  0x1000,
+app0,     app,  ota_0,   0x20000,  0x3F0000,
+app1,     app,  ota_1,   0x410000, 0x3F0000,
+storage,  data, spiffs,  0x800000, 0x800000,

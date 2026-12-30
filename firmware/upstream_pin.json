@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "project": "KhanhChos Xiaozhi AI Desktop Robot (ESP32-S3-CAM N16R8 / PCB V1695)",
+  "upstream": {
+    "repo": "https://github.com/78/xiaozhi-esp32",
+    "pinned_sha": "e954b6b32bab1eb660df8a96919494d849d1dcba",
+    "license": "MIT",
+    "idf_requirement": {
+      "minimum_version": "6.0.1",
+      "preferred_branch": "release/v6.1",
+      "idf_5x_supported": false,
+      "readme_conflict_note": "README.md Section 5 mentions ESP-IDF 5.x, which is outdated for pinned SHA e954b6b32bab1eb660df8a96919494d849d1dcba. Full xiaozhi-esp32 integration requires ESP-IDF >= 6.0.1 (release/v6.1 preferred)."
+    },
+    "idf_component_dependencies": [
+      {
+        "component": "lvgl/lvgl",
+        "version_constraint": "~9.5.0",
+        "license": "MIT",
+        "purpose": "LVGL v9 graphics UI & widget rendering"
+      },
+      {
+        "component": "espressif/esp_lvgl_port",
+        "version_constraint": "~2.9.3",
+        "license": "Apache-2.0",
+        "purpose": "ESP-IDF LVGL display/task/tick integration"
+      },
+      {
+        "component": "espressif/esp32-camera",
+        "version_constraint": "^2.1.7",
+        "license": "Custom (Espressif / Apache-2.0 derived)",
+        "purpose": "OV2640 DVP camera driver (gated behind CONFIG_KHANHCHOS_ENABLE_CAMERA)"
+      },
+      {
+        "component": "espressif/esp_audio_codec",
+        "version_constraint": "~2.5.0",
+        "license": "Custom (Espressif Hardware License)",
+        "purpose": "Opus / audio codec encoding & decoding pipeline"
+      },
+      {
+        "component": "espressif/esp-sr",
+        "version_constraint": "==2.4.7",
+        "license": "Custom (Espressif MIT License — Espressif chips only)",
+        "purpose": "AFE / WakeNet / VAD speech frontend"
+      }
+    ],
+    "reference_board_conflict": {
+      "upstream_board": "bread-compact-wifi-s3cam",
+      "incompatible": true,
+      "reasons": [
+        "Assigns SPI LCD CLK/MOSI to GPIO19/20 (collides with ESP32-S3 Native USB OTG D-/D+).",
+        "Assigns LCD CS to GPIO45 (strapping pin VDD_SPI).",
+        "Targets 240x320 LCD instead of verified 240x240 ST7789 (1.54TFT-SPI-ST7789 Ver:1.1)."
+      ]
+    }
+  },
+  "host_tools": {
+    "python_version_required": "3.12",
+    "arduino_esp32": {
+      "ide_tested": "Arduino IDE 2.3.7",
+      "core": "esp32:esp32",
+      "core_version": "3.3.12",
+      "underlying_esp_idf_sdk": "v5.5.5",
+      "arduino_cli_path": "C:\\Users\\Nguyen Thanh Sang\\AppData\\Local\\Programs\\Arduino IDE\\resources\\app\\lib\\backend\\resources\\arduino-cli.exe",
+      "fqbn": "esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default",
+      "uart_console": {
+        "bridge": "WCH CH343P (USB-UART)",
+        "baud": 115200,
+        "usb_cdc_on_boot": "Disabled (default)",
+        "native_usb_pins_reserved": [19, 20]
+      }
+    }
+  },
+  "custom_board_overlay": {
+    "board_type": "khanhchos-s3-cam-n16r8",
+    "kconfig_symbol": "CONFIG_BOARD_TYPE_KHANHCHOS_S3_CAM_N16R8",
+    "target": "esp32s3",
+    "pin_profile": "pcb_v1695_locked",
+    "partition_table_upstream": "partitions/v2/16m.csv",
+    "ota_disabled_default": true,
+    "builds": [
+      "khanhchos-s3-cam-n16r8-no-amp",
+      "khanhchos-s3-cam-n16r8-amp",
+      "khanhchos-s3-cam-n16r8-cam-lab"
+    ]
+  }
+}

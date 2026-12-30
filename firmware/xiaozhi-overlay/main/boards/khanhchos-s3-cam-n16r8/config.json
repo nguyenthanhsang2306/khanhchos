@@ -1,0 +1,57 @@
+{
+  "type": "khanhchos-s3-cam-n16r8",
+  "target": "esp32s3",
+  "builds": [
+    {
+      "name": "khanhchos-s3-cam-n16r8-no-amp",
+      "sdkconfig_append": [
+        "CONFIG_BOARD_TYPE_KHANHCHOS_S3_CAM_N16R8=y",
+        "CONFIG_ESPTOOLPY_FLASHMODE_QIO=y",
+        "CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y",
+        "CONFIG_SPIRAM=y",
+        "CONFIG_SPIRAM_MODE_OCT=y",
+        "CONFIG_PARTITION_TABLE_CUSTOM=y",
+        "CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/16m.csv\"",
+        "CONFIG_LCD_ST7789_240X240=y",
+        "CONFIG_LANGUAGE_VI_VN=y",
+        "CONFIG_OTA_URL=\"\"",
+        "CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP=n",
+        "CONFIG_KHANHCHOS_ENABLE_CAMERA=n"
+      ]
+    },
+    {
+      "name": "khanhchos-s3-cam-n16r8-amp",
+      "sdkconfig_append": [
+        "CONFIG_BOARD_TYPE_KHANHCHOS_S3_CAM_N16R8=y",
+        "CONFIG_ESPTOOLPY_FLASHMODE_QIO=y",
+        "CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y",
+        "CONFIG_SPIRAM=y",
+        "CONFIG_SPIRAM_MODE_OCT=y",
+        "CONFIG_PARTITION_TABLE_CUSTOM=y",
+        "CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/16m.csv\"",
+        "CONFIG_LCD_ST7789_240X240=y",
+        "CONFIG_LANGUAGE_VI_VN=y",
+        "CONFIG_OTA_URL=\"\"",
+        "CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP=y",
+        "CONFIG_KHANHCHOS_ENABLE_CAMERA=n"
+      ]
+    },
+    {
+      "name": "khanhchos-s3-cam-n16r8-cam-lab",
+      "sdkconfig_append": [
+        "CONFIG_BOARD_TYPE_KHANHCHOS_S3_CAM_N16R8=y",
+        "CONFIG_ESPTOOLPY_FLASHMODE_QIO=y",
+        "CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y",
+        "CONFIG_SPIRAM=y",
+        "CONFIG_SPIRAM_MODE_OCT=y",
+        "CONFIG_PARTITION_TABLE_CUSTOM=y",
+        "CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/16m.csv\"",
+        "CONFIG_LCD_ST7789_240X240=y",
+        "CONFIG_LANGUAGE_VI_VN=y",
+        "CONFIG_OTA_URL=\"\"",
+        "CONFIG_KHANHCHOS_ENABLE_SPEAKER_AMP=n",
+        "CONFIG_KHANHCHOS_ENABLE_CAMERA=y"
+      ]
+    }
+  ]
+}

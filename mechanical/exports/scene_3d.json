@@ -1,0 +1,589 @@
+{
+  "schema_version": "1.0.0",
+  "units": "mm",
+  "coordinate_frame": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "origin_description": "Center of desk contact plane under P04 pedestal.",
+    "axes": {
+      "+X": "Viewer Right / Robot Left",
+      "-X": "Viewer Left / Robot Right",
+      "-Y": "Front Face (LCD, Camera, Mic)",
+      "+Y": "Rear Face (Rear Lid, Speaker Grille, Dual USB-C)",
+      "+Z": "Up (desk plane at Z=0)"
+    }
+  },
+  "all_measured_verified": false,
+  "stl_release_allowed": false,
+  "provisional_banner": "PROVISIONAL — CHƯA ĐO THẬT (ESTIMATED_UNMEASURED — NO STL RELEASE)",
+  "power_architecture": {
+    "rev_a_mode": "USB_POWERED_ONLY",
+    "usb_port_note": "Powered strictly via onboard USB-UART CH343P (or USB-OTG with single-source rule); no internal battery inside Rev A cavity.",
+    "rev_b_battery_deferred": true,
+    "rev_b_hold_reason": "GAP-01: 2x 16340 parallel cells + 5V 2A charge/discharge module deferred outside Rev A enclosure pending cell chemistry, BMS cutoff, R_PROG, and back-feed isolation verification."
+  },
+  "overall_envelope_mm": {
+    "width_x": 88.0,
+    "depth_y": 80.0,
+    "total_height_z": 104.0,
+    "pedestal_diameter": 98.0
+  },
+  "features": {
+    "lcd_active_window_mm": {
+      "center": [
+        0.0,
+        -40.0,
+        48.0
+      ],
+      "size_xz": [
+        27.72,
+        27.72
+      ],
+      "bezel_opening_xz": [
+        28.4,
+        28.4
+      ]
+    },
+    "camera_aperture_mm": {
+      "center": [
+        0.0,
+        -40.0,
+        79.0
+      ],
+      "inner_dia": 9.0,
+      "outer_dia": 13.0,
+      "fov_diagonal_deg": 68.0
+    },
+    "mic_acoustic_port_mm": {
+      "center": [
+        0.0,
+        -40.0,
+        95.5
+      ],
+      "diameter": 3.0
+    },
+    "usbc_dual_cutout_mm": {
+      "center": [
+        0.0,
+        40.0,
+        73.5
+      ],
+      "port_spacing_x": 12.0,
+      "recess_size_xz": [
+        26.0,
+        10.5
+      ]
+    },
+    "boot_pinhole_mm": {
+      "center": [
+        -8.5,
+        30.0,
+        104.0
+      ],
+      "diameter": 2.5
+    },
+    "reset_pinhole_mm": {
+      "center": [
+        8.5,
+        30.0,
+        104.0
+      ],
+      "diameter": 2.5
+    }
+  },
+  "parts": [
+    {
+      "bom_id": "P01",
+      "name_vi": "Nắp trước (Khung viền kem + cửa sổ LCD + lỗ camera trán + lỗ âm micro trên-trước)",
+      "name_en": "Front Bezel",
+      "category": "enclosure",
+      "shape": "rounded_box",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        0.0,
+        -37.5,
+        58.0
+      ],
+      "size_mm": [
+        88.0,
+        5.0,
+        92.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -44.0,
+          -40.0,
+          12.0
+        ],
+        "max": [
+          44.0,
+          -35.0,
+          104.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        -36.0,
+        0.0
+      ],
+      "color_hex": "#F3EAD8",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P02",
+      "name_vi": "Thân vỏ chính (Vỏ bo tròn kem, thành 2.2 mm, ụ vít, rãnh thoát USB-C, lỗ chọc BOOT/RESET, vùng cấm ăng-ten Wi-Fi)",
+      "name_en": "Main Rounded Cream Shell",
+      "category": "enclosure",
+      "shape": "rounded_box",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        0.0,
+        0.0,
+        58.0
+      ],
+      "size_mm": [
+        88.0,
+        70.0,
+        92.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -44.0,
+          -35.0,
+          12.0
+        ],
+        "max": [
+          44.0,
+          35.0,
+          104.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color_hex": "#F3EAD8",
+      "opacity": 0.92
+    },
+    {
+      "bom_id": "P03",
+      "name_vi": "Nắp sau (Xanh sage KhanhChos_Studio, lưới loa 3525, khe 2 cổng USB-C, ụ bắt vít M3)",
+      "name_en": "Sage Green Rear Lid",
+      "category": "enclosure",
+      "shape": "rounded_box",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        0.0,
+        37.5,
+        58.0
+      ],
+      "size_mm": [
+        88.0,
+        5.0,
+        92.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -44.0,
+          35.0,
+          12.0
+        ],
+        "max": [
+          44.0,
+          40.0,
+          104.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        36.0,
+        0.0
+      ],
+      "color_hex": "#7FA68A",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P04",
+      "name_vi": "Đế chống lật có gia trọng (Tròn vát cạnh, trọng tâm thấp, vòng cao su chống trượt)",
+      "name_en": "Weighted Anti-Tip Desk Stand",
+      "category": "enclosure",
+      "shape": "cylinder",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        0.0,
+        0.0,
+        6.0
+      ],
+      "size_mm": [
+        98.0,
+        98.0,
+        12.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -49.0,
+          -49.0,
+          0.0
+        ],
+        "max": [
+          49.0,
+          49.0,
+          12.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        -22.0
+      ],
+      "color_hex": "#3A3F47",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P05",
+      "name_vi": "Màn hình TFT ST7789 1.54\" Ver:1.1 (240x240 SPI, U7 LDO, U6 BL, trở 470 Ohm)",
+      "name_en": "ST7789 1.54\" TFT Module (1.54TFT-SPI-ST7789 Ver:1.1)",
+      "category": "electronics",
+      "shape": "box",
+      "verification_status": "ESTIMATED_UNMEASURED",
+      "center_mm": [
+        0.0,
+        -34.95,
+        45.6
+      ],
+      "size_mm": [
+        32.0,
+        4.5,
+        43.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -16.0,
+          -37.2,
+          24.1
+        ],
+        "max": [
+          16.0,
+          -32.7,
+          67.1
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        -18.0,
+        0.0
+      ],
+      "color_hex": "#1B6CA8",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P06",
+      "name_vi": "Bo mạch ESP32-S3-CAM N16R8 (PCB V1695, CH343P + USB-OTG, WROOM-1)",
+      "name_en": "ESP32-S3-CAM N16R8 (PCB V1695)",
+      "category": "electronics",
+      "shape": "box",
+      "verification_status": "ESTIMATED_UNMEASURED",
+      "center_mm": [
+        0.0,
+        9.1,
+        76.25
+      ],
+      "size_mm": [
+        25.5,
+        57.0,
+        11.5
+      ],
+      "bounds_mm": {
+        "min": [
+          -12.75,
+          -19.4,
+          70.5
+        ],
+        "max": [
+          12.75,
+          37.6,
+          82.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color_hex": "#1F242B",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P07",
+      "name_vi": "Cụm camera OV2640 (TY-OV2640-V1.0) + hành lang uốn cáp FPC (R >= 6 mm)",
+      "name_en": "OV2640 Camera Module + FPC Bend Corridor",
+      "category": "electronics",
+      "shape": "box",
+      "verification_status": "ESTIMATED_UNMEASURED",
+      "center_mm": [
+        0.0,
+        -33.5,
+        79.0
+      ],
+      "size_mm": [
+        8.5,
+        6.0,
+        8.5
+      ],
+      "bounds_mm": {
+        "min": [
+          -4.25,
+          -36.5,
+          74.75
+        ],
+        "max": [
+          4.25,
+          -30.5,
+          83.25
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        -18.0,
+        0.0
+      ],
+      "color_hex": "#2E3440",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P08",
+      "name_vi": "Micro INMP441 I2S (lô CU212906, gắn khoang âm trên-trước, cách loa >= 45 mm)",
+      "name_en": "INMP441 MEMS I2S Microphone",
+      "category": "acoustic",
+      "shape": "box",
+      "verification_status": "ESTIMATED_UNMEASURED",
+      "center_mm": [
+        0.0,
+        -27.0,
+        95.1
+      ],
+      "size_mm": [
+        14.0,
+        14.0,
+        3.2
+      ],
+      "bounds_mm": {
+        "min": [
+          -7.0,
+          -34.0,
+          93.5
+        ],
+        "max": [
+          7.0,
+          -20.0,
+          96.7
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        -18.0,
+        0.0
+      ],
+      "color_hex": "#5E35B1",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P09",
+      "name_vi": "Loa 3525 8 Ohm 2 W (Khoang âm mặt sau hướng lưới P03)",
+      "name_en": "3525 8 Ohm 2W Speaker",
+      "category": "acoustic",
+      "shape": "box",
+      "verification_status": "ESTIMATED_UNMEASURED",
+      "center_mm": [
+        0.0,
+        32.25,
+        34.5
+      ],
+      "size_mm": [
+        35.0,
+        5.5,
+        25.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -17.5,
+          29.5,
+          22.0
+        ],
+        "max": [
+          17.5,
+          35.0,
+          47.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        18.0,
+        0.0
+      ],
+      "color_hex": "#454D59",
+      "opacity": 1.0
+    },
+    {
+      "bom_id": "P10",
+      "name_vi": "Khoang dự phòng ampli MAX98357A + hành lang đi dây nguồn/loa 22-24 AWG",
+      "name_en": "Reserved MAX98357A Pocket + 22-24 AWG Wire Channel",
+      "category": "electronics",
+      "shape": "box",
+      "verification_status": "ESTIMATED_UNMEASURED",
+      "center_mm": [
+        -20.0,
+        1.0,
+        33.0
+      ],
+      "size_mm": [
+        22.0,
+        18.0,
+        22.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -31.0,
+          -8.0,
+          22.0
+        ],
+        "max": [
+          -9.0,
+          10.0,
+          44.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color_hex": "#7E57C2",
+      "opacity": 0.65
+    }
+  ],
+  "keepout_zones": [
+    {
+      "bom_id": "P06_WIFI",
+      "name_vi": "Vùng cấm ăng-ten Wi-Fi (>=10 mm)",
+      "name_en": "Wi-Fi PCB Antenna Keep-Out",
+      "category": "keepout",
+      "shape": "box",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        0.0,
+        -16.4,
+        75.75
+      ],
+      "size_mm": [
+        18.0,
+        6.0,
+        3.5
+      ],
+      "bounds_mm": {
+        "min": [
+          -9.0,
+          -19.4,
+          74.0
+        ],
+        "max": [
+          9.0,
+          -13.4,
+          77.5
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color_hex": "#E53935",
+      "opacity": 0.25
+    },
+    {
+      "bom_id": "P07_FPC",
+      "name_vi": "Hành lang uốn cáp FPC (R >= 6 mm)",
+      "name_en": "OV2640 FPC Bend Corridor",
+      "category": "keepout",
+      "shape": "box",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        0.0,
+        -24.95,
+        75.75
+      ],
+      "size_mm": [
+        10.0,
+        10.7,
+        10.5
+      ],
+      "bounds_mm": {
+        "min": [
+          -5.0,
+          -30.3,
+          70.5
+        ],
+        "max": [
+          5.0,
+          -19.6,
+          81.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color_hex": "#FB8C00",
+      "opacity": 0.3
+    },
+    {
+      "bom_id": "P10_WIRE",
+      "name_vi": "Rãnh dây nguồn/loa 22-24 AWG",
+      "name_en": "22-24 AWG Wire Harness Duct",
+      "category": "keepout",
+      "shape": "box",
+      "verification_status": "DATASHEET_NOMINAL",
+      "center_mm": [
+        20.0,
+        1.0,
+        33.0
+      ],
+      "size_mm": [
+        22.0,
+        18.0,
+        22.0
+      ],
+      "bounds_mm": {
+        "min": [
+          9.0,
+          -8.0,
+          22.0
+        ],
+        "max": [
+          31.0,
+          10.0,
+          44.0
+        ]
+      },
+      "exploded_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color_hex": "#D84315",
+      "opacity": 0.25
+    }
+  ],
+  "verification_summary": {
+    "overall_geometry_status": "PASS",
+    "mic_speaker_surface_distance_mm": 67.9154,
+    "wifi_min_clearance_mm": 11.1,
+    "fpc_design_bend_radius_mm": 7.0,
+    "ballasted_tip_angle_deg": 60.55
+  }
+}

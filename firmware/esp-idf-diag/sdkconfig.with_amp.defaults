@@ -1,0 +1,4 @@
+# Variant override: Enable MAX98357A speaker amp I2S1 TX on GPIO39/40/48
+# Requires empty MicroSD slot (GPIO39/40) and onboard RGB LED disabled (GPIO48).
+CONFIG_KHANHCHOS_DIAG_ENABLE_AMP=y
+CONFIG_KHANHCHOS_DIAG_RUN_AMP_TEST=n

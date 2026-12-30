@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Build & temporary caches
+build/
+firmware/.build_cache/
+firmware/upstream_checkout/
+firmware/esp-idf-diag/build*/
+firmware/esp-idf-diag/sdkconfig
+firmware/esp-idf-diag/sdkconfig.old
+firmware/esp-idf-diag/managed_components/
+
+# Local secrets & user-specific AI config
+services/ai_config.local.json
+*.key
+*.pem
+.env
+.env.*
+
+# Temp artifacts & backups
+tests/artifacts/*.tmp
+*.bak
+*.log
+!tests/reports/*.log
+!firmware/build_reports/*.log
+
+# OS
+Thumbs.db
+.DS_Store

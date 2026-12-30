@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "xiaozhi_sha": "e954b6b32bab1eb660df8a96919494d849d1dcba",
+  "device_states": [
+    "unknown",
+    "starting",
+    "wifi_configuring",
+    "idle",
+    "connecting",
+    "listening",
+    "speaking",
+    "notifying",
+    "upgrading",
+    "activating",
+    "audio_testing",
+    "fatal_error"
+  ],
+  "state_labels_vi": {
+    "unknown": "Chưa khởi tạo",
+    "starting": "Đang khởi động",
+    "wifi_configuring": "Cấu hình Wi-Fi",
+    "idle": "Đang chờ",
+    "connecting": "Đang kết nối",
+    "listening": "Đang nghe",
+    "speaking": "Đang nói",
+    "notifying": "Thông báo",
+    "upgrading": "Cập nhật",
+    "activating": "Đang kích hoạt",
+    "audio_testing": "Kiểm tra âm thanh",
+    "fatal_error": "Lỗi nghiêm trọng"
+  },
+  "transitions": {
+    "unknown": ["unknown", "starting"],
+    "starting": ["starting", "wifi_configuring", "activating"],
+    "wifi_configuring": ["wifi_configuring", "activating", "audio_testing"],
+    "audio_testing": ["audio_testing", "wifi_configuring"],
+    "activating": ["activating", "upgrading", "idle", "wifi_configuring"],
+    "upgrading": ["upgrading", "idle", "activating"],
+    "idle": ["idle", "connecting", "listening", "speaking", "notifying", "activating", "upgrading", "wifi_configuring"],
+    "connecting": ["connecting", "idle", "listening"],
+    "listening": ["listening", "speaking", "idle"],
+    "speaking": ["speaking", "listening", "idle"],
+    "notifying": ["notifying", "idle"],
+    "fatal_error": ["fatal_error"]
+  },
+  "ui_substates": {
+    "thinking": {
+      "label_vi": "Đang xử lý",
+      "parent_device_state": "listening",
+      "note": "Active on UI after STT text is received while waiting for LLM/TTS start."
+    },
+    "offline": {
+      "label_vi": "Mất kết nối",
+      "parent_device_state": "idle",
+      "note": "UI overlay when network transport is disconnected."
+    }
+  },
+  "emotions": [
+    {"id": "idle", "label_vi": "Bình thường", "faces_02b": "IDLE", "meme_02c": "HELLO", "xiaozhi_aliases": ["neutral", "idle", "relaxed"]},
+    {"id": "joy", "label_vi": "Vui vẻ", "faces_02b": "HAPPY", "meme_02c": "CUTE", "xiaozhi_aliases": ["happy", "joy", "laughing", "funny"]},
+    {"id": "curious", "label_vi": "Tò mò", "faces_02b": "CURIOUS", "meme_02c": "JUDGE", "xiaozhi_aliases": ["curious", "thinking", "confused"]},
+    {"id": "sad", "label_vi": "Buồn", "faces_02b": "SAD", "meme_02c": "SLEEP", "xiaozhi_aliases": ["sad", "crying", "embarrassed"]},
+    {"id": "sleep", "label_vi": "Buồn ngủ", "faces_02b": "SLEEP", "meme_02c": "SLEEP", "xiaozhi_aliases": ["sleepy", "sleep"]},
+    {"id": "wink", "label_vi": "Nháy mắt", "faces_02b": "WINK", "meme_02c": "CHAD", "xiaozhi_aliases": ["wink", "cool", "silly"]},
+    {"id": "wow", "label_vi": "Ngạc nhiên", "faces_02b": "WOW", "meme_02c": "BEP", "xiaozhi_aliases": ["surprised", "shocked", "wow"]},
+    {"id": "love", "label_vi": "Yêu thích", "faces_02b": "LOVE", "meme_02c": "CUTE", "xiaozhi_aliases": ["loving", "love", "kissy"]},
+    {"id": "angry", "label_vi": "Nổi cáu", "faces_02b": "THINK", "meme_02c": "ANGRY", "xiaozhi_aliases": ["angry"]}
+  ],
+  "websocket": {
+    "required_headers": ["Authorization", "Protocol-Version", "Device-Id", "Client-Id"],
+    "hello_timeout_sec": 10.0,
+    "binary_protocols": {
+      "1": {"name": "raw_opus", "header_bytes": 0, "struct_fmt": null},
+      "2": {"name": "BinaryProtocol2", "header_bytes": 16, "struct_fmt": "!HHIII", "fields": ["version", "type", "reserved", "timestamp", "payload_size"]},
+      "3": {"name": "BinaryProtocol3", "header_bytes": 4, "struct_fmt": "!BBH", "fields": ["type", "reserved", "payload_size"]}
+    },
+    "audio_defaults": {
+      "format": "opus",
+      "input_sample_rate": 16000,
+      "output_sample_rate": 24000,
+      "channels": 1,
+      "frame_duration_ms": 60
+    },
+    "message_types": {
+      "client_to_server": ["hello", "listen", "abort", "mcp", "pc_text_query", "vision_request", "sim_fault"],
+      "server_to_client": ["hello", "stt", "llm", "tts", "mcp", "system", "audio_meta", "error"]
+    }
+  }
+}

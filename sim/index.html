@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhanhChos Xiaozhi Studio — ESP32-S3-CAM N16R8 Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d9d7f'/%3E%3Ccircle cx='11' cy='15' r='3' fill='white'/%3E%3Ccircle cx='21' cy='15' r='3' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/studio.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Honesty Badges -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-ear left"></span>
+          <span class="brand-ear right"></span>
+          <span class="brand-face"></span>
+        </div>
+        <div class="brand-text">
+          <h1>KhanhChos Xiaozhi Studio</h1>
+          <p class="subtitle-meta">ESP32-S3-CAM N16R8 · ST7789 240×240 · Xiaozhi WS v1/v2/v3</p>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span id="wsBadge" class="pill pill-warn" title="Trạng thái kết nối WebSocket">
+          <span class="dot"></span>
+          <span id="wsBadgeText">WS: Đang kết nối</span>
+        </span>
+        <button id="aiModeBadge" type="button" class="pill pill-mode" title="Nhấn để kiểm tra AI cục bộ (/api/ai/probe)">
+          <span class="dot"></span>
+          <span id="aiModeText">Mô phỏng (Offline)</span>
+        </button>
+      </div>
+
+      <nav class="panel-tabs" role="tablist" aria-label="Bảng điều khiển">
+        <button class="tab-btn active" data-tab="chat" role="tab" aria-selected="true">Trò chuyện</button>
+        <button class="tab-btn" data-tab="hardware" role="tab" aria-selected="false">Phần cứng &amp; BOM</button>
+        <button class="tab-btn" data-tab="mechanical" role="tab" aria-selected="false">Cơ khí &amp; Vỏ</button>
+        <button class="tab-btn" data-tab="logs" role="tab" aria-selected="false">Nhật ký sự kiện <span id="logCountBadge" class="mini-count">0</span></button>
+      </nav>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Stage: 3D / Exploded / Direct 240x240 LCD -->
+      <section class="stage-card" aria-label="Sân khấu robot 3D và màn hình ST7789">
+        <div class="stage-toolbar-top">
+          <div class="segmented" role="group" aria-label="Chế độ xem hình học">
+            <button type="button" class="seg-btn active" data-view="robot">Robot</button>
+            <button type="button" class="seg-btn" data-view="exploded">Tách lớp</button>
+            <button type="button" class="seg-btn" data-view="lcd">LCD</button>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Chế độ hiển thị màn hình 240x240">
+            <button type="button" class="disp-btn active" data-display="teddyy_v3">Teddyy V3 SDF</button>
+            <button type="button" class="disp-btn" data-display="meme_02c">Meme 02c</button>
+            <button type="button" class="disp-btn" data-display="studio_classic">Studio Classic</button>
+            <button type="button" class="disp-btn" data-display="test_02">Test ST7789</button>
+          </div>
+        </div>
+
+        <div class="stage-viewport">
+          <canvas id="robotCanvas" width="640" height="540" aria-label="Mô phỏng 3D Robot KhanhChos"></canvas>
+          <div class="stage-hud-overlay">
+            <span id="stageHudAngle" class="hud-chip">Yaw 14° · Pitch 9°</span>
+            <span id="stageHudMode" class="hud-chip">Teddyy V3 SDF</span>
+          </div>
+          <div id="explodedHint" class="exploded-hint hidden">
+            Nhấn vào nhãn <strong>P01..P10</strong> để xem chi tiết BOM &amp; kích thước (mm)
+          </div>
+        </div>
+
+        <!-- Meme 1..8 Picker (shown when Meme 02c active) -->
+        <div id="memePickerBar" class="meme-picker hidden">
+          <div class="meme-picker-head">
+            <span>Kho Meme 02c (8 ảnh RLE 240×240)</span>
+            <div class="meme-toggles">
+              <label class="inline-check"><input type="checkbox" id="chkMemeMotion" checked /> Chuyển động</label>
+              <label class="inline-check"><input type="checkbox" id="chkMemeAuto" /> Tự chuyển (3.5s)</label>
+            </div>
+          </div>
+          <div id="memeButtons" class="meme-grid"></div>
+        </div>
+
+        <!-- Stage Bottom Controls -->
+        <div class="stage-toolbar-bottom">
+          <div class="rot-presets">
+            <button type="button" class="chip-btn" data-rot="front">Mặt trước</button>
+            <button type="button" class="chip-btn" data-rot="rear">Mặt sau</button>
+            <button type="button" class="chip-btn" data-rot="left">Trái</button>
+            <button type="button" class="chip-btn" data-rot="right">Phải</button>
+            <button type="button" class="chip-btn" id="btnResetView">Đặt lại</button>
+          </div>
+
+          <div class="angle-sliders">
+            <label class="slider-item">
+              <span>Yaw</span>
+              <input id="yawSlider" type="range" min="-180" max="180" value="14" />
+              <output id="yawOut">14°</output>
+            </label>
+            <label class="slider-item">
+              <span>Pitch</span>
+              <input id="pitchSlider" type="range" min="-35" max="48" value="9" />
+              <output id="pitchOut">9°</output>
+            </label>
+          </div>
+
+          <div class="screen-toggles">
+            <label class="toggle-chip"><input type="checkbox" id="chkScanlines" checked /> Scanline</label>
+            <label class="toggle-chip"><input type="checkbox" id="chkEars" checked /> Tai gấu</label>
+            <label class="toggle-chip"><input type="checkbox" id="chkHud" checked /> HUD</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Tabbed Controls & Engineering Data -->
+      <section class="panel-card">
+        <!-- TAB 1: CHAT & INTERACTION -->
+        <div class="tab-pane active" id="tab-chat" role="tabpanel">
+          <!-- Two Distinct Indicators: System State vs Emotion -->
+          <div class="state-strip">
+            <div class="state-box">
+              <span class="state-label">Trạng thái hệ thống</span>
+              <span id="sysStateBadge" class="state-pill state-connecting">Đang kết nối</span>
+            </div>
+            <div class="state-box">
+              <span class="state-label">Cảm xúc</span>
+              <span id="emotionBadge" class="state-pill emotion-idle">Bình thường</span>
+            </div>
+          </div>
+
+          <!-- Vietnamese Subtitle & TTS Box -->
+          <div class="subtitle-box" aria-live="polite">
+            <div class="subtitle-top">
+              <span id="status" class="status-line">Đang kết nối máy chủ mô phỏng...</span>
+              <span id="noAmpBadge" class="noamp-pill hidden">Chỉ phụ đề (Thiếu MAX98357A)</span>
+            </div>
+            <div id="sttLine" class="stt-echo hidden"></div>
+            <div id="message" class="tts-message">Xin chào! Chờ kết nối WebSocket để bắt đầu tương tác.</div>
+          </div>
+
+          <!-- Text Input + Send / Abort + Shortcut Chips -->
+          <div class="composer">
+            <div class="composer-row">
+              <input id="textInput" name="query" type="text" placeholder="Nhập câu tiếng Việt cho Teddyy (vd: Xin chào, Bạn thấy gì?)..." autocomplete="off" />
+              <button id="send" type="button" class="btn-primary">Gửi</button>
+              <button id="abortBtn" type="button" class="btn-danger hidden" data-action="abort" title="Gửi lệnh abort và dừng âm thanh ngay">Ngắt lời</button>
+            </div>
+            <div class="shortcut-row">
+              <span class="row-label">Câu nhanh:</span>
+              <button type="button" class="chip-btn quick-q" data-q="Xin chào">Xin chào</button>
+              <button type="button" class="chip-btn quick-q" data-q="Bạn thấy gì?">Bạn thấy gì?</button>
+              <button type="button" class="chip-btn quick-q" data-q="Đi ngủ">Đi ngủ</button>
+              <button type="button" class="chip-btn quick-q" data-q="Thức dậy">Thức dậy</button>
+            </div>
+          </div>
+
+          <!-- Expression Buttons -->
+          <div class="control-group">
+            <div class="group-header">
+              <h3>Biểu cảm (02b SDF / 02c Meme)</h3>
+            </div>
+            <div id="emotionButtons" class="emotion-grid"></div>
+          </div>
+
+          <!-- Audio & Opt-in PC Microphone -->
+          <div class="control-group">
+            <div class="group-header">
+              <h3>Âm thanh &amp; Mic PC</h3>
+              <span id="micStatusPill" class="privacy-pill pill-off">Mic: Tắt</span>
+            </div>
+            <div class="privacy-controls">
+              <label class="switch-row">
+                <input type="checkbox" id="chkMicOptIn" data-action="mic" />
+                <span>Bật Mic PC (tắt mặc định — chỉ bật khi bạn chọn)</span>
+              </label>
+              <div class="btn-row">
+                <button id="btnPtt" type="button" class="btn-secondary">Giữ để nói</button>
+                <button id="btnReleaseAudio" type="button" class="btn-ghost">Tắt &amp; giải phóng thiết bị</button>
+              </div>
+              <div class="mic-meter-wrap">
+                <span class="meter-label">Mức âm lượng:</span>
+                <div class="meter-bar"><div id="micLevelFill" class="meter-fill"></div></div>
+              </div>
+              <p class="hint-text">Thử âm thanh mẫu (gửi <code>listen start + detect</code> không cần Mic):</p>
+              <div class="shortcut-row">
+                <button type="button" class="chip-btn sample-btn" data-sample="xin_chao">Mẫu: Xin chào</button>
+                <button type="button" class="chip-btn sample-btn" data-sample="ban_thay_gi">Mẫu: Bạn thấy gì?</button>
+                <button type="button" class="chip-btn sample-btn" data-sample="di_ngu">Mẫu: Đi ngủ</button>
+                <button type="button" class="chip-btn sample-btn" data-sample="thuc_day">Mẫu: Thức dậy</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vision (OV2640 / Static Scene / Opt-in Webcam) -->
+          <div class="control-group">
+            <div class="group-header">
+              <h3>Thị giác (OV2640 / Ảnh tĩnh)</h3>
+              <span class="privacy-pill pill-flag">OV2640: TẮT MẶC ĐỊNH — Chỉ chụp khi yêu cầu</span>
+            </div>
+
+            <div class="vision-static">
+              <div class="scene-select-row">
+                <select id="sceneSelect" aria-label="Chọn cảnh tĩnh mô phỏng OV2640">
+                  <option value="plant_window">plant_window — Chậu cây bên cửa sổ</option>
+                  <option value="esp32_bench">esp32_bench — Bo mạch ESP32-S3-CAM</option>
+                  <option value="st7789_screen">st7789_screen — Màn hình ST7789 240×240</option>
+                </select>
+                <button id="btnAskVision" type="button" class="btn-secondary">Hỏi robot thấy gì</button>
+              </div>
+              <div class="scene-preview-box">
+                <img id="scenePreviewImg" src="/samples/scene_plant_window.png" alt="Ảnh tĩnh mô phỏng OV2640" />
+                <span id="scenePreviewCaption" class="scene-caption">Cảnh tĩnh giả lập — không tự ghi hình.</span>
+              </div>
+            </div>
+
+            <div class="vision-webcam">
+              <div class="group-subhead">
+                <label class="switch-row">
+                  <input type="checkbox" id="chkWebcamOptIn" />
+                  <span>Camera PC (tắt mặc định)</span>
+                </label>
+                <span id="camStatusPill" class="privacy-pill pill-off">Camera PC: Tắt</span>
+              </div>
+              <div id="webcamBox" class="webcam-box hidden">
+                <video id="webcamVideo" autoplay playsinline muted></video>
+                <div class="btn-row">
+                  <button id="btnSnapWebcam" type="button" class="btn-secondary">Chụp khung hình &amp; hỏi</button>
+                  <button id="btnReleaseCam" type="button" class="btn-ghost">Tắt &amp; giải phóng thiết bị</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fault Simulation & Protocol -->
+          <div class="control-group">
+            <div class="group-header">
+              <h3>Mô phỏng lỗi &amp; Giao thức</h3>
+              <button id="btnProbeAi" type="button" class="chip-btn">Kiểm tra AI cục bộ</button>
+            </div>
+
+            <div class="fault-grid">
+              <label class="switch-row">
+                <input type="checkbox" id="network" checked />
+                <span>Mạng WebSocket (Bật / Ngắt mạng)</span>
+              </label>
+              <button id="btnReconnect" type="button" class="chip-btn hidden">Kết nối lại sạch</button>
+
+              <label class="switch-row">
+                <input type="checkbox" id="chkFaultDrop" data-fault="drop" name="drop_mid_sentence" />
+                <span>Mất mạng giữa câu (<code>drop_mid_sentence</code>)</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkFaultSlow" data-fault="slow" name="slow_ms" />
+                <span>Server chậm +900 ms (<code>slow_ms</code>)</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkFaultNoAmp" data-fault="no_amp" name="no_amp" />
+                <span>Thiếu ampli MAX98357A (chỉ phụ đề)</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkRealAi" />
+                <span>Chế độ AI thật (Adapter — không giả lập)</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkFaultCamOff" />
+                <span>Tắt camera OV2640 (<code>camera_off</code>)</span>
+              </label>
+            </div>
+
+            <div class="btn-row compact-top">
+              <button id="btnMcpPing" type="button" class="chip-btn">MCP Ping</button>
+              <button id="btnClearFaults" type="button" class="chip-btn">Xóa cờ lỗi</button>
+              <span id="protoStats" class="proto-stats">Session: — · RX Opus: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: HARDWARE & BOM -->
+        <div class="tab-pane" id="tab-hardware" role="tabpanel">
+          <div id="hardwareContent" class="eng-pane">
+            <p class="loading-note">Đang tải dữ liệu phần cứng từ <code>/api/hardware</code>...</p>
+          </div>
+        </div>
+
+        <!-- TAB 3: MECHANICAL & ENCLOSURE -->
+        <div class="tab-pane" id="tab-mechanical" role="tabpanel">
+          <div id="mechanicalContent" class="eng-pane">
+            <p class="loading-note">Đang tải dữ liệu cơ khí từ <code>/api/mechanical</code>...</p>
+          </div>
+        </div>
+
+        <!-- TAB 4: EVENT LOGS -->
+        <div class="tab-pane" id="tab-logs" role="tabpanel">
+          <div class="log-toolbar">
+            <span>Nhật ký chuyển trạng thái &amp; bản tin WebSocket</span>
+            <button id="btnClearLogs" type="button" class="chip-btn">Xóa nhật ký</button>
+          </div>
+          <div id="eventLogList" class="event-log-list" role="log"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Honest AI Probe Modal -->
+  <div id="aiProbeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aiProbeTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="aiProbeTitle">Kiểm tra năng lực AI cục bộ (<code>/api/ai/probe</code>)</h2>
+        <button id="btnCloseProbe" type="button" class="chip-btn">Đóng</button>
+      </div>
+      <div id="aiProbeBody" class="modal-body">
+        <p>Đang kiểm tra Ollama, ONNX Runtime, Faster-Whisper, Piper TTS...</p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/state_machine.js"></script>
+  <script defer src="js/teddyy_face.js"></script>
+  <script defer src="js/teddyy_meme.js"></script>
+  <script defer src="js/robot_3d.js"></script>
+  <script defer src="js/audio_io.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

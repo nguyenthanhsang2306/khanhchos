@@ -1,0 +1,295 @@
+{
+  "schema_version": "1.0.0",
+  "metadata": {
+    "project": "KhanhChos Xiaozhi AI Desktop Robot",
+    "board_sku": "ESP32-S3-CAM-N16R8",
+    "pcb_marking": "ESP32-S3 WROOM / V1695 127294G_Y1127_231016",
+    "usb_uart_bridge": "WCH CH343P",
+    "camera_module": "TY-OV2640-V1.0",
+    "lcd_module": "1.54TFT-SPI-ST7789 Ver:1.1 (240x240, U7 LDO, U6 BL transistor, 470R series)",
+    "mic_module": "INMP441 MEMS I2S (lot CU212906)",
+    "speaker_module": "3525 8 Ohm 2 W",
+    "amp_module": "MAX98357A (chua xac nhan / can mua)",
+    "xiaozhi_upstream_repo": "https://github.com/78/xiaozhi-esp32",
+    "xiaozhi_upstream_sha": "e954b6b32bab1eb660df8a96919494d849d1dcba"
+  },
+  "mcu_constraints": {
+    "valid_esp32s3_gpios": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+    "header_exposed_gpios": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+    "flash_spi_reserved": [26, 27, 28, 29, 30, 31, 32],
+    "octal_psram_r8_reserved": [33, 34, 35, 36, 37],
+    "octal_psram_silkscreen_r8": [35, 36, 37],
+    "native_usb_otg": [19, 20],
+    "uart0_ch343p": [43, 44],
+    "strapping_pins": [0, 3, 45, 46],
+    "onboard_peripherals": {
+      "led_io2": 2,
+      "rgb_led": 48,
+      "microsd_slot": [38, 39, 40],
+      "ov2640_dvp_group": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18]
+    },
+    "power_rails": {
+      "5V_USB": {
+        "nominal_v": 5.0,
+        "max_current_ma": 500,
+        "note": "Standard PC USB 2.0 host conservative budget"
+      },
+      "3V3_LDO": {
+        "nominal_v": 3.3,
+        "regulator": "AMS1117-3.3 / 1117C 33",
+        "max_current_ma": 800,
+        "recommended_budget_ma": 550,
+        "note": "Includes Wi-Fi TX peaks (~350 mA), ESP32-S3, OV2640, INMP441, ST7789 BL"
+      }
+    }
+  },
+  "required_nets": {
+    "display": ["ST7789_SCL", "ST7789_SDA", "ST7789_DC", "ST7789_RST", "ST7789_CS"],
+    "mic": ["INMP441_SCK", "INMP441_WS", "INMP441_SD"],
+    "amp": ["MAX98357A_BCLK", "MAX98357A_LRC", "MAX98357A_DIN"],
+    "camera": [
+      "CAM_SIOD", "CAM_SIOC", "CAM_VSYNC", "CAM_HREF", "CAM_PCLK", "CAM_XCLK",
+      "CAM_D0", "CAM_D1", "CAM_D2", "CAM_D3", "CAM_D4", "CAM_D5", "CAM_D6", "CAM_D7"
+    ]
+  },
+  "profiles": {
+    "pcb_v1695_locked": {
+      "label": "PCB V1695 Locked (ST7789 verified; Audio/Cam pending bring-up)",
+      "status": "PARTIAL_VERIFIED_USB_ONLY",
+      "allow_formal_solder_export": false,
+      "solder_gate_reason": "ST7789 & Bare Board PASS; INMP441, MAX98357A (missing module), and OV2640 D0-D7 schematic order still pending verification; 16340 battery under safety hold (GAP-01).",
+      "features": {
+        "keep_native_usb": true,
+        "use_uart0_console": true,
+        "microsd_slot_enabled": false,
+        "onboard_rgb_led_enabled": false,
+        "camera_enabled": false,
+        "speaker_amp_enabled": false,
+        "speaker_amp_planned": true,
+        "battery_16340_enabled": false
+      },
+      "power_budget_ma": {
+        "5V_USB": [
+          {"device": "esp32s3_board_avg", "ma": 180, "source": "Estimated"},
+          {"device": "st7789_vcc_u7", "ma": 15, "source": "Estimated"},
+          {"device": "max98357a_spk_5v_peak", "ma": 280, "source": "Datasheet/8ohm_2W_est"}
+        ],
+        "3V3_LDO": [
+          {"device": "esp32s3_core_wifi_peak", "ma": 340, "source": "Datasheet"},
+          {"device": "st7789_backlight_3v3", "ma": 35, "source": "Estimated"},
+          {"device": "inmp441_vdd", "ma": 1.4, "source": "Datasheet"},
+          {"device": "ov2640_on_demand_peak", "ma": 120, "source": "Datasheet"}
+        ]
+      },
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3 + 02_st7789_test.ino", "shared_with": [], "notes": "SPI2 FSPI SCLK, verified up to 40 MHz"},
+        {"net": "ST7789_SDA", "gpio": 47, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3 + 02_st7789_test.ino", "shared_with": [], "notes": "SPI2 FSPI MOSI"},
+        {"net": "ST7789_DC", "gpio": 14, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3 + 02_st7789_test.ino", "shared_with": [], "notes": "Data/Command"},
+        {"net": "ST7789_RST", "gpio": 2, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3 + 02_st7789_test.ino", "shared_with": ["onboard_led_io2"], "notes": "Hardware Reset; shares onboard IO2 LED"},
+        {"net": "ST7789_CS", "gpio": 38, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3 + 02_st7789_test.ino", "shared_with": ["microsd_cmd_unused"], "notes": "Reuses SD_CMD; MicroSD slot MUST stay empty"},
+        {"net": "ST7789_VCC", "gpio": null, "subsystem": "power", "owner": "st7789", "direction": "power", "rail_voltage": "5.0V", "power_rail": "5V_USB", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3", "shared_with": [], "notes": "Fed via onboard U7 W206-3.3 LDO; 02_st7789_test.ino serial prints static 'VCC=3V3'"},
+        {"net": "ST7789_BL", "gpio": null, "subsystem": "power", "owner": "st7789", "direction": "power", "rail_voltage": "3.3V", "power_rail": "3V3_LDO", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "NHAT_KY_TIEN_DO.md#Step3", "shared_with": [], "notes": "Hardwired to 3V3 (do not confuse with adjacent EN pin)"},
+
+        {"net": "INMP441_SCK", "gpio": 41, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": [], "notes": "I2S0 Simplex RX BCLK (1.024 MHz @ 16 kHz 2x32-bit slots)"},
+        {"net": "INMP441_WS", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": [], "notes": "I2S0 Simplex RX LRCLK (16 kHz)"},
+        {"net": "INMP441_SD", "gpio": 1, "subsystem": "mic", "owner": "inmp441", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": [], "notes": "I2S0 Simplex RX DIN"},
+        {"net": "INMP441_LR", "gpio": null, "subsystem": "mic", "owner": "inmp441", "direction": "power", "rail_voltage": "0V", "power_rail": "GND", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": [], "notes": "Tied to GND (Left channel)"},
+        {"net": "INMP441_VDD", "gpio": null, "subsystem": "power", "owner": "inmp441", "direction": "power", "rail_voltage": "3.3V", "power_rail": "3V3_LDO", "verification_tier": "DESIGN_ONLY", "evidence_source": "INMP441 Datasheet + NHAT_KY_TIEN_DO.md#1.2", "shared_with": [], "notes": "STRICTLY 3.3V (max 3.6V). NEVER connect to 5V"},
+
+        {"net": "MAX98357A_BCLK", "gpio": 39, "subsystem": "amp", "owner": "max98357a", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": ["microsd_clk_unused"], "notes": "I2S1 Simplex TX BCLK; MicroSD slot MUST stay empty"},
+        {"net": "MAX98357A_LRC", "gpio": 40, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": ["microsd_d0_unused"], "notes": "I2S1 Simplex TX LRCLK; MicroSD slot MUST stay empty"},
+        {"net": "MAX98357A_DIN", "gpio": 48, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2", "shared_with": ["onboard_rgb_led_disabled"], "notes": "Shares GPIO48 with onboard RGB LED; BUILTIN_LED_GPIO MUST be GPIO_NUM_NC when speaker amp enabled (alt: GPIO38 if TFT_CS=GND)"},
+        {"net": "MAX98357A_VIN", "gpio": null, "subsystem": "power", "owner": "max98357a", "direction": "power", "rail_voltage": "5.0V", "power_rail": "5V_USB", "verification_tier": "DESIGN_ONLY", "evidence_source": "NHAT_KY_TIEN_DO.md#Step2 + README.md#4.2", "shared_with": [], "notes": "Module NOT yet purchased (GAP-03); 8 Ohm 2 W speaker across OUT+/OUT- only"},
+
+        {"net": "CAM_SIOD", "gpio": 4, "subsystem": "camera", "owner": "ov2640", "direction": "bidir", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": [], "notes": "OV2640 SCCB SDA (group 4-13,15-18; schematic PDF pending GAP-02)"},
+        {"net": "CAM_SIOC", "gpio": 5, "subsystem": "camera", "owner": "ov2640", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": [], "notes": "OV2640 SCCB SCL"},
+        {"net": "CAM_VSYNC", "gpio": 6, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": [], "notes": "OV2640 VSYNC"},
+        {"net": "CAM_HREF", "gpio": 7, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": [], "notes": "OV2640 HREF"},
+        {"net": "CAM_PCLK", "gpio": 13, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": [], "notes": "OV2640 PCLK"},
+        {"net": "CAM_XCLK", "gpio": 15, "subsystem": "camera", "owner": "ov2640", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": [], "notes": "OV2640 XCLK 20 MHz"},
+        {"net": "CAM_D0", "gpio": 11, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (unverified D0-D7 order, GAP-02)", "shared_with": [], "notes": "Verify D0-D7 permutation against PCB V1695 schematic/continuity before camera test"},
+        {"net": "CAM_D1", "gpio": 9, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+        {"net": "CAM_D2", "gpio": 8, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+        {"net": "CAM_D3", "gpio": 10, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+        {"net": "CAM_D4", "gpio": 12, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+        {"net": "CAM_D5", "gpio": 18, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+        {"net": "CAM_D6", "gpio": 17, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+        {"net": "CAM_D7", "gpio": 16, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "ESP32S3-EYE convention (GAP-02)", "shared_with": [], "notes": "Unverified D0-D7 permutation"},
+
+        {"net": "BOOT_BUTTON", "gpio": 0, "subsystem": "board_controls", "owner": "board", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1", "shared_with": ["strapping_boot"], "notes": "Onboard IO0 BOOT button"}
+      ]
+    },
+    "readme_v4_2_provisional": {
+      "label": "DỰ KIẾN — CHƯA ĐƯỢC HÀN (README.md §4.2, superseded by PCB V1695)",
+      "status": "PROVISIONAL_SUPERSEDED",
+      "allow_formal_solder_export": false,
+      "solder_gate_reason": "Superseded by PCB V1695 layout: GPIO48 is onboard RGB LED, GPIO38-40 is MicroSD slot, GPIO2 is LED IO2.",
+      "features": {
+        "keep_native_usb": true,
+        "use_uart0_console": true,
+        "microsd_slot_enabled": false,
+        "onboard_rgb_led_enabled": true,
+        "camera_enabled": false,
+        "speaker_amp_enabled": false,
+        "speaker_amp_planned": true,
+        "battery_16340_enabled": true
+      },
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "ST7789_SDA", "gpio": 47, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "ST7789_RST", "gpio": 48, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "ST7789_DC", "gpio": 14, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "ST7789_CS", "gpio": null, "subsystem": "display", "owner": "st7789", "direction": "power", "rail_voltage": "0V", "power_rail": "GND", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "RGB_LED", "gpio": 48, "subsystem": "board_controls", "owner": "onboard_rgb_led", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "NHAT_KY_TIEN_DO.md#Step1"},
+        {"net": "INMP441_SCK", "gpio": 41, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "INMP441_WS", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "INMP441_SD", "gpio": 40, "subsystem": "mic", "owner": "inmp441", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "MAX98357A_BCLK", "gpio": 39, "subsystem": "amp", "owner": "max98357a", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "MAX98357A_LRC", "gpio": 38, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "MAX98357A_DIN", "gpio": 1, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.2"},
+        {"net": "CAM_SIOD", "gpio": 4, "subsystem": "camera", "owner": "ov2640", "direction": "bidir", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_SIOC", "gpio": 5, "subsystem": "camera", "owner": "ov2640", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_VSYNC", "gpio": 6, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_HREF", "gpio": 7, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_PCLK", "gpio": 13, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_XCLK", "gpio": 15, "subsystem": "camera", "owner": "ov2640", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D0", "gpio": 11, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D1", "gpio": 9, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D2", "gpio": 8, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D3", "gpio": 10, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D4", "gpio": 12, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D5", "gpio": 18, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D6", "gpio": 17, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"},
+        {"net": "CAM_D7", "gpio": 16, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "README.md#4.1"}
+      ]
+    },
+    "upstream_s3cam_ref": {
+      "label": "Upstream Xiaozhi bread-compact-wifi-s3cam (DO NOT SOLDER — conflicts with Native USB GPIO19/20 and Strapping GPIO45)",
+      "status": "UPSTREAM_REFERENCE_INCOMPATIBLE",
+      "allow_formal_solder_export": false,
+      "solder_gate_reason": "Sample upstream board uses GPIO19/20 for SPI LCD (drops Native USB), GPIO45 strapping for CS, and 240x320 LCD.",
+      "features": {
+        "keep_native_usb": true,
+        "use_uart0_console": true,
+        "microsd_slot_enabled": false,
+        "onboard_rgb_led_enabled": true,
+        "camera_enabled": true,
+        "speaker_amp_enabled": true,
+        "speaker_amp_planned": true,
+        "battery_16340_enabled": false
+      },
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 19, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "ST7789_SDA", "gpio": 20, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "ST7789_DC", "gpio": 47, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "ST7789_RST", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "ST7789_CS", "gpio": 45, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "ST7789_BL", "gpio": 38, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "RGB_LED", "gpio": 48, "subsystem": "board_controls", "owner": "onboard_rgb_led", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "INMP441_SCK", "gpio": 2, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "INMP441_WS", "gpio": 1, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "INMP441_SD", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "MAX98357A_BCLK", "gpio": 40, "subsystem": "amp", "owner": "max98357a", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "MAX98357A_LRC", "gpio": 41, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "MAX98357A_DIN", "gpio": 39, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_SIOD", "gpio": 4, "subsystem": "camera", "owner": "ov2640", "direction": "bidir", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_SIOC", "gpio": 5, "subsystem": "camera", "owner": "ov2640", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_VSYNC", "gpio": 6, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_HREF", "gpio": 7, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_PCLK", "gpio": 13, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_XCLK", "gpio": 15, "subsystem": "camera", "owner": "ov2640", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D0", "gpio": 11, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D1", "gpio": 9, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D2", "gpio": 8, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D3", "gpio": 10, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D4", "gpio": 12, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D5", "gpio": 18, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D6", "gpio": 17, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"},
+        {"net": "CAM_D7", "gpio": 16, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "UPSTREAM_SAMPLE", "evidence_source": "bread-compact-wifi-s3cam/config.h"}
+      ]
+    },
+    "neg_usb_lcd_19_20": {
+      "label": "Negative Test: LCD SPI on Native USB GPIO19/20",
+      "is_negative_test": true,
+      "expected_error_codes": ["NATIVE_USB_COLLISION"],
+      "features": {"keep_native_usb": true, "use_uart0_console": true, "microsd_slot_enabled": false, "onboard_rgb_led_enabled": false, "camera_enabled": false, "speaker_amp_enabled": false, "speaker_amp_planned": true, "battery_16340_enabled": false},
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 19, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_SDA", "gpio": 20, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_DC", "gpio": 14, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_RST", "gpio": 2, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_CS", "gpio": 38, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "INMP441_SCK", "gpio": 41, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_WS", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_SD", "gpio": 1, "subsystem": "mic", "owner": "inmp441", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "MAX98357A_BCLK", "gpio": 39, "subsystem": "amp", "owner": "max98357a", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "MAX98357A_LRC", "gpio": 40, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "MAX98357A_DIN", "gpio": 48, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"}
+      ]
+    },
+    "neg_led_rst_48": {
+      "label": "Negative Test: Shared GPIO48 between RGB LED and ST7789 RST",
+      "is_negative_test": true,
+      "expected_error_codes": ["DUPLICATE_GPIO_OWNER"],
+      "features": {"keep_native_usb": true, "use_uart0_console": true, "microsd_slot_enabled": false, "onboard_rgb_led_enabled": true, "camera_enabled": false, "speaker_amp_enabled": false, "speaker_amp_planned": true, "battery_16340_enabled": false},
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_SDA", "gpio": 47, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_DC", "gpio": 14, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_RST", "gpio": 48, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_CS", "gpio": 38, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "RGB_LED", "gpio": 48, "subsystem": "board_controls", "owner": "onboard_rgb_led", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "BOARD_SILKSCREEN", "evidence_source": "negative_test"},
+        {"net": "INMP441_SCK", "gpio": 41, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_WS", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_SD", "gpio": 1, "subsystem": "mic", "owner": "inmp441", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "MAX98357A_BCLK", "gpio": 39, "subsystem": "amp", "owner": "max98357a", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "MAX98357A_LRC", "gpio": 40, "subsystem": "amp", "owner": "max98357a", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"}
+      ]
+    },
+    "neg_cam_swapped_d0_d7": {
+      "label": "Negative Test: Camera D0-D7 swapped/duplicated & PSRAM GPIO35 collision",
+      "is_negative_test": true,
+      "expected_error_codes": ["DUPLICATE_GPIO_OWNER", "OCTAL_PSRAM_RESERVED"],
+      "features": {"keep_native_usb": true, "use_uart0_console": true, "microsd_slot_enabled": false, "onboard_rgb_led_enabled": false, "camera_enabled": true, "speaker_amp_enabled": false, "speaker_amp_planned": false, "battery_16340_enabled": false},
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_SDA", "gpio": 47, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_DC", "gpio": 14, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_RST", "gpio": 2, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_CS", "gpio": 38, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "HARDWARE_VERIFIED", "evidence_source": "negative_test"},
+        {"net": "INMP441_SCK", "gpio": 41, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_WS", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_SD", "gpio": 1, "subsystem": "mic", "owner": "inmp441", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "CAM_SIOD", "gpio": 4, "subsystem": "camera", "owner": "ov2640", "direction": "bidir", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_SIOC", "gpio": 5, "subsystem": "camera", "owner": "ov2640", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_VSYNC", "gpio": 6, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_HREF", "gpio": 7, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_PCLK", "gpio": 13, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_XCLK", "gpio": 15, "subsystem": "camera", "owner": "ov2640", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D0", "gpio": 16, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D1", "gpio": 16, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D2", "gpio": 8, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D3", "gpio": 10, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D4", "gpio": 12, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D5", "gpio": 18, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D6", "gpio": 17, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "CAM_D7", "gpio": 35, "subsystem": "camera", "owner": "ov2640", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"}
+      ]
+    },
+    "neg_missing_mapping": {
+      "label": "Negative Test: Missing required nets, unexposed Flash GPIO28, invalid INMP441 5V & direction",
+      "is_negative_test": true,
+      "expected_error_codes": ["MISSING_REQUIRED_NET", "FLASH_SPI_RESERVED", "NOT_ON_CARRIER_HEADER", "INVALID_DIRECTION", "VOLTAGE_MISMATCH"],
+      "features": {"keep_native_usb": true, "use_uart0_console": true, "microsd_slot_enabled": false, "onboard_rgb_led_enabled": false, "camera_enabled": false, "speaker_amp_enabled": false, "speaker_amp_planned": true, "battery_16340_enabled": false},
+      "pins": [
+        {"net": "ST7789_SCL", "gpio": 21, "subsystem": "display", "owner": "st7789", "direction": "input", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_SDA", "gpio": 47, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_RST", "gpio": 28, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "ST7789_CS", "gpio": 38, "subsystem": "display", "owner": "st7789", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "PROVISIONAL_UNVERIFIED", "evidence_source": "negative_test"},
+        {"net": "INMP441_SCK", "gpio": 41, "subsystem": "mic", "owner": "inmp441", "direction": "clock", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_WS", "gpio": 42, "subsystem": "mic", "owner": "inmp441", "direction": "output", "rail_voltage": "3.3V", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"},
+        {"net": "INMP441_VDD", "gpio": null, "subsystem": "power", "owner": "inmp441", "direction": "power", "rail_voltage": "5.0V", "power_rail": "5V_USB", "verification_tier": "DESIGN_ONLY", "evidence_source": "negative_test"}
+      ]
+    }
+  }
+}
