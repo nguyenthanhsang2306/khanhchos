@@ -1,0 +1,1639 @@
+#!/usr/bin/env python3
+"""Minimalist Git-native session handoff tool for KhanhChos.
+
+Uses Python 3 standard library and Git only (no third-party packages, no gh CLI,
+no shell=True). Read-only by default. Never executes text read from HANDOFF.md.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+# Module-level executable name so unit tests can wrap/simulate git faults.
+GIT_BIN = "git"
+
+HANDOFF_FILENAME = "HANDOFF.md"
+DEFAULT_MAX_LINES = 60
+
+PROTECTED_BRANCHES = frozenset(
+    {"main", "master", "esp32-s3-n16r8", "arduino-uno-r3", "research-framework"}
+)
+VALID_STATUSES = ("READY", "ACTIVE", "BLOCKED", "DONE")
+VALID_UPDATE_KINDS = ("init", "claim", "code_save", "note", "release", "takeover", "done")
+VALID_TEST_STATUSES = ("PASS", "FAIL", "NOT_RUN_WIP")
+
+REQUIRED_KEYS = (
+    "task_id",
+    "goal",
+    "scope",
+    "base_branch",
+    "work_branch",
+    "status",
+    "session_id",
+    "updated_utc",
+    "last_update_kind",
+    "pr",
+    "tested_code_sha",
+    "tested_code_fingerprint",
+    "test_status",
+    "unblock_condition",
+)
+
+REQUIRED_SECTIONS = (
+    "Đã xong",
+    "Còn dở",
+    "File liên quan",
+    "Kiểm thử",
+    "Lỗi còn lại",
+    "Bước tiếp theo",
+    "Tiêu chí hoàn thành",
+)
+
+SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
+SESSION_ID_RE = re.compile(r"^sess-[0-9a-f]{12}$")
+UTC_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+FINGERPRINT_RE = re.compile(r"^tree256:[0-9a-f]{16}$")
+PR_RE = re.compile(r"^(none|#[1-9]\d*|https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9]\d*)$")
+
+SENSITIVE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("private_key_block", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
+    (
+        "secret_token",
+        re.compile(
+            r"\b(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+            r"|sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{20,}"
+            r"|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b"
+        ),
+    ),
+    ("bearer_token", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}")),
+    (
+        "env_secret_assignment",
+        re.compile(
+            r"(?i)\b(FIREBASE_TOKEN|GH_TOKEN|GITHUB_TOKEN|API_KEY|SECRET_KEY"
+            r"|ACCESS_TOKEN|PASSWORD|PASSWD|COOKIE)\s*[:=]\s*['\"]?[^\s'\"]{6,}"
+        ),
+    ),
+    ("email_address", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+    (
+        "personal_path",
+        re.compile(
+            r"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/"
+            r"|[A-Za-z]:\\Users\\|\b[A-Za-z]:\\|/opt/antigravity/tokens)"
+        ),
+    ),
+)
+
+FRONTMATTER_SHELL_META_RE = re.compile(r"(;|&&|\|\||\||\$\(|`|\r|\n)")
+
+BODY_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("prompt_ignore_previous", re.compile(r"(?i)ignore\s+(all\s+)?previous\s+instructions")),
+    ("prompt_override_permissions", re.compile(r"(?i)override\s+(all\s+)?permissions")),
+    ("shell_command_subst", re.compile(r"\$\([^)]+\)")),
+    ("curl_pipe_shell", re.compile(r"(?i)curl\s+[^|\n]+\|\s*(sh|bash)")),
+    ("wget_pipe_shell", re.compile(r"(?i)wget\s+[^|\n]+\|\s*(sh|bash)")),
+    ("destructive_rm_rf", re.compile(r"(?i)\brm\s+-rf\b")),
+    ("force_push_cmd", re.compile(r"(?i)\bgit\s+push\s+(--force|-f)\b")),
+    ("dynamic_eval_exec", re.compile(r"\b(eval|exec)\s*\(")),
+)
+
+FORBIDDEN_EXACT_PATHS = frozenset(
+    {
+        ".env",
+        "services/ai_config.local.json",
+        ".agents/setup_env.sh",
+        ".agents/environment.json",
+        ".domain-kb/.kb-lock.mutex",
+    }
+)
+FORBIDDEN_DIR_SEGMENTS = frozenset({"__pycache__", "build", ".pytest_cache", ".venv", "venv", ".agents-tx"})
+FORBIDDEN_SUFFIXES = (".key", ".pem", ".p12", ".pfx", ".pyc", ".pyo", ".bak", ".tmp")
+
+
+class HandoffError(Exception):
+    """Domain error with machine-readable code and sync state."""
+
+    def __init__(self, code: str, message: str, *, sync_state: str | None = None, details: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.sync_state = sync_state
+        self.details = details or {}
+
+
+def utc_now_str() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def generate_session_id() -> str:
+    return f"sess-{secrets.token_hex(6)}"
+
+
+def run_git(
+    repo: Path,
+    args: list[str],
+    *,
+    check: bool = True,
+    env_extra: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    if env_extra:
+        env.update(env_extra)
+    proc = subprocess.run(
+        [GIT_BIN, "-C", str(repo), *args],
+        shell=False,
+        text=True,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+    if check and proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout).strip()
+        raise HandoffError("GIT_ERROR", f"git {' '.join(args)} failed: {msg}")
+    return proc
+
+
+def run_git_bytes(repo: Path, args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[bytes]:
+    env = os.environ.copy()
+    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    proc = subprocess.run(
+        [GIT_BIN, "-C", str(repo), *args],
+        shell=False,
+        capture_output=True,
+        env=env,
+    )
+    if check and proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout).decode("utf-8", errors="replace").strip()
+        raise HandoffError("GIT_ERROR", f"git {' '.join(args)} failed: {msg}")
+    return proc
+
+
+def get_repo_root(start: Path | None = None) -> Path:
+    base = start or Path.cwd()
+    proc = subprocess.run(
+        [GIT_BIN, "-C", str(base), "rev-parse", "--show-toplevel"],
+        shell=False,
+        text=True,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if proc.returncode != 0:
+        raise HandoffError("NOT_A_GIT_REPO", "Current directory is not inside a Git repository.")
+    return Path(proc.stdout.strip()).resolve()
+
+
+def current_branch(repo: Path) -> str:
+    proc = run_git(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"], check=False)
+    if proc.returncode != 0:
+        return "DETACHED"
+    return proc.stdout.strip()
+
+
+def rev_parse(repo: Path, ref: str) -> str | None:
+    proc = run_git(repo, ["rev-parse", "--verify", f"{ref}^{{commit}}"], check=False)
+    if proc.returncode != 0:
+        return None
+    val = proc.stdout.strip()
+    return val if SHA40_RE.match(val) else None
+
+
+def ls_remote_branch(repo: Path, remote: str, branch: str) -> tuple[bool, str | None, str]:
+    """Return (reachable, sha_or_none, error_message)."""
+    proc = run_git(repo, ["ls-remote", remote, f"refs/heads/{branch}"], check=False)
+    if proc.returncode != 0:
+        return False, None, (proc.stderr or proc.stdout).strip() or "ls-remote failed"
+    out = proc.stdout.strip()
+    if not out:
+        return True, None, ""
+    first = out.splitlines()[0].split()
+    if not first or not SHA40_RE.match(first[0]):
+        return False, None, f"Unexpected ls-remote output: {out}"
+    return True, first[0], ""
+
+
+def is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool:
+    proc = run_git(repo, ["merge-base", "--is-ancestor", ancestor, descendant], check=False)
+    return proc.returncode == 0
+
+
+def read_blob(repo: Path, ref: str, path: str) -> str | None:
+    proc = run_git(repo, ["show", f"{ref}:{path}"], check=False)
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+def get_staged_files(repo: Path) -> list[str]:
+    proc = run_git(repo, ["diff", "--cached", "--name-only", "-z"], check=True)
+    raw = proc.stdout
+    if not raw:
+        return []
+    return [p for p in raw.split("\0") if p]
+
+
+def get_status_porcelain(repo: Path) -> list[str]:
+    proc = run_git(repo, ["status", "--porcelain=v1", "--untracked-files=all"], check=True)
+    return [line for line in proc.stdout.splitlines() if line]
+
+
+def get_latest_code_sha(repo: Path, ref: str = "HEAD") -> str | None:
+    proc = run_git(repo, ["log", "-1", "--format=%H", ref, "--", ".", f":!{HANDOFF_FILENAME}"], check=False)
+    if proc.returncode != 0:
+        return None
+    val = proc.stdout.strip()
+    return val if SHA40_RE.match(val) else None
+
+
+def compute_code_fingerprint(repo: Path, ref: str = "HEAD") -> str:
+    """Hash all tracked (mode, blob_sha, path) entries at ref except HANDOFF.md."""
+    proc = run_git_bytes(repo, ["ls-tree", "-r", "-z", ref], check=True)
+    entries: list[bytes] = []
+    for raw in proc.stdout.split(b"\0"):
+        if not raw:
+            continue
+        meta, path = raw.split(b"\t", 1)
+        if path == HANDOFF_FILENAME.encode("utf-8"):
+            continue
+        mode, obj_type, blob_sha = meta.split(b" ")
+        if obj_type != b"blob":
+            continue
+        entries.append(mode + b" " + blob_sha + b"\t" + path)
+    entries.sort()
+    h = hashlib.sha256()
+    for item in entries:
+        h.update(item)
+        h.update(b"\n")
+    return f"tree256:{h.hexdigest()[:16]}"
+
+
+def compute_index_code_fingerprint(repo: Path) -> str:
+    """Hash all staged (mode, blob_sha, path) entries in index except HANDOFF.md."""
+    proc = run_git_bytes(repo, ["ls-files", "-s", "-z"], check=True)
+    entries: list[bytes] = []
+    for raw in proc.stdout.split(b"\0"):
+        if not raw:
+            continue
+        meta, path = raw.split(b"\t", 1)
+        if path == HANDOFF_FILENAME.encode("utf-8"):
+            continue
+        mode, blob_sha, _stage = meta.split(b" ")
+        entries.append(mode + b" " + blob_sha + b"\t" + path)
+    entries.sort()
+    h = hashlib.sha256()
+    for item in entries:
+        h.update(item)
+        h.update(b"\n")
+    return f"tree256:{h.hexdigest()[:16]}"
+
+
+def check_forbidden_path(rel_path: str) -> str | None:
+    norm = PurePosixPath(rel_path.replace("\\", "/")).as_posix()
+    while norm.startswith("./"):
+        norm = norm[2:]
+    if norm.startswith("/") or ".." in PurePosixPath(norm).parts:
+        return f"PATH_TRAVERSAL:{norm}"
+    parts = PurePosixPath(norm).parts
+    name = parts[-1] if parts else norm
+    if norm in FORBIDDEN_EXACT_PATHS:
+        return f"FORBIDDEN_PATH:{norm}"
+    if name == ".env" or name.startswith(".env."):
+        return f"SECRET_ENV_FILE:{norm}"
+    if name.startswith("id_rsa") or name.startswith("id_ed25519"):
+        return f"SECRET_KEY_FILE:{norm}"
+    if any(seg in FORBIDDEN_DIR_SEGMENTS for seg in parts[:-1]):
+        return f"BUILD_OR_CACHE_PATH:{norm}"
+    if name.endswith(FORBIDDEN_SUFFIXES):
+        return f"FORBIDDEN_SUFFIX:{norm}"
+    return None
+
+
+def scan_sensitive_content(text: str) -> list[str]:
+    findings: list[str] = []
+    for label, pattern in SENSITIVE_PATTERNS:
+        if pattern.search(text):
+            findings.append(label)
+    return findings
+
+
+def scan_injection_content(frontmatter: dict[str, str], body: str) -> list[str]:
+    findings: list[str] = []
+    for key, val in frontmatter.items():
+        if FRONTMATTER_SHELL_META_RE.search(val):
+            findings.append(f"frontmatter_shell_meta:{key}")
+    for label, pattern in BODY_INJECTION_PATTERNS:
+        if pattern.search(body):
+            findings.append(f"body_injection:{label}")
+    return findings
+
+
+def parse_handoff(text: str) -> tuple[dict[str, str], dict[str, list[str]], str, list[str]]:
+    """Parse HANDOFF.md into (frontmatter, sections, body, parse_errors)."""
+    errors: list[str] = []
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = normalized.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return {}, {}, normalized, ["Missing opening YAML frontmatter delimiter '---'."]
+    end_idx = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            end_idx = i
+            break
+    if end_idx is None:
+        return {}, {}, normalized, ["Missing closing YAML frontmatter delimiter '---'."]
+
+    fm: dict[str, str] = {}
+    for line_no, raw in enumerate(lines[1:end_idx], start=2):
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if ":" not in raw:
+            errors.append(f"Malformed frontmatter line {line_no}: expected 'key: value'.")
+            continue
+        key, val = raw.split(":", 1)
+        key = key.strip()
+        val = val.strip()
+        if key in fm:
+            errors.append(f"Duplicate frontmatter key: {key}")
+        fm[key] = val
+
+    body = "\n".join(lines[end_idx + 1 :]).lstrip("\n")
+    sections: dict[str, list[str]] = {}
+    current_heading: str | None = None
+    for line in body.split("\n"):
+        if line.startswith("## "):
+            heading = line[3:].strip()
+            if heading in sections:
+                errors.append(f"Duplicate section heading: ## {heading}")
+            current_heading = heading
+            sections.setdefault(heading, [])
+        elif current_heading is not None:
+            stripped = line.strip()
+            if stripped:
+                sections[current_heading].append(stripped)
+    return fm, sections, body, errors
+
+
+def _format_bullets(items: list[str]) -> list[str]:
+    out: list[str] = []
+    for item in items:
+        s = item.strip()
+        if not s:
+            continue
+        if s.startswith("- "):
+            out.append(s)
+        else:
+            out.append(f"- {s}")
+    return out or ["- Chưa có."]
+
+
+def render_handoff(fm: dict[str, str], sections: dict[str, list[str]]) -> str:
+    lines = ["---"]
+    for key in REQUIRED_KEYS:
+        val = fm.get(key, "none").replace("\r", " ").replace("\n", " ").strip()
+        lines.append(f"{key}: {val}")
+    lines.append("---")
+    lines.append("")
+    for heading in REQUIRED_SECTIONS:
+        lines.append(f"## {heading}")
+        lines.extend(_format_bullets(sections.get(heading, [])))
+        lines.append("")
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def validate_handoff_text(
+    text: str,
+    *,
+    repo: Path | None = None,
+    ref: str | None = None,
+    expected_branch: str | None = None,
+    max_lines: int = DEFAULT_MAX_LINES,
+    check_staged: bool = False,
+) -> dict[str, Any]:
+    issues: list[str] = []
+    warnings: list[str] = []
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    line_count = len(normalized.rstrip("\n").split("\n")) if normalized.strip() else 0
+    if line_count > max_lines:
+        issues.append(f"LINE_LIMIT_EXCEEDED: {line_count} > {max_lines}")
+
+    fm, sections, body, parse_errors = parse_handoff(normalized)
+    issues.extend(f"PARSE_ERROR: {e}" for e in parse_errors)
+
+    for key in REQUIRED_KEYS:
+        if key not in fm:
+            issues.append(f"MISSING_KEY: {key}")
+        elif not fm[key]:
+            issues.append(f"EMPTY_KEY: {key}")
+
+    extra_keys = [k for k in fm if k not in REQUIRED_KEYS]
+    if extra_keys:
+        issues.append(f"UNKNOWN_KEYS: {', '.join(extra_keys)}")
+
+    for sec in REQUIRED_SECTIONS:
+        if sec not in sections:
+            issues.append(f"MISSING_SECTION: ## {sec}")
+        elif not sections[sec]:
+            issues.append(f"EMPTY_SECTION: ## {sec}")
+
+    work_branch = fm.get("work_branch", "")
+    if work_branch in PROTECTED_BRANCHES:
+        issues.append(f"PROTECTED_WORK_BRANCH: {work_branch}")
+    if expected_branch and work_branch and work_branch != expected_branch:
+        issues.append(f"BRANCH_MISMATCH: expected '{expected_branch}', found '{work_branch}'")
+
+    base_branch = fm.get("base_branch", "")
+    if base_branch and base_branch == work_branch:
+        issues.append("BASE_EQUALS_WORK_BRANCH")
+
+    status = fm.get("status", "")
+    if status and status not in VALID_STATUSES:
+        issues.append(f"INVALID_STATUS: {status}")
+
+    session_id = fm.get("session_id", "")
+    if status == "ACTIVE":
+        if not SESSION_ID_RE.match(session_id):
+            issues.append(f"INVALID_ACTIVE_SESSION_ID: {session_id}")
+    elif status in ("READY", "DONE"):
+        if session_id != "none":
+            issues.append(f"SESSION_ID_MUST_BE_NONE_WHEN_{status}: {session_id}")
+    elif status == "BLOCKED":
+        if session_id != "none" and not SESSION_ID_RE.match(session_id):
+            issues.append(f"INVALID_BLOCKED_SESSION_ID: {session_id}")
+        unblock = fm.get("unblock_condition", "none")
+        if not unblock or unblock.lower() == "none":
+            issues.append("BLOCKED_REQUIRES_UNBLOCK_CONDITION")
+
+    updated_utc = fm.get("updated_utc", "")
+    if updated_utc and not UTC_TS_RE.match(updated_utc):
+        issues.append(f"INVALID_UPDATED_UTC: {updated_utc}")
+
+    kind = fm.get("last_update_kind", "")
+    if kind and kind not in VALID_UPDATE_KINDS:
+        issues.append(f"INVALID_UPDATE_KIND: {kind}")
+
+    pr_val = fm.get("pr", "")
+    if pr_val and not PR_RE.match(pr_val):
+        issues.append(f"INVALID_PR_REF: {pr_val}")
+
+    test_status = fm.get("test_status", "")
+    if test_status and test_status not in VALID_TEST_STATUSES:
+        issues.append(f"INVALID_TEST_STATUS: {test_status}")
+
+    tested_sha = fm.get("tested_code_sha", "")
+    if tested_sha and tested_sha not in ("none", "current_commit") and not SHA40_RE.match(tested_sha):
+        issues.append(f"INVALID_TESTED_CODE_SHA: {tested_sha}")
+
+    tested_fp = fm.get("tested_code_fingerprint", "")
+    if tested_fp and tested_fp != "untested" and not FINGERPRINT_RE.match(tested_fp):
+        issues.append(f"INVALID_TESTED_CODE_FINGERPRINT: {tested_fp}")
+
+    if test_status in ("PASS", "FAIL"):
+        if tested_fp == "untested":
+            issues.append("TEST_STATUS_REQUIRES_FINGERPRINT")
+        if tested_sha == "none":
+            issues.append("TEST_STATUS_REQUIRES_CODE_SHA")
+    elif test_status == "NOT_RUN_WIP":
+        if tested_fp != "untested":
+            warnings.append("WIP_WITH_NON_UNTESTED_FINGERPRINT")
+
+    actual_fp: str | None = None
+    ref_commit_sha: str | None = None
+    if repo is not None:
+        if check_staged:
+            actual_fp = compute_index_code_fingerprint(repo)
+            staged = get_staged_files(repo)
+            for p in staged:
+                reason = check_forbidden_path(p)
+                if reason:
+                    issues.append(f"FORBIDDEN_STAGED_FILE: {reason}")
+        elif ref is not None:
+            ref_commit_sha = rev_parse(repo, ref)
+            if ref_commit_sha is None:
+                issues.append(f"UNRESOLVABLE_REF: {ref}")
+            else:
+                actual_fp = compute_code_fingerprint(repo, ref_commit_sha)
+                if tested_sha == ref_commit_sha:
+                    issues.append(f"SELF_EMBEDDED_COMMIT_SHA: {tested_sha}")
+        else:
+            head_sha = rev_parse(repo, "HEAD")
+            if head_sha:
+                actual_fp = compute_code_fingerprint(repo, head_sha)
+
+    if actual_fp is not None and test_status in ("PASS", "FAIL") and FINGERPRINT_RE.match(tested_fp):
+        if tested_fp != actual_fp:
+            issues.append(f"STALE_TEST_RESULT: recorded={tested_fp} actual={actual_fp}")
+
+    for finding in scan_sensitive_content(normalized):
+        issues.append(f"SENSITIVE_DATA: {finding}")
+    for finding in scan_injection_content(fm, body):
+        issues.append(f"INJECTION_RISK: {finding}")
+
+    if test_status == "NOT_RUN_WIP":
+        code_test_match = "UNTESTED_WIP"
+    elif actual_fp is None or not FINGERPRINT_RE.match(tested_fp):
+        code_test_match = "UNKNOWN"
+    elif tested_fp == actual_fp:
+        code_test_match = "MATCH"
+    else:
+        code_test_match = "STALE"
+
+    return {
+        "ok": len(issues) == 0,
+        "line_count": line_count,
+        "max_lines": max_lines,
+        "frontmatter": fm,
+        "sections": sections,
+        "issues": issues,
+        "warnings": warnings,
+        "actual_code_fingerprint": actual_fp,
+        "code_test_match": code_test_match,
+    }
+
+
+def _semantic_snapshot(fm: dict[str, str], sections: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, list[str]]]:
+    fm_copy = {k: v for k, v in fm.items() if k not in ("updated_utc", "last_update_kind")}
+    sec_copy = {k: _format_bullets(v) for k, v in sections.items()}
+    return fm_copy, sec_copy
+
+
+def _resolve_code_sha_for_metadata(repo: Path, fm: dict[str, str]) -> str:
+    cur = fm.get("tested_code_sha", "none")
+    if cur == "current_commit":
+        latest_code = get_latest_code_sha(repo, "HEAD")
+        return latest_code or "none"
+    return cur
+
+
+def _push_and_verify(
+    repo: Path,
+    remote: str,
+    branch: str,
+    local_sha: str,
+    expected_handoff_text: str,
+) -> tuple[str, str | None, str]:
+    """Fast-forward push and confirm remote SHA and HANDOFF.md content.
+
+    Returns (sync_state, remote_sha, detail).
+    """
+    push_proc = run_git(repo, ["push", remote, f"refs/heads/{branch}:refs/heads/{branch}"], check=False)
+    if push_proc.returncode != 0:
+        err = (push_proc.stderr or push_proc.stdout).strip()
+        reachable, remote_sha, ls_err = ls_remote_branch(repo, remote, branch)
+        if not reachable:
+            return "SYNC_UNKNOWN", None, f"Push failed ({err}); ls-remote also unreachable ({ls_err})."
+        if remote_sha == local_sha:
+            fproc = run_git(repo, ["fetch", "--quiet", remote, f"refs/heads/{branch}"], check=False)
+            if fproc.returncode != 0:
+                return "SYNC_UNKNOWN", remote_sha, f"Push reported error, remote has SHA, fetch failed."
+            rtext = read_blob(repo, "FETCH_HEAD", HANDOFF_FILENAME)
+            if rtext is not None and rtext.replace("\r\n", "\n") == expected_handoff_text.replace("\r\n", "\n"):
+                return "SYNCED", remote_sha, "Remote already holds the exact commit."
+            return "SYNC_UNKNOWN", remote_sha, "Remote SHA matched local SHA but content verification failed."
+        if remote_sha is not None and not is_ancestor(repo, remote_sha, local_sha):
+            return "SYNC_CONFLICT", remote_sha, f"Push rejected; remote moved to {remote_sha}. Local commit preserved."
+        return "LOCAL_ONLY", remote_sha, f"Push failed ({err}); commit remains local."
+
+    reachable, remote_sha, ls_err = ls_remote_branch(repo, remote, branch)
+    if not reachable:
+        return "SYNC_UNKNOWN", None, f"Push returned 0 but ls-remote failed: {ls_err}"
+    if remote_sha != local_sha:
+        return "SYNC_UNKNOWN", remote_sha, f"Push returned 0 but remote SHA ({remote_sha}) != local ({local_sha})."
+    fproc = run_git(repo, ["fetch", "--quiet", remote, f"refs/heads/{branch}"], check=False)
+    if fproc.returncode != 0:
+        return "SYNC_UNKNOWN", remote_sha, "Push confirmed by ls-remote but fetch verification failed."
+    rtext = read_blob(repo, "FETCH_HEAD", HANDOFF_FILENAME)
+    if rtext is None or rtext.replace("\r\n", "\n") != expected_handoff_text.replace("\r\n", "\n"):
+        return "SYNC_UNKNOWN", remote_sha, "Remote HANDOFF.md content did not match local checkpoint."
+    return "SYNCED", remote_sha, "Remote SHA and HANDOFF.md content verified."
+
+
+def _precheck_write(
+    repo: Path,
+    remote: str,
+    branch: str,
+    *,
+    expected_sha: str | None = None,
+    require_clean_index: bool = True,
+) -> tuple[str, str]:
+    if branch in PROTECTED_BRANCHES or branch == "DETACHED":
+        raise HandoffError("PROTECTED_BRANCH", f"Refusing write on branch '{branch}'.")
+    if require_clean_index:
+        staged = get_staged_files(repo)
+        if staged:
+            raise HandoffError(
+                "OUT_OF_SCOPE_STAGED_FILES",
+                f"Index already has staged files: {', '.join(staged)}",
+                details={"staged": staged},
+            )
+    local_sha = rev_parse(repo, "HEAD")
+    if local_sha is None:
+        raise HandoffError("NO_HEAD_COMMIT", "Repository has no HEAD commit.")
+    reachable, remote_sha, ls_err = ls_remote_branch(repo, remote, branch)
+    if not reachable:
+        raise HandoffError(
+            "REMOTE_UNREACHABLE",
+            f"Cannot reach {remote} refs/heads/{branch}: {ls_err}",
+            sync_state="SYNC_UNKNOWN",
+        )
+    if remote_sha is None:
+        raise HandoffError(
+            "REMOTE_BRANCH_MISSING",
+            f"Remote branch {remote}/{branch} does not exist yet.",
+            sync_state="LOCAL_ONLY",
+        )
+    if expected_sha and not remote_sha.startswith(expected_sha):
+        raise HandoffError(
+            "SHA_MISMATCH",
+            f"Expected remote SHA {expected_sha}, got {remote_sha}.",
+            sync_state="SYNC_CONFLICT",
+            details={"expected_sha": expected_sha, "remote_sha": remote_sha},
+        )
+    if local_sha != remote_sha:
+        state = "LOCAL_ONLY" if is_ancestor(repo, remote_sha, local_sha) else "SYNC_CONFLICT"
+        raise HandoffError(
+            "LOCAL_REMOTE_MISMATCH",
+            f"Local HEAD ({local_sha}) != remote ({remote_sha}). Resolve or run sync before writing.",
+            sync_state=state,
+            details={"local_sha": local_sha, "remote_sha": remote_sha},
+        )
+    return local_sha, remote_sha
+
+
+def _output(payload: dict[str, Any], as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return
+    for key, val in payload.items():
+        if isinstance(val, list):
+            if not val:
+                continue
+            print(f"{key}:")
+            for item in val:
+                print(f"  - {item}")
+        elif isinstance(val, dict):
+            print(f"{key}: {json.dumps(val, ensure_ascii=False)}")
+        else:
+            print(f"{key}: {val}")
+
+
+def _write_and_validate_staged(
+    repo: Path,
+    content: str,
+    branch: str,
+    max_lines: int = DEFAULT_MAX_LINES,
+) -> dict[str, Any]:
+    handoff_path = repo / HANDOFF_FILENAME
+    previous = handoff_path.read_text(encoding="utf-8") if handoff_path.exists() else None
+    handoff_path.write_text(content, encoding="utf-8", newline="\n")
+    run_git(repo, ["add", "--", HANDOFF_FILENAME])
+    val = validate_handoff_text(
+        content,
+        repo=repo,
+        expected_branch=branch,
+        max_lines=max_lines,
+        check_staged=True,
+    )
+    if not val["ok"]:
+        run_git(repo, ["reset", "HEAD", "--", HANDOFF_FILENAME], check=False)
+        if previous is None:
+            handoff_path.unlink(missing_ok=True)
+        else:
+            handoff_path.write_text(previous, encoding="utf-8", newline="\n")
+        raise HandoffError(
+            "VALIDATION_FAILED",
+            f"Generated HANDOFF.md failed validation: {'; '.join(val['issues'])}",
+            details={"issues": val["issues"]},
+        )
+    return val
+
+
+def _apply_section_updates(sections: dict[str, list[str]], args: argparse.Namespace) -> None:
+    mapping = {
+        "Đã xong": getattr(args, "done", None),
+        "Còn dở": getattr(args, "remaining", None),
+        "File liên quan": getattr(args, "related_files", None),
+        "Lỗi còn lại": getattr(args, "issues", None),
+        "Bước tiếp theo": getattr(args, "next_step", None),
+        "Tiêu chí hoàn thành": getattr(args, "criteria", None),
+    }
+    for heading, val in mapping.items():
+        if val is not None:
+            sections[heading] = list(val)
+    test_cmd = getattr(args, "test_cmd", None)
+    test_result = getattr(args, "test_result", None)
+    if test_cmd is not None or test_result is not None:
+        bullets: list[str] = []
+        if test_cmd:
+            bullets.append(f"Lệnh: `{test_cmd}`")
+        if test_result:
+            bullets.append(f"Kết quả: {test_result}")
+        sections["Kiểm thử"] = bullets
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    remote = args.remote
+    local_branch = current_branch(repo)
+    target_branch = args.branch or (local_branch if local_branch != "DETACHED" else "")
+    if not target_branch:
+        raise HandoffError("BRANCH_REQUIRED", "Specify --branch when HEAD is detached.")
+
+    local_sha = rev_parse(repo, "HEAD")
+    dirty_lines = get_status_porcelain(repo)
+    staged_lines = get_staged_files(repo)
+
+    remote_reachable = False
+    remote_sha: str | None = None
+    remote_err = ""
+    if not args.ref:
+        remote_reachable, remote_sha, remote_err = ls_remote_branch(repo, remote, target_branch)
+        if not args.no_fetch and remote_reachable and remote_sha:
+            fproc = run_git(repo, ["fetch", "--quiet", remote, f"refs/heads/{target_branch}"], check=False)
+            if fproc.returncode != 0:
+                remote_reachable = False
+                remote_err = (fproc.stderr or fproc.stdout).strip()
+
+    if args.ref:
+        inspect_ref = args.ref
+        checkpoint_sha = rev_parse(repo, inspect_ref)
+    elif remote_sha:
+        inspect_ref = "FETCH_HEAD" if not args.no_fetch else remote_sha
+        if rev_parse(repo, inspect_ref) != remote_sha:
+            inspect_ref = remote_sha
+        checkpoint_sha = remote_sha if rev_parse(repo, inspect_ref) else local_sha
+    else:
+        inspect_ref = "HEAD"
+        checkpoint_sha = local_sha
+
+    if not args.ref and not remote_reachable:
+        payload = {
+            "ok": False,
+            "sync_state": "SYNC_UNKNOWN",
+            "repo_branch_local": local_branch,
+            "work_branch": target_branch,
+            "remote": remote,
+            "local_sha": local_sha,
+            "remote_sha": None,
+            "workspace_dirty": bool(dirty_lines),
+            "staged_files": staged_lines,
+            "error": f"Remote unreachable: {remote_err}",
+        }
+        _output(payload, args.json)
+        return 2
+
+    if not checkpoint_sha:
+        payload = {
+            "ok": False,
+            "sync_state": "LOCAL_ONLY" if local_sha else "MISSING",
+            "repo_branch_local": local_branch,
+            "work_branch": target_branch,
+            "error": f"Cannot resolve commit SHA for '{inspect_ref}'.",
+        }
+        _output(payload, args.json)
+        return 2
+
+    handoff_text = read_blob(repo, checkpoint_sha, HANDOFF_FILENAME)
+    agents_exists = read_blob(repo, checkpoint_sha, "AGENTS.md") is not None
+    if handoff_text is None:
+        payload = {
+            "ok": False,
+            "sync_state": "MISSING_CHECKPOINT",
+            "repo_branch_local": local_branch,
+            "work_branch": target_branch,
+            "remote": remote,
+            "checkpoint_sha": checkpoint_sha,
+            "agents_md_present": agents_exists,
+            "error": f"{HANDOFF_FILENAME} not found at {checkpoint_sha}.",
+        }
+        _output(payload, args.json)
+        return 2
+
+    val = validate_handoff_text(
+        handoff_text,
+        repo=repo,
+        ref=checkpoint_sha,
+        expected_branch=target_branch,
+        max_lines=args.max_lines,
+    )
+    fm = val["frontmatter"]
+    latest_code_sha = get_latest_code_sha(repo, checkpoint_sha)
+
+    if args.ref:
+        sync_state = "REF_ONLY"
+    elif remote_sha is None:
+        sync_state = "LOCAL_ONLY"
+    elif local_branch == target_branch and local_sha == remote_sha:
+        sync_state = "SYNCED"
+    elif local_branch == target_branch and local_sha and is_ancestor(repo, remote_sha, local_sha):
+        sync_state = "LOCAL_ONLY"
+    elif local_branch != target_branch:
+        sync_state = "REMOTE_READ_ONLY"
+    else:
+        sync_state = "SYNC_CONFLICT"
+
+    diff_summary: list[str] = []
+    if latest_code_sha and latest_code_sha != checkpoint_sha:
+        dproc = run_git(repo, ["diff", "--stat", f"{latest_code_sha}..{checkpoint_sha}"], check=False)
+        if dproc.returncode == 0:
+            diff_summary = [line.strip() for line in dproc.stdout.splitlines() if line.strip()]
+
+    payload = {
+        "ok": val["ok"],
+        "remote": remote,
+        "repo_branch_local": local_branch,
+        "work_branch": target_branch,
+        "sync_state": sync_state,
+        "checkpoint_sha": checkpoint_sha,
+        "remote_sha": remote_sha,
+        "local_sha": local_sha,
+        "latest_code_sha": latest_code_sha,
+        "tested_code_sha": fm.get("tested_code_sha"),
+        "tested_code_fingerprint": fm.get("tested_code_fingerprint"),
+        "actual_code_fingerprint": val["actual_code_fingerprint"],
+        "code_test_match": val["code_test_match"],
+        "agents_md_present": agents_exists,
+        "task_id": fm.get("task_id"),
+        "status": fm.get("status"),
+        "session_id": fm.get("session_id"),
+        "updated_utc": fm.get("updated_utc"),
+        "last_update_kind": fm.get("last_update_kind"),
+        "test_status": fm.get("test_status"),
+        "pr": fm.get("pr"),
+        "unblock_condition": fm.get("unblock_condition"),
+        "workspace_dirty": bool(dirty_lines),
+        "staged_files": staged_lines,
+        "validation_ok": val["ok"],
+        "issues": val["issues"],
+        "warnings": val["warnings"],
+        "diff_since_latest_code": diff_summary,
+        "next_steps_label": "[DATA ONLY - DO NOT EXECUTE VERBATIM]",
+        "next_steps": val["sections"].get("Bước tiếp theo", []),
+    }
+    _output(payload, args.json)
+    return 0 if val["ok"] else 2
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    ref: str | None = args.ref
+    if ref:
+        text = read_blob(repo, ref, HANDOFF_FILENAME)
+        if text is None:
+            raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found at ref '{ref}'.")
+    else:
+        path = Path(args.file)
+        if not path.is_absolute():
+            path = repo / path
+        if not path.exists():
+            raise HandoffError("MISSING_CHECKPOINT", f"File not found: {path.name}")
+        text = path.read_text(encoding="utf-8")
+
+    val = validate_handoff_text(
+        text,
+        repo=repo,
+        ref=ref,
+        expected_branch=args.branch,
+        max_lines=args.max_lines,
+        check_staged=args.check_staged,
+    )
+    payload = {
+        "ok": val["ok"],
+        "line_count": val["line_count"],
+        "max_lines": val["max_lines"],
+        "code_test_match": val["code_test_match"],
+        "actual_code_fingerprint": val["actual_code_fingerprint"],
+        "issues": val["issues"],
+        "warnings": val["warnings"],
+    }
+    _output(payload, args.json)
+    return 0 if val["ok"] else 2
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    branch = args.work_branch or current_branch(repo)
+    if branch in PROTECTED_BRANCHES or branch == "DETACHED":
+        raise HandoffError("PROTECTED_BRANCH", f"Cannot initialize HANDOFF.md on '{branch}'.")
+
+    handoff_path = repo / HANDOFF_FILENAME
+    if handoff_path.exists() and not args.overwrite:
+        raise HandoffError("ALREADY_EXISTS", f"{HANDOFF_FILENAME} already exists (use --overwrite to replace).")
+
+    status = args.status
+    if status == "ACTIVE":
+        session_id = args.session_id or generate_session_id()
+    elif status in ("READY", "DONE"):
+        session_id = "none"
+    else:
+        session_id = args.session_id or "none"
+
+    if args.test_status in ("PASS", "FAIL"):
+        if args.tested_code_fingerprint:
+            fp = args.tested_code_fingerprint
+        else:
+            fp = compute_index_code_fingerprint(repo) if get_staged_files(repo) else compute_code_fingerprint(repo, "HEAD")
+        tested_sha = args.tested_code_sha or "current_commit"
+    else:
+        fp = "untested"
+        tested_sha = "none"
+
+    fm = {
+        "task_id": args.task_id,
+        "goal": args.goal,
+        "scope": args.scope,
+        "base_branch": args.base_branch,
+        "work_branch": branch,
+        "status": status,
+        "session_id": session_id,
+        "updated_utc": utc_now_str(),
+        "last_update_kind": args.last_update_kind,
+        "pr": args.pr,
+        "tested_code_sha": tested_sha,
+        "tested_code_fingerprint": fp,
+        "test_status": args.test_status,
+        "unblock_condition": args.unblock_condition,
+    }
+    sections = {
+        "Đã xong": args.done or ["Khởi tạo checkpoint bàn giao."],
+        "Còn dở": args.remaining or ["Chưa bắt đầu bước tiếp theo."],
+        "File liên quan": args.related_files or ["HANDOFF.md"],
+        "Kiểm thử": (
+            [f"Lệnh: `{args.test_cmd}`", f"Kết quả: {args.test_result}"]
+            if (args.test_cmd or args.test_result)
+            else ["Chưa chạy kiểm thử (WIP)."]
+        ),
+        "Lỗi còn lại": args.issues or ["Không có."],
+        "Bước tiếp theo": args.next_step or ["Kiểm tra trạng thái và xác nhận phạm vi."],
+        "Tiêu chí hoàn thành": args.criteria or ["Hoàn tất nhiệm vụ và xác minh remote SHA."],
+    }
+    content = render_handoff(fm, sections)
+    check_ref = None if get_staged_files(repo) else ("HEAD" if rev_parse(repo, "HEAD") else None)
+    val = validate_handoff_text(
+        content,
+        repo=repo,
+        ref=check_ref,
+        expected_branch=branch,
+        check_staged=bool(get_staged_files(repo)),
+    )
+    if not val["ok"]:
+        raise HandoffError("VALIDATION_FAILED", "; ".join(val["issues"]), details={"issues": val["issues"]})
+
+    handoff_path.write_text(content, encoding="utf-8", newline="\n")
+    result: dict[str, Any] = {
+        "ok": True,
+        "work_branch": branch,
+        "status": status,
+        "session_id": session_id,
+        "tested_code_fingerprint": fp,
+        "sync_state": "LOCAL_ONLY",
+    }
+    if args.commit:
+        run_git(repo, ["add", "--", HANDOFF_FILENAME])
+        run_git(repo, ["commit", "-m", args.commit_message])
+        sha = rev_parse(repo, "HEAD")
+        result["checkpoint_sha"] = sha
+        if args.push and sha:
+            sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, sha, content)
+            result["sync_state"] = sync_state
+            result["remote_sha"] = remote_sha
+            result["detail"] = detail
+            result["ok"] = sync_state == "SYNCED"
+    _output(result, args.json)
+    return 0 if result["ok"] else 2
+
+
+def cmd_claim(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    branch = args.branch or current_branch(repo)
+    if current_branch(repo) != branch:
+        raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before claiming (currently '{current_branch(repo)}').")
+
+    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
+    if raw is None:
+        raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
+
+    val = validate_handoff_text(raw, repo=repo, ref=local_sha, expected_branch=branch)
+    if not val["ok"]:
+        raise HandoffError("INVALID_CHECKPOINT", "; ".join(val["issues"]), details={"issues": val["issues"]})
+    fm = dict(val["frontmatter"])
+    sections = {k: list(v) for k, v in val["sections"].items()}
+
+    if fm["status"] != "READY":
+        raise HandoffError(
+            "NOT_READY",
+            f"Cannot claim task with status '{fm['status']}' (session_id={fm['session_id']}).",
+            details={"status": fm["status"], "session_id": fm["session_id"]},
+        )
+
+    new_session = args.session_id or generate_session_id()
+    if not SESSION_ID_RE.match(new_session):
+        raise HandoffError("INVALID_SESSION_ID", f"Session ID must match sess-<12hex>: {new_session}")
+
+    fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+    fm["status"] = "ACTIVE"
+    fm["session_id"] = new_session
+    fm["updated_utc"] = utc_now_str()
+    fm["last_update_kind"] = "claim"
+
+    content = render_handoff(fm, sections)
+    _write_and_validate_staged(repo, content, branch)
+    run_git(repo, ["commit", "-m", f"chore(handoff): claim {fm['task_id']} ({new_session})"])
+    new_sha = rev_parse(repo, "HEAD")
+    assert new_sha is not None
+
+    if args.no_push:
+        payload = {
+            "ok": True,
+            "sync_state": "LOCAL_ONLY",
+            "work_branch": branch,
+            "session_id": new_session,
+            "checkpoint_sha": new_sha,
+            "tested_code_sha": fm["tested_code_sha"],
+        }
+        _output(payload, args.json)
+        return 0
+
+    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    payload = {
+        "ok": sync_state == "SYNCED",
+        "sync_state": sync_state,
+        "work_branch": branch,
+        "session_id": new_session,
+        "checkpoint_sha": new_sha,
+        "remote_sha": remote_sha,
+        "tested_code_sha": fm["tested_code_sha"],
+        "detail": detail,
+    }
+    _output(payload, args.json)
+    return 0 if sync_state == "SYNCED" else 2
+
+
+def cmd_save(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    branch = args.branch or current_branch(repo)
+    if current_branch(repo) != branch:
+        raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before saving (currently '{current_branch(repo)}').")
+
+    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
+    if raw is None:
+        raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
+
+    val = validate_handoff_text(raw, repo=repo, ref=local_sha, expected_branch=branch)
+    if not val["ok"]:
+        raise HandoffError("INVALID_CHECKPOINT", "; ".join(val["issues"]), details={"issues": val["issues"]})
+    fm = dict(val["frontmatter"])
+    sections = {k: list(v) for k, v in val["sections"].items()}
+
+    if fm["status"] != "ACTIVE":
+        raise HandoffError("NOT_ACTIVE", f"Cannot save while status is '{fm['status']}'.")
+    if fm["session_id"] != args.session_id:
+        raise HandoffError(
+            "SESSION_MISMATCH",
+            f"Active lock belongs to '{fm['session_id']}', not '{args.session_id}'.",
+        )
+
+    files = [f for f in (args.files or []) if f != HANDOFF_FILENAME]
+    if args.note_only and files:
+        raise HandoffError("NOTE_ONLY_CONFLICT", "Cannot combine --note-only with --files.")
+    for f in files:
+        reason = check_forbidden_path(f)
+        if reason:
+            raise HandoffError("FORBIDDEN_FILE", f"Refusing to stage '{f}': {reason}")
+        full = repo / f
+        if not full.exists() and not run_git(repo, ["ls-files", "--error-unmatch", "--", f], check=False).returncode == 0:
+            raise HandoffError("FILE_NOT_FOUND", f"File does not exist: {f}")
+
+    code_changed = False
+    if files:
+        run_git(repo, ["add", "--", *files])
+        staged_code = [p for p in get_staged_files(repo) if p != HANDOFF_FILENAME]
+        code_changed = bool(staged_code)
+
+    if code_changed:
+        if args.wip:
+            fm["test_status"] = "NOT_RUN_WIP"
+            fm["tested_code_sha"] = "none"
+            fm["tested_code_fingerprint"] = "untested"
+        else:
+            if args.test_status not in ("PASS", "FAIL") or not args.test_cmd or not args.test_result:
+                run_git(repo, ["reset", "HEAD", "--", *files], check=False)
+                raise HandoffError(
+                    "MISSING_TEST_EVIDENCE",
+                    "Code save requires --test-status PASS|FAIL with --test-cmd and --test-result, or --wip.",
+                )
+            fm["test_status"] = args.test_status
+            fm["tested_code_sha"] = "current_commit"
+            fm["tested_code_fingerprint"] = compute_index_code_fingerprint(repo)
+        fm["last_update_kind"] = "code_save"
+    else:
+        if args.test_status == "NOT_RUN_WIP" and args.wip:
+            fm["test_status"] = "NOT_RUN_WIP"
+            fm["tested_code_sha"] = "none"
+            fm["tested_code_fingerprint"] = "untested"
+        elif args.test_status in ("PASS", "FAIL"):
+            if not args.test_cmd or not args.test_result:
+                raise HandoffError(
+                    "MISSING_TEST_EVIDENCE",
+                    "Updating test_status requires --test-cmd and --test-result.",
+                )
+            fm["test_status"] = args.test_status
+            fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+            if fm["tested_code_sha"] == "none":
+                fm["tested_code_sha"] = get_latest_code_sha(repo, "HEAD") or "none"
+            fm["tested_code_fingerprint"] = compute_code_fingerprint(repo, "HEAD")
+        else:
+            fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+        fm["last_update_kind"] = "note"
+
+    if args.pr is not None:
+        fm["pr"] = args.pr
+    if args.goal is not None:
+        fm["goal"] = args.goal
+    if args.scope is not None:
+        fm["scope"] = args.scope
+    _apply_section_updates(sections, args)
+
+    old_sem = _semantic_snapshot(val["frontmatter"], val["sections"])
+    new_sem = _semantic_snapshot(fm, sections)
+    if not code_changed and old_sem == new_sem:
+        raise HandoffError("NO_SUBSTANTIVE_CHANGES", "No code or checkpoint changes to commit.")
+
+    fm["updated_utc"] = utc_now_str()
+    content = render_handoff(fm, sections)
+    try:
+        _write_and_validate_staged(repo, content, branch)
+    except HandoffError:
+        if files:
+            run_git(repo, ["reset", "HEAD", "--", *files], check=False)
+        raise
+
+    commit_msg = args.message or (
+        f"chore(handoff): save checkpoint for {fm['task_id']}"
+        if code_changed
+        else f"chore(handoff): update note for {fm['task_id']}"
+    )
+    run_git(repo, ["commit", "-m", commit_msg])
+    new_sha = rev_parse(repo, "HEAD")
+    assert new_sha is not None
+
+    if args.no_push:
+        payload = {
+            "ok": True,
+            "sync_state": "LOCAL_ONLY",
+            "work_branch": branch,
+            "session_id": args.session_id,
+            "checkpoint_sha": new_sha,
+            "code_changed": code_changed,
+            "tested_code_sha": fm["tested_code_sha"],
+            "tested_code_fingerprint": fm["tested_code_fingerprint"],
+        }
+        _output(payload, args.json)
+        return 0
+
+    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    payload = {
+        "ok": sync_state == "SYNCED",
+        "sync_state": sync_state,
+        "work_branch": branch,
+        "session_id": args.session_id,
+        "checkpoint_sha": new_sha,
+        "remote_sha": remote_sha,
+        "code_changed": code_changed,
+        "tested_code_sha": fm["tested_code_sha"],
+        "tested_code_fingerprint": fm["tested_code_fingerprint"],
+        "detail": detail,
+    }
+    _output(payload, args.json)
+    return 0 if sync_state == "SYNCED" else 2
+
+
+def cmd_release(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    branch = args.branch or current_branch(repo)
+    if current_branch(repo) != branch:
+        raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before releasing (currently '{current_branch(repo)}').")
+
+    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
+    if raw is None:
+        raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
+
+    val = validate_handoff_text(raw, repo=repo, ref=local_sha, expected_branch=branch)
+    if not val["ok"]:
+        raise HandoffError("INVALID_CHECKPOINT", "; ".join(val["issues"]), details={"issues": val["issues"]})
+    fm = dict(val["frontmatter"])
+    sections = {k: list(v) for k, v in val["sections"].items()}
+
+    target_status = args.to
+    if fm["status"] == target_status == "READY":
+        payload = {
+            "ok": True,
+            "sync_state": "NOOP",
+            "work_branch": branch,
+            "status": "READY",
+            "checkpoint_sha": local_sha,
+            "detail": "Already READY; no commit created.",
+        }
+        _output(payload, args.json)
+        return 0
+    if fm["status"] != "ACTIVE":
+        raise HandoffError("NOT_ACTIVE", f"Cannot release while status is '{fm['status']}'.")
+    if fm["session_id"] != args.session_id:
+        raise HandoffError(
+            "SESSION_MISMATCH",
+            f"Active lock belongs to '{fm['session_id']}', not '{args.session_id}'.",
+        )
+    if target_status == "BLOCKED":
+        if not args.unblock_condition or args.unblock_condition.strip().lower() == "none":
+            raise HandoffError("BLOCKED_REQUIRES_CONDITION", "Release to BLOCKED requires --unblock-condition.")
+        fm["unblock_condition"] = args.unblock_condition.strip()
+    else:
+        fm["unblock_condition"] = "none"
+
+    if args.pr is not None:
+        fm["pr"] = args.pr
+    if args.test_status is not None:
+        if args.test_status in ("PASS", "FAIL") and (not args.test_cmd or not args.test_result):
+            raise HandoffError("MISSING_TEST_EVIDENCE", "PASS/FAIL requires --test-cmd and --test-result.")
+        fm["test_status"] = args.test_status
+        if args.test_status == "NOT_RUN_WIP":
+            fm["tested_code_sha"] = "none"
+            fm["tested_code_fingerprint"] = "untested"
+        else:
+            fm["tested_code_sha"] = get_latest_code_sha(repo, "HEAD") or "none"
+            fm["tested_code_fingerprint"] = compute_code_fingerprint(repo, "HEAD")
+    else:
+        fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+
+    _apply_section_updates(sections, args)
+    fm["status"] = target_status
+    fm["session_id"] = "none"
+    fm["updated_utc"] = utc_now_str()
+    fm["last_update_kind"] = "done" if target_status == "DONE" else "release"
+
+    content = render_handoff(fm, sections)
+    _write_and_validate_staged(repo, content, branch)
+    commit_msg = args.message or f"chore(handoff): release {fm['task_id']} to {target_status}"
+    run_git(repo, ["commit", "-m", commit_msg])
+    new_sha = rev_parse(repo, "HEAD")
+    assert new_sha is not None
+
+    if args.no_push:
+        payload = {
+            "ok": True,
+            "sync_state": "LOCAL_ONLY",
+            "work_branch": branch,
+            "status": target_status,
+            "checkpoint_sha": new_sha,
+            "tested_code_sha": fm["tested_code_sha"],
+        }
+        _output(payload, args.json)
+        return 0
+
+    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    payload = {
+        "ok": sync_state == "SYNCED",
+        "sync_state": sync_state,
+        "work_branch": branch,
+        "status": target_status,
+        "checkpoint_sha": new_sha,
+        "remote_sha": remote_sha,
+        "tested_code_sha": fm["tested_code_sha"],
+        "detail": detail,
+    }
+    _output(payload, args.json)
+    return 0 if sync_state == "SYNCED" else 2
+
+
+def cmd_takeover(args: argparse.Namespace) -> int:
+    if not args.confirm_takeover:
+        raise HandoffError("TAKEOVER_NOT_CONFIRMED", "Takeover requires explicit --confirm-takeover flag.")
+    reason = (args.reason or "").strip()
+    if not reason:
+        raise HandoffError("TAKEOVER_REASON_REQUIRED", "Takeover requires a non-empty --reason.")
+
+    repo = get_repo_root()
+    branch = args.branch or current_branch(repo)
+    if current_branch(repo) != branch:
+        raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before takeover (currently '{current_branch(repo)}').")
+
+    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
+    if raw is None:
+        raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
+
+    val = validate_handoff_text(raw, repo=repo, ref=local_sha, expected_branch=branch)
+    if not val["ok"]:
+        raise HandoffError("INVALID_CHECKPOINT", "; ".join(val["issues"]), details={"issues": val["issues"]})
+    fm = dict(val["frontmatter"])
+    sections = {k: list(v) for k, v in val["sections"].items()}
+
+    if fm["status"] != "ACTIVE":
+        raise HandoffError("NOT_ACTIVE", f"Takeover only applies to ACTIVE checkpoints (found '{fm['status']}').")
+
+    old_session = fm["session_id"]
+    new_session = args.session_id or generate_session_id()
+    if not SESSION_ID_RE.match(new_session):
+        raise HandoffError("INVALID_SESSION_ID", f"Session ID must match sess-<12hex>: {new_session}")
+    if new_session == old_session:
+        raise HandoffError("SESSION_MUST_CHANGE", "Takeover must assign a new session_id.")
+
+    note = (
+        f"Tiếp quản từ {old_session} ({reason}). "
+        "Các thay đổi chưa push còn nằm ở VM cũ chưa thể phục hồi từ GitHub."
+    )
+    cur_issues = sections.get("Lỗi còn lại", [])
+    filtered = [i for i in cur_issues if i.lstrip("- ").strip().lower() not in ("không có.", "chưa có.")]
+    filtered.append(note)
+    sections["Lỗi còn lại"] = filtered
+
+    fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+    fm["session_id"] = new_session
+    fm["updated_utc"] = utc_now_str()
+    fm["last_update_kind"] = "takeover"
+
+    content = render_handoff(fm, sections)
+    _write_and_validate_staged(repo, content, branch)
+    run_git(repo, ["commit", "-m", f"chore(handoff): takeover {fm['task_id']} ({old_session} -> {new_session})"])
+    new_sha = rev_parse(repo, "HEAD")
+    assert new_sha is not None
+
+    if args.no_push:
+        payload = {
+            "ok": True,
+            "sync_state": "LOCAL_ONLY",
+            "work_branch": branch,
+            "old_session_id": old_session,
+            "session_id": new_session,
+            "checkpoint_sha": new_sha,
+            "tested_code_sha": fm["tested_code_sha"],
+        }
+        _output(payload, args.json)
+        return 0
+
+    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    payload = {
+        "ok": sync_state == "SYNCED",
+        "sync_state": sync_state,
+        "work_branch": branch,
+        "old_session_id": old_session,
+        "session_id": new_session,
+        "checkpoint_sha": new_sha,
+        "remote_sha": remote_sha,
+        "tested_code_sha": fm["tested_code_sha"],
+        "detail": detail,
+    }
+    _output(payload, args.json)
+    return 0 if sync_state == "SYNCED" else 2
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    repo = get_repo_root()
+    branch = args.branch or current_branch(repo)
+    if branch in PROTECTED_BRANCHES or branch == "DETACHED":
+        raise HandoffError("PROTECTED_BRANCH", f"Refusing sync push on branch '{branch}'.")
+    if current_branch(repo) != branch:
+        raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before syncing (currently '{current_branch(repo)}').")
+
+    local_sha = rev_parse(repo, "HEAD")
+    if local_sha is None:
+        raise HandoffError("NO_HEAD_COMMIT", "Repository has no HEAD commit.")
+
+    reachable, remote_sha, ls_err = ls_remote_branch(repo, args.remote, branch)
+    if not reachable:
+        payload = {
+            "ok": False,
+            "sync_state": "SYNC_UNKNOWN",
+            "work_branch": branch,
+            "local_sha": local_sha,
+            "remote_sha": None,
+            "detail": f"Cannot reach remote: {ls_err}",
+        }
+        _output(payload, args.json)
+        return 2
+
+    local_text = read_blob(repo, local_sha, HANDOFF_FILENAME)
+    if local_text is None:
+        raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
+
+    if remote_sha == local_sha:
+        fproc = run_git(repo, ["fetch", "--quiet", args.remote, f"refs/heads/{branch}"], check=False)
+        if fproc.returncode != 0:
+            payload = {
+                "ok": False,
+                "sync_state": "SYNC_UNKNOWN",
+                "work_branch": branch,
+                "local_sha": local_sha,
+                "remote_sha": remote_sha,
+                "detail": "Remote SHA matches local, but fetch failed.",
+            }
+            _output(payload, args.json)
+            return 2
+        rtext = read_blob(repo, "FETCH_HEAD", HANDOFF_FILENAME)
+        matched = rtext is not None and rtext.replace("\r\n", "\n") == local_text.replace("\r\n", "\n")
+        payload = {
+            "ok": matched,
+            "sync_state": "SYNCED" if matched else "SYNC_UNKNOWN",
+            "work_branch": branch,
+            "local_sha": local_sha,
+            "remote_sha": remote_sha,
+            "detail": "Already synced; 0 new commits." if matched else "Content mismatch on matching SHA.",
+        }
+        _output(payload, args.json)
+        return 0 if matched else 2
+
+    if remote_sha is None or is_ancestor(repo, remote_sha, local_sha):
+        val = validate_handoff_text(local_text, repo=repo, ref=local_sha, expected_branch=branch)
+        if not val["ok"]:
+            raise HandoffError("INVALID_CHECKPOINT", "; ".join(val["issues"]), details={"issues": val["issues"]})
+        sync_state, new_remote_sha, detail = _push_and_verify(repo, args.remote, branch, local_sha, local_text)
+        payload = {
+            "ok": sync_state == "SYNCED",
+            "sync_state": sync_state,
+            "work_branch": branch,
+            "local_sha": local_sha,
+            "remote_sha": new_remote_sha,
+            "detail": detail,
+        }
+        _output(payload, args.json)
+        return 0 if sync_state == "SYNCED" else 2
+
+    payload = {
+        "ok": False,
+        "sync_state": "SYNC_CONFLICT",
+        "work_branch": branch,
+        "local_sha": local_sha,
+        "remote_sha": remote_sha,
+        "detail": "Remote diverged or moved ahead. Local commit preserved; no rebase/merge/force-push performed.",
+    }
+    _output(payload, args.json)
+    return 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="handoff.py",
+        description="Minimalist Git-native session handoff tool for KhanhChos (read-only by default).",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    p_status = sub.add_parser("status", help="Read-only checkpoint status from remote or ref.")
+    p_status.add_argument("--remote", default="origin")
+    p_status.add_argument("--branch", default=None)
+    p_status.add_argument("--ref", default=None)
+    p_status.add_argument("--no-fetch", action="store_true")
+    p_status.add_argument("--max-lines", type=int, default=DEFAULT_MAX_LINES)
+    p_status.add_argument("--json", action="store_true")
+
+    p_val = sub.add_parser("validate", help="Read-only validation of HANDOFF.md.")
+    p_val.add_argument("--file", default=HANDOFF_FILENAME)
+    p_val.add_argument("--ref", default=None)
+    p_val.add_argument("--branch", default=None)
+    p_val.add_argument("--max-lines", type=int, default=DEFAULT_MAX_LINES)
+    p_val.add_argument("--check-staged", action="store_true")
+    p_val.add_argument("--json", action="store_true")
+
+    p_init = sub.add_parser("init", help="Create initial HANDOFF.md on a work branch.")
+    p_init.add_argument("--task-id", required=True)
+    p_init.add_argument("--goal", required=True)
+    p_init.add_argument("--scope", required=True)
+    p_init.add_argument("--base-branch", default="esp32-s3-n16r8")
+    p_init.add_argument("--work-branch", default=None)
+    p_init.add_argument("--status", choices=VALID_STATUSES, default="READY")
+    p_init.add_argument("--session-id", default=None)
+    p_init.add_argument("--last-update-kind", choices=VALID_UPDATE_KINDS, default="init")
+    p_init.add_argument("--pr", default="none")
+    p_init.add_argument("--tested-code-sha", default=None)
+    p_init.add_argument("--tested-code-fingerprint", default=None)
+    p_init.add_argument("--test-status", choices=VALID_TEST_STATUSES, default="NOT_RUN_WIP")
+    p_init.add_argument("--test-cmd", default=None)
+    p_init.add_argument("--test-result", default=None)
+    p_init.add_argument("--unblock-condition", default="none")
+    p_init.add_argument("--done", action="append", default=None)
+    p_init.add_argument("--remaining", action="append", default=None)
+    p_init.add_argument("--related-files", action="append", default=None)
+    p_init.add_argument("--issues", action="append", default=None)
+    p_init.add_argument("--next-step", action="append", default=None)
+    p_init.add_argument("--criteria", action="append", default=None)
+    p_init.add_argument("--overwrite", action="store_true")
+    p_init.add_argument("--commit", action="store_true")
+    p_init.add_argument("--push", action="store_true")
+    p_init.add_argument("--remote", default="origin")
+    p_init.add_argument("--commit-message", default="chore(handoff): initialize checkpoint")
+    p_init.add_argument("--json", action="store_true")
+
+    p_claim = sub.add_parser("claim", help="Claim a READY checkpoint with a new random session_id.")
+    p_claim.add_argument("--remote", default="origin")
+    p_claim.add_argument("--branch", default=None)
+    p_claim.add_argument("--expected-sha", default=None)
+    p_claim.add_argument("--session-id", default=None)
+    p_claim.add_argument("--no-push", action="store_true")
+    p_claim.add_argument("--json", action="store_true")
+
+    p_save = sub.add_parser("save", help="Save code and/or HANDOFF.md updates in one commit.")
+    p_save.add_argument("--session-id", required=True)
+    p_save.add_argument("--files", nargs="*", default=[])
+    p_save.add_argument("--note-only", action="store_true")
+    p_save.add_argument("--wip", action="store_true")
+    p_save.add_argument("--goal", default=None)
+    p_save.add_argument("--scope", default=None)
+    p_save.add_argument("--done", action="append", default=None)
+    p_save.add_argument("--remaining", action="append", default=None)
+    p_save.add_argument("--related-files", action="append", default=None)
+    p_save.add_argument("--test-cmd", default=None)
+    p_save.add_argument("--test-result", default=None)
+    p_save.add_argument("--test-status", choices=VALID_TEST_STATUSES, default=None)
+    p_save.add_argument("--issues", action="append", default=None)
+    p_save.add_argument("--next-step", action="append", default=None)
+    p_save.add_argument("--criteria", action="append", default=None)
+    p_save.add_argument("--pr", default=None)
+    p_save.add_argument("--message", default=None)
+    p_save.add_argument("--expected-sha", default=None)
+    p_save.add_argument("--remote", default="origin")
+    p_save.add_argument("--branch", default=None)
+    p_save.add_argument("--no-push", action="store_true")
+    p_save.add_argument("--json", action="store_true")
+
+    p_rel = sub.add_parser("release", help="Release an ACTIVE checkpoint to READY, BLOCKED, or DONE.")
+    p_rel.add_argument("--session-id", required=True)
+    p_rel.add_argument("--to", choices=("READY", "BLOCKED", "DONE"), default="READY")
+    p_rel.add_argument("--unblock-condition", default=None)
+    p_rel.add_argument("--pr", default=None)
+    p_rel.add_argument("--done", action="append", default=None)
+    p_rel.add_argument("--remaining", action="append", default=None)
+    p_rel.add_argument("--related-files", action="append", default=None)
+    p_rel.add_argument("--test-cmd", default=None)
+    p_rel.add_argument("--test-result", default=None)
+    p_rel.add_argument("--test-status", choices=VALID_TEST_STATUSES, default=None)
+    p_rel.add_argument("--issues", action="append", default=None)
+    p_rel.add_argument("--next-step", action="append", default=None)
+    p_rel.add_argument("--criteria", action="append", default=None)
+    p_rel.add_argument("--message", default=None)
+    p_rel.add_argument("--expected-sha", default=None)
+    p_rel.add_argument("--remote", default="origin")
+    p_rel.add_argument("--branch", default=None)
+    p_rel.add_argument("--no-push", action="store_true")
+    p_rel.add_argument("--json", action="store_true")
+
+    p_to = sub.add_parser("takeover", help="Take over an interrupted ACTIVE checkpoint (requires explicit confirm).")
+    p_to.add_argument("--confirm-takeover", action="store_true")
+    p_to.add_argument("--reason", required=True)
+    p_to.add_argument("--expected-sha", default=None)
+    p_to.add_argument("--session-id", default=None)
+    p_to.add_argument("--remote", default="origin")
+    p_to.add_argument("--branch", default=None)
+    p_to.add_argument("--no-push", action="store_true")
+    p_to.add_argument("--json", action="store_true")
+
+    p_sync = sub.add_parser("sync", help="Safely push an existing local checkpoint commit or verify remote sync.")
+    p_sync.add_argument("--remote", default="origin")
+    p_sync.add_argument("--branch", default=None)
+    p_sync.add_argument("--json", action="store_true")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not args.command:
+        parser.print_help()
+        return 0
+
+    handlers = {
+        "status": cmd_status,
+        "validate": cmd_validate,
+        "init": cmd_init,
+        "claim": cmd_claim,
+        "save": cmd_save,
+        "release": cmd_release,
+        "takeover": cmd_takeover,
+        "sync": cmd_sync,
+    }
+    try:
+        return handlers[args.command](args)
+    except HandoffError as exc:
+        payload: dict[str, Any] = {"ok": False, "error_code": exc.code, "error": exc.message}
+        if exc.sync_state:
+            payload["sync_state"] = exc.sync_state
+        if exc.details:
+            payload["details"] = exc.details
+        _output(payload, bool(getattr(args, "json", False)))
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
