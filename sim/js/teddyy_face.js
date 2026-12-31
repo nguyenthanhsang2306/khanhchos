@@ -239,18 +239,24 @@
       if (x < 0 || x >= TFT_W || y < 0 || y >= TFT_H || alpha255 <= 0) return;
       const idx = (y * TFT_W + x) * 4;
       const buf = this.buf;
+      const fgR5 = fr >> 3;
+      const fgG6 = fg >> 2;
+      const fgB5 = fb >> 3;
       if (alpha255 >= 255) {
-        buf[idx] = fr;
-        buf[idx + 1] = fg;
-        buf[idx + 2] = fb;
+        buf[idx] = fgR5 << 3;
+        buf[idx + 1] = fgG6 << 2;
+        buf[idx + 2] = fgB5 << 3;
         buf[idx + 3] = 255;
         return;
       }
       const a = alpha255 + 1;
       const inv = 256 - alpha255;
-      buf[idx] = (buf[idx] * inv + fr * a) >> 8;
-      buf[idx + 1] = (buf[idx + 1] * inv + fg * a) >> 8;
-      buf[idx + 2] = (buf[idx + 2] * inv + fb * a) >> 8;
+      const r5 = (((buf[idx] >> 3) * inv + fgR5 * a) >> 8) & 0x1F;
+      const g6 = (((buf[idx + 1] >> 2) * inv + fgG6 * a) >> 8) & 0x3F;
+      const b5 = (((buf[idx + 2] >> 3) * inv + fgB5 * a) >> 8) & 0x1F;
+      buf[idx] = r5 << 3;
+      buf[idx + 1] = g6 << 2;
+      buf[idx + 2] = b5 << 3;
       buf[idx + 3] = 255;
     }
 
@@ -259,9 +265,9 @@
       for (let i = 0; i < 256; i += 1) {
         const u = 1.0 - i / 255.0;
         const k = 0.012 + 0.115 * u * u * auraPulse;
-        this.bgLutR[i] = clamp(Math.round(tr * k), 0, 255);
-        this.bgLutG[i] = clamp(Math.round(tg * k), 0, 255);
-        this.bgLutB[i] = clamp(Math.round(tb * k), 0, 255);
+        this.bgLutR[i] = clamp(Math.round(tr * k), 0, 255) & 0xF8;
+        this.bgLutG[i] = clamp(Math.round(tg * k), 0, 255) & 0xFC;
+        this.bgLutB[i] = clamp(Math.round(tb * k), 0, 255) & 0xF8;
       }
 
       const buf = this.buf;

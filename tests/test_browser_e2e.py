@@ -334,6 +334,25 @@ class TestBrowserE2E(unittest.TestCase):
                 # Clear slow fault if toggle button
                 _click_first(page, ["[data-fault='slow']", "#fault-slow", "button:has-text('Server chậm')"])
 
+                # 5b. Sample voice click followed quickly by Abort must cancel pending 160ms sample detect timer
+                sample_btns = page.locator(".sample-btn")
+                self.assertGreater(sample_btns.count(), 0)
+                pre_abort_msg = (page.locator("#message").first.inner_text() if page.locator("#message").count() > 0 else "")
+                sample_btns.first.click()
+                page.wait_for_timeout(30)
+                abort_btn = page.locator("#abortBtn")
+                self.assertTrue(
+                    abort_btn.is_visible(),
+                    "Expected #abortBtn to become immediately visible while sample voice timer is pending",
+                )
+                abort_btn.dispatch_event("click")
+                _wait_for_text(page, ["#status", "body"], "Đang chờ", timeout_sec=4.0)
+                page.wait_for_timeout(320)
+                post_sample_msg = (page.locator("#message").first.inner_text() if page.locator("#message").count() > 0 else "")
+                post_sample_status = (page.locator("#status").first.inner_text() if page.locator("#status").count() > 0 else "")
+                self.assertEqual(post_sample_msg, pre_abort_msg, "Aborted sample voice timer unexpectedly fired a delayed turn")
+                self.assertIn("Đang chờ", post_sample_status)
+
                 # 6. Network switch off/on + mid-sentence drop recovery
                 if _click_first(page, ["#network", "[data-action='network']", "button:has-text('Mất mạng')", "button:has-text('Mạng')"]):
                     page.wait_for_timeout(300)

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_utc": "2026-12-30T21:37:45.083492+00:00",
+  "generated_utc": "2026-12-31T08:05:21.608532+00:00",
   "python_version": "3.12.2 (tags/v3.12.2:6abddd9, Feb  6 2024, 21:26:36) [MSC v.1937 64 bit (AMD64)]",
   "skip_browser": false,
   "suites_loaded": [
@@ -11,9 +11,9 @@
     "tests.test_firmware_overlay",
     "tests.test_browser_e2e"
   ],
-  "elapsed_sec": 58.392,
-  "tests_run": 35,
-  "passed": 35,
+  "elapsed_sec": 45.634,
+  "tests_run": 41,
+  "passed": 41,
   "skipped": 0,
   "method_skipped": 0,
   "setup_skipped": 0,
@@ -53,6 +53,11 @@
     },
     {
       "test": "tests.test_hardware_pins.TestHardwarePins.test_readme_v4_2_provisional_rejected",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_round1_codex_regression_edge_cases",
       "status": "PASS",
       "detail": ""
     },
@@ -122,6 +127,11 @@
       "detail": ""
     },
     {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_concurrent_duplicate_device_id_single_owner",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
       "test": "tests.test_ws_protocol.TestWsProtocol.test_full_listen_stt_llm_tts_stop_lifecycle_and_mcp",
       "status": "PASS",
       "detail": ""
@@ -138,6 +148,21 @@
     },
     {
       "test": "tests.test_ws_protocol.TestWsProtocol.test_mid_sentence_drop_reconnect_and_zero_duplicate_sessions",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_ota_endpoint_binary_json_dispatch_and_real_ai_honesty",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_rfc6455_canonical_lengths_pong_match_and_101_headers",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_ws_protocol.TestWsProtocol.test_sim_js_audio_race_meme_clamp_and_rgb565_parity_node",
       "status": "PASS",
       "detail": ""
     },
@@ -183,6 +208,11 @@
     },
     {
       "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_partitions_16m_csv_valid",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_round2_upstream_parity_dma_i2s_and_readonly_check_only",
       "status": "PASS",
       "detail": ""
     },

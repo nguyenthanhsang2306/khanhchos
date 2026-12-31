@@ -11,6 +11,7 @@ import base64
 import json
 import mimetypes
 import sys
+import tempfile
 import time
 import uuid
 from collections import deque
@@ -26,6 +27,7 @@ if str(REPO_ROOT) not in sys.path:
 from services.ai_adapter import MockAdapter, RealAIAdapter, probe_local_ai  # noqa: E402
 from services.audio_fixtures import make_opus_frame, read_wav_rms_envelope  # noqa: E402
 from services.ws_protocol import (  # noqa: E402
+    BINARY_TYPE_JSON,
     BINARY_TYPE_OPUS,
     REQUIRED_XIAOZHI_HEADERS,
     WebSocketClosed,
@@ -224,6 +226,7 @@ class SessionContext:
         image_bytes: Optional[bytes] = None,
         is_vision: bool = False,
         pace_ms: int = 0,
+        stt_source: Optional[str] = None,
     ) -> None:
         try:
             if not self.is_turn_alive(turn_id):
@@ -231,6 +234,7 @@ class SessionContext:
 
             effective_mode = (mode or self.ai_mode or "mock").strip().lower()
             self.ai_mode = effective_mode
+            eff_stt_source = stt_source or ("mock_rule" if effective_mode == "mock" else "text_input")
 
             # Transition to listening (idle -> listening, or speaking -> listening barge-in)
             cur = self.sm.get_state()
@@ -342,7 +346,42 @@ class SessionContext:
             self.server.last_faces_02b = result.faces_02b
             self.server.last_meme_02c = result.meme_02c
 
-            # Emit LLM emotion + reply
+            tts_source = "mock_sample"
+            audio_url: Optional[str] = f"/samples/{result.audio_sample}"
+            text_only_turn = False
+            if effective_mode == "real":
+                self.server.tts_cache_dir.mkdir(parents=True, exist_ok=True)
+                tts_name = f"tts_{self.session_id}_{turn_id}.wav"
+                tts_wav = self.server.tts_cache_dir / tts_name
+                ok_tts, tts_backend = await asyncio.to_thread(
+                    adapter.synthesize_tts_wav, result.reply, tts_wav
+                )
+                if ok_tts and tts_wav.exists():
+                    tts_source = tts_backend
+                    audio_url = f"/api/tts/{tts_name}"
+                    try:
+                        _, _, real_env = read_wav_rms_envelope(tts_wav)
+                    except Exception:
+                        real_env = [0.18, 0.25, 0.14]
+                    full_env = real_env or [0.18, 0.25, 0.14]
+                    # Keep TTS temp cache bounded to last 20 generated files
+                    with suppress(Exception):
+                        cached_wavs = sorted(
+                            self.server.tts_cache_dir.glob("*.wav"),
+                            key=lambda p: p.stat().st_mtime,
+                            reverse=True,
+                        )
+                        for stale_wav in cached_wavs[20:]:
+                            stale_wav.unlink(missing_ok=True)
+                else:
+                    tts_source = "text_only_unavailable"
+                    audio_url = None
+                    text_only_turn = True
+                    full_env = []
+            else:
+                full_env = self.server.get_sample_rms_envelope(result.audio_sample)
+
+            # Emit LLM emotion + reply with explicit component source attribution
             if not await self.safe_send_json(
                 {
                     "type": "llm",
@@ -352,6 +391,10 @@ class SessionContext:
                     "text": result.reply,
                     "mode": result.mode,
                     "mode_label": result.mode_label,
+                    "stt_source": eff_stt_source,
+                    "llm_source": result.llm_source,
+                    "tts_source": tts_source,
+                    "text_only": text_only_turn,
                     "case_id": result.case_id,
                     "scene_id": result.scene_id,
                     "session_id": self.session_id,
@@ -380,6 +423,8 @@ class SessionContext:
                     "type": "tts",
                     "state": "start",
                     "emotion": result.emotion,
+                    "tts_source": tts_source,
+                    "text_only": text_only_turn,
                     "session_id": self.session_id,
                     "turn_id": turn_id,
                 },
@@ -388,8 +433,10 @@ class SessionContext:
                 return
 
             sentences = result.sentences or [result.reply]
-            full_env = self.server.get_sample_rms_envelope(result.audio_sample)
-            no_amp = bool(self.faults.get("no_amp"))
+            no_amp = bool(self.faults.get("no_amp")) or text_only_turn
+            # Real TTS produces HTTP WAV only (synthesized offline via Piper/SAPI without an external Opus encoder);
+            # never fabricate synthetic binary Opus packets claiming to carry synthesized speech.
+            ws_binary_audio = (effective_mode != "real") and (not text_only_turn)
             drop_mid = bool(self.faults.get("drop_mid_sentence"))
 
             n_sent = len(sentences)
@@ -406,6 +453,8 @@ class SessionContext:
                         "text": sentence,
                         "sentence_index": s_idx,
                         "sentence_count": n_sent,
+                        "tts_source": tts_source,
+                        "text_only": text_only_turn,
                         "session_id": self.session_id,
                         "turn_id": turn_id,
                     },
@@ -422,7 +471,12 @@ class SessionContext:
                         "type": "audio_meta",
                         "turn_id": turn_id,
                         "sentence_index": s_idx,
-                        "audio_url": f"/samples/{result.audio_sample}",
+                        "audio_url": audio_url,
+                        "tts_source": tts_source,
+                        "stt_source": eff_stt_source,
+                        "llm_source": result.llm_source,
+                        "text_only": text_only_turn,
+                        "ws_binary_audio": ws_binary_audio,
                         "sample_rate": 16000,
                         "frame_duration_ms": 60,
                         "rms_envelope": s_env,
@@ -434,36 +488,44 @@ class SessionContext:
                 ):
                     return
 
-                # Stream binary Opus packets (2-4 packets per sentence for fast responsiveness)
-                pkt_energies = [0.0, 0.0] if no_amp else (s_env[:4] or [0.18, 0.24])
-                for f_idx, energy in enumerate(pkt_energies):
-                    if not self.is_turn_alive(turn_id):
-                        return
-                    opus_pkt = make_opus_frame(s_idx * 16 + f_idx, energy)
-                    framed = pack_binary(
-                        self.protocol_version,
-                        opus_pkt,
-                        msg_type=BINARY_TYPE_OPUS,
-                        timestamp=(s_idx * 240 + f_idx * 60),
-                    )
-                    if not await self.safe_send_bytes(framed, turn_id=turn_id):
-                        return
-
-                    if drop_mid and f_idx >= 1:
-                        # Fault injection: abrupt transport drop mid-sentence without tts stop
-                        self.closed = True
-                        try:
-                            self.ws._writer.close()
-                        except Exception:
-                            pass
-                        return
-
-                    if pace_ms > 0 or slow_ms > 0:
-                        delay_s = max(pace_ms, slow_ms // max(2, len(pkt_energies))) / 1000.0
-                        if not await self._cancellable_sleep(delay_s, turn_id):
+                if ws_binary_audio:
+                    # Stream binary Opus packets (2-4 packets per sentence for fast responsiveness)
+                    pkt_energies = [0.0, 0.0] if no_amp else (s_env[:4] or [0.18, 0.24])
+                    for f_idx, energy in enumerate(pkt_energies):
+                        if not self.is_turn_alive(turn_id):
                             return
-                    else:
-                        await asyncio.sleep(0)
+                        opus_pkt = make_opus_frame(s_idx * 16 + f_idx, energy)
+                        framed = pack_binary(
+                            self.protocol_version,
+                            opus_pkt,
+                            msg_type=BINARY_TYPE_OPUS,
+                            timestamp=(s_idx * 240 + f_idx * 60),
+                        )
+                        if not await self.safe_send_bytes(framed, turn_id=turn_id):
+                            return
+
+                        if drop_mid and f_idx >= 1:
+                            # Fault injection: abrupt transport drop mid-sentence without tts stop
+                            self.closed = True
+                            try:
+                                self.ws._writer.close()
+                            except Exception:
+                                pass
+                            return
+
+                        if pace_ms > 0 or slow_ms > 0:
+                            delay_s = max(pace_ms, slow_ms // max(2, len(pkt_energies))) / 1000.0
+                            if not await self._cancellable_sleep(delay_s, turn_id):
+                                return
+                        else:
+                            await asyncio.sleep(0)
+                elif drop_mid:
+                    self.closed = True
+                    try:
+                        self.ws._writer.close()
+                    except Exception:
+                        pass
+                    return
 
                 if not await self.safe_send_json(
                     {
@@ -525,6 +587,7 @@ class KhanhChosDemoServer:
         self._server: Optional[asyncio.AbstractServer] = None
         self.sessions_by_id: Dict[str, SessionContext] = {}
         self.device_sessions: Dict[str, str] = {}
+        self.tts_cache_dir: Path = Path(tempfile.gettempdir()) / "khanhchos_tts"
 
         self.last_state = "idle"
         self.last_emotion = "idle"
@@ -575,15 +638,22 @@ class KhanhChosDemoServer:
             await self._server.wait_closed()
             self._server = None
 
-    async def _register_device_session(self, session: SessionContext) -> None:
+    async def _register_device_session(self, session: SessionContext) -> bool:
+        """Atomically publish Device-Id ownership before awaiting old-session shutdown."""
         self.sessions_by_id[session.session_id] = session
         if session.device_id and not session.allow_multi:
             prev_sid = self.device_sessions.get(session.device_id)
+            self.device_sessions[session.device_id] = session.session_id
             if prev_sid and prev_sid != session.session_id:
                 old_sess = self.sessions_by_id.pop(prev_sid, None)
                 if old_sess is not None:
                     await old_sess.shutdown("duplicate_device_session", code=4001)
-            self.device_sessions[session.device_id] = session.session_id
+            # Re-verify ownership in case another session preempted us while awaiting shutdown
+            if self.device_sessions.get(session.device_id) != session.session_id or session.closed:
+                self.sessions_by_id.pop(session.session_id, None)
+                await session.shutdown("duplicate_device_session", code=4001)
+                return False
+        return not session.closed
 
     def _unregister_session(self, session: SessionContext) -> None:
         self.sessions_by_id.pop(session.session_id, None)
@@ -750,6 +820,31 @@ class KhanhChosDemoServer:
             )
             return
 
+        if path == "/api/ota":
+            host_hdr = next(
+                (v for k, v in headers.items() if k.lower() == "host"),
+                f"{self.host}:{self.port}",
+            )
+            await self._send_json(
+                writer,
+                {
+                    "websocket": {
+                        "url": f"ws://{host_hdr}/xiaozhi/v1/",
+                        "token": "",
+                    },
+                    "server_time": {
+                        "timestamp": int(time.time() * 1000),
+                        "timezone_offset": 420,
+                    },
+                    "firmware": {
+                        "version": "1.0.0",
+                        "url": "",
+                    },
+                },
+                head_only=head_only,
+            )
+            return
+
         if path == "/api/hardware":
             pinmap = _read_json_safe(HARDWARE_DIR / "pinmap.json")
             generated_reports: Dict[str, Any] = {}
@@ -880,6 +975,10 @@ class KhanhChosDemoServer:
             rel = path[len("/hardware/") :]
             if await self._serve_static(writer, HARDWARE_GEN_DIR, rel, head_only=head_only):
                 return
+        elif path.startswith("/api/tts/"):
+            rel = path[len("/api/tts/") :]
+            if await self._serve_static(writer, self.tts_cache_dir, rel, head_only=head_only):
+                return
         elif path.startswith("/mechanical/"):
             rel = path[len("/mechanical/") :]
             if await self._serve_static(writer, MECHANICAL_EXPORTS_DIR, rel, head_only=head_only):
@@ -897,8 +996,10 @@ class KhanhChosDemoServer:
                         "note": "sim/index.html or sim/KhanhChos_Studio.html not found yet; REST & WS endpoints are active.",
                         "endpoints": [
                             "/ws",
+                            "/xiaozhi/v1/",
                             "/api/health",
                             "/api/status",
+                            "/api/ota",
                             "/api/hardware",
                             "/api/mechanical",
                             "/api/samples",
@@ -937,10 +1038,10 @@ class KhanhChosDemoServer:
             parsed = urlsplit(target)
             path = parsed.path or "/"
             query = parse_qs(parsed.query, keep_blank_values=True)
-            if path not in ("/ws", "/"):
+            if path not in ("/ws", "/", "/xiaozhi/v1", "/xiaozhi/v1/"):
                 await self._send_json(
                     writer,
-                    {"ok": False, "error": f"WebSocket only supported on /ws, got {path}"},
+                    {"ok": False, "error": f"WebSocket only supported on /ws or /xiaozhi/v1/, got {path}"},
                     status_code=404,
                     reason="Not Found",
                 )
@@ -988,7 +1089,8 @@ class KhanhChosDemoServer:
         self, ws: WebSocketConnection, query: Dict[str, List[str]]
     ) -> None:
         session = SessionContext(self, ws, query)
-        await self._register_device_session(session)
+        if not await self._register_device_session(session):
+            return
 
         ht_str = query.get("hello_timeout", [str(self.hello_timeout_sec)])[0]
         try:
@@ -1056,7 +1158,8 @@ class KhanhChosDemoServer:
                 # Negotiate protocol & device identity
                 if not session.device_id and msg.get("device_id"):
                     session.device_id = str(msg["device_id"]).strip()
-                    await self._register_device_session(session)
+                    if not await self._register_device_session(session):
+                        return
 
                 req_proto = msg.get("protocol_version") or msg.get("binary_version")
                 if req_proto in (1, 2, 3):
@@ -1065,6 +1168,13 @@ class KhanhChosDemoServer:
                 if session.faults.get("hello_timeout"):
                     # Intentionally withhold server hello response so client detects hello timeout
                     await asyncio.sleep(hello_timeout + 1.0)
+                    return
+
+                if session.closed or (
+                    session.device_id
+                    and not session.allow_multi
+                    and self.device_sessions.get(session.device_id) != session.session_id
+                ):
                     return
 
                 boot_to_idle(session.sm)
@@ -1099,10 +1209,43 @@ class KhanhChosDemoServer:
                 if isinstance(raw_msg, bytes):
                     try:
                         bframe = unpack_binary(session.protocol_version, raw_msg)
-                        session.rx_audio_packets.append(bframe.payload)
                     except ValueError as exc:
                         await session.safe_send_json(
                             {"type": "error", "code": "BAD_BINARY_FRAME", "message": str(exc)}
+                        )
+                        continue
+
+                    if bframe.msg_type == BINARY_TYPE_OPUS:
+                        session.rx_audio_packets.append(bframe.payload)
+                    elif bframe.msg_type == BINARY_TYPE_JSON:
+                        try:
+                            bin_json = json.loads(bframe.payload.decode("utf-8"))
+                        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                            await session.safe_send_json(
+                                {
+                                    "type": "error",
+                                    "code": "BAD_BINARY_JSON",
+                                    "message": f"Invalid BinaryProtocol JSON payload: {exc}",
+                                }
+                            )
+                            continue
+                        if not isinstance(bin_json, dict):
+                            await session.safe_send_json(
+                                {
+                                    "type": "error",
+                                    "code": "BAD_BINARY_JSON",
+                                    "message": "BinaryProtocol JSON payload must be an object",
+                                }
+                            )
+                            continue
+                        await self._dispatch_ws_message(session, bin_json)
+                    else:
+                        await session.safe_send_json(
+                            {
+                                "type": "error",
+                                "code": "UNSUPPORTED_BINARY_TYPE",
+                                "message": f"Unsupported BinaryProtocol msg_type={bframe.msg_type}",
+                            }
                         )
                     continue
 
@@ -1240,27 +1383,55 @@ class KhanhChosDemoServer:
                     }
                 )
             elif lstate in ("detect", "stop"):
+                req_mode = (msg.get("mode") or session.ai_mode or "mock").strip().lower()
                 text = str(msg.get("text") or "").strip()
+                is_ptt = bool(msg.get("ptt"))
+                stt_source = "text_input" if text else ("mock_ptt_fallback" if is_ptt else "mock_rule")
                 if not text:
-                    # Deterministic sample fallback when simulated mic audio stops without explicit transcript
                     hint = str(msg.get("sample_hint") or "").lower()
+                    if req_mode == "real" and not hint:
+                        await session.cancel_active_turn(f"listen_{lstate}_no_stt")
+                        session._transition_and_record("idle")
+                        await session.safe_send_json(
+                            {
+                                "type": "error",
+                                "code": "REAL_STT_UNAVAILABLE",
+                                "message": "Chế độ AI thật chưa nối bộ nhận dạng giọng nói STT cục bộ cho luồng âm thanh thô; hãy nhập văn bản hoặc dùng Mô phỏng Offline.",
+                                "stt_source": "unavailable",
+                                "session_id": session.session_id,
+                            }
+                        )
+                        await session.safe_send_json(
+                            {
+                                "type": "system",
+                                "state": "idle",
+                                "session_id": session.session_id,
+                            }
+                        )
+                        return
+                    # Deterministic sample fallback for built-in voice samples / offline simulation
                     if "ban_thay" in hint:
                         text = "Bạn thấy gì?"
+                        stt_source = "sample_audio"
                     elif "di_ngu" in hint:
                         text = "Đi ngủ"
+                        stt_source = "sample_audio"
                     elif "thuc_day" in hint:
                         text = "Thức dậy"
+                        stt_source = "sample_audio"
                     else:
                         text = "Xin chào"
+                        stt_source = "mock_ptt_fallback" if is_ptt else ("sample_audio" if hint else "mock_fallback")
                 await session.cancel_active_turn(f"listen_{lstate}")
                 tid = session.next_turn_id()
                 session.active_turn_task = asyncio.create_task(
                     session.run_turn(
                         tid,
                         query_text=text,
-                        mode=msg.get("mode"),
+                        mode=req_mode,
                         scene_id=msg.get("scene_id"),
                         pace_ms=int(msg.get("pace_ms", 0) or 0),
+                        stt_source=stt_source,
                     )
                 )
             else:

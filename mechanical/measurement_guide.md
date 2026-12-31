@@ -11,7 +11,7 @@
 ## 1. Quy Trình 5 Bước Mở Khóa Xuất File In 3D (`.stl`)
 
 1. Dùng thước kẹp có độ phân giải `0.05–0.1 mm` đo lần lượt từng mục ở Bảng 2 bên dưới, ghi kết quả vào cột **Số đo thật (mm)**.
-2. Mở file [`dimensions.json`](dimensions.json), cập nhật giá trị `value_mm` cho đúng các khóa JSON tương ứng, đồng thời đổi `"verification_status"` từ `"ESTIMATED_UNMEASURED"` sang `"CALIPER_VERIFIED"` (hoặc `"DATASHEET_NOMINAL"` nếu đã xác thực tài liệu chuẩn) và ghi `"source": "Caliper measured YYYY-MM-DD"`.
+2. Mở file [`dimensions.json`](dimensions.json), cập nhật giá trị `value_mm` cho đúng các khóa JSON tương ứng, đồng thời đổi `"verification_status"` từ `"ESTIMATED_UNMEASURED"` sang **`"CALIPER_VERIFIED"`** cho toàn bộ các mục mô-đun phần cứng (`parts.P05..P10`, ngoại trừ kích thước vùng hiển thị & chiều rộng ăng-ten) và ghi `"source": "Caliper measured YYYY-MM-DD"`. *(Lưu ý: hệ thống khóa cứng **từ chối mở khóa STL** nếu đổi sang `"DATASHEET_NOMINAL"` thay cho `"CALIPER_VERIFIED"`.)*
 3. Khi **tất cả** trường không còn `"ESTIMATED_UNMEASURED"`, đổi 2 cờ ở đầu [`dimensions.json`](dimensions.json):
    - `"all_measured_verified": true`
    - `"stl_release_allowed": true`
@@ -65,7 +65,7 @@
 | Độ sâu cụm thấu kính (`Y`) | `parts.P07.sensor_head_depth_y` | `6.0 ± 0.6` | `________` | Đo từ mặt sau đầu camera tới mép trước vành ống kính |
 | Đường kính ngoài ống kính | `parts.P07.lens_diameter` | `6.8 ± 0.4` | `________` | Đo đường kính trụ tròn ống kính |
 | Bề rộng cáp dẹt FPC | `parts.P07.fpc_width_x` | `8.5 ± 0.5` | `________` | Đo bề ngang cáp FPC vàng |
-| Chiều dài tự do cáp FPC | `parts.P07.fpc_available_length` | `22.0 ± 2.0` | `________` | Đo từ gốc đầu camera tới đầu ngàm cắm 24 chân (không kéo căng gãy cáp) |
+| Chiều dài tự do cáp FPC | `parts.P07.fpc_available_length` | `22.0 ± 2.0` | `________` | Đo từ gốc đầu camera tới ngàm cắm FPC **24 chân** chuẩn DVP (cáp 24 chân dùng 14 tín hiệu GPIO; không kéo căng gãy cáp) |
 
 > *Lưu ý:* Bán kính uốn tối thiểu trong vỏ được khóa cứng `>= 6.0 mm` (`7.0 mm` thiết kế). Không gấp gập vuông góc cáp FPC.
 

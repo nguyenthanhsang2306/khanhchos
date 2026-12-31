@@ -48,6 +48,9 @@
       this.camStream = null;
       this.camVideoEl = null;
 
+      this._micReqSeq = 0;
+      this._camReqSeq = 0;
+
       this.onDeviceStateChange = null;
       this._playNonce = 0;
 
@@ -272,6 +275,16 @@
       }
     }
 
+    _stopMediaStream(stream) {
+      if (!stream) return;
+      try {
+        const tracks = stream.getTracks();
+        for (let i = 0; i < tracks.length; i += 1) {
+          tracks[i].stop();
+        }
+      } catch (_err) {}
+    }
+
     async enableMic() {
       if (this.micStatus === 'active' && this.micStream) {
         return { ok: true, status: this.micStatus };
@@ -283,6 +296,7 @@
         return { ok: false, status: this.micStatus, message: this.micError };
       }
 
+      const reqSeq = ++this._micReqSeq;
       this.micStatus = 'requesting';
       this.micError = '';
       this._notifyDeviceChange();
@@ -292,6 +306,11 @@
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
           video: false,
         });
+        if (reqSeq !== this._micReqSeq) {
+          this._stopMediaStream(stream);
+          return { ok: false, cancelled: true, status: this.micStatus, message: 'Yêu cầu Mic đã bị hủy.' };
+        }
+        this._stopMediaStream(this.micStream);
         this.micStream = stream;
         const ctx = this._ensureAudioContext();
         if (ctx) {
@@ -305,6 +324,9 @@
         this._notifyDeviceChange();
         return { ok: true, status: 'active' };
       } catch (err) {
+        if (reqSeq !== this._micReqSeq) {
+          return { ok: false, cancelled: true, status: this.micStatus, message: 'Yêu cầu Mic đã bị hủy.' };
+        }
         const name = (err && err.name) || '';
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
           this.micStatus = 'denied';
@@ -322,6 +344,7 @@
     }
 
     disableMic() {
+      this._micReqSeq += 1;
       if (this.micSource) {
         try { this.micSource.disconnect(); } catch (_err) {}
         this.micSource = null;
@@ -330,15 +353,8 @@
         try { this.micAnalyser.disconnect(); } catch (_err) {}
         this.micAnalyser = null;
       }
-      if (this.micStream) {
-        try {
-          const tracks = this.micStream.getTracks();
-          for (let i = 0; i < tracks.length; i += 1) {
-            tracks[i].stop();
-          }
-        } catch (_err) {}
-        this.micStream = null;
-      }
+      this._stopMediaStream(this.micStream);
+      this.micStream = null;
       this._micTimeBuf = null;
       this.micStatus = 'off';
       this.micError = '';
@@ -356,6 +372,7 @@
         return { ok: false, status: this.camStatus, message: this.camError };
       }
 
+      const reqSeq = ++this._camReqSeq;
       this.camStatus = 'requesting';
       this.camError = '';
       this._notifyDeviceChange();
@@ -365,16 +382,34 @@
           video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: 'user' },
           audio: false,
         });
+        if (reqSeq !== this._camReqSeq) {
+          this._stopMediaStream(stream);
+          return { ok: false, cancelled: true, status: this.camStatus, message: 'Yêu cầu Camera đã bị hủy.' };
+        }
+        this._stopMediaStream(this.camStream);
         this.camStream = stream;
         this.camVideoEl = videoEl || null;
         if (this.camVideoEl) {
           this.camVideoEl.srcObject = stream;
           await this.camVideoEl.play().catch(() => {});
+          if (reqSeq !== this._camReqSeq) {
+            this._stopMediaStream(stream);
+            if (this.camStream === stream) this.camStream = null;
+            try {
+              if (this.camVideoEl.srcObject === stream) {
+                this.camVideoEl.srcObject = null;
+              }
+            } catch (_err) {}
+            return { ok: false, cancelled: true, status: this.camStatus, message: 'Yêu cầu Camera đã bị hủy.' };
+          }
         }
         this.camStatus = 'active';
         this._notifyDeviceChange();
         return { ok: true, status: 'active' };
       } catch (err) {
+        if (reqSeq !== this._camReqSeq) {
+          return { ok: false, cancelled: true, status: this.camStatus, message: 'Yêu cầu Camera đã bị hủy.' };
+        }
         const name = (err && err.name) || '';
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
           this.camStatus = 'denied';
@@ -392,15 +427,9 @@
     }
 
     disableCamera() {
-      if (this.camStream) {
-        try {
-          const tracks = this.camStream.getTracks();
-          for (let i = 0; i < tracks.length; i += 1) {
-            tracks[i].stop();
-          }
-        } catch (_err) {}
-        this.camStream = null;
-      }
+      this._camReqSeq += 1;
+      this._stopMediaStream(this.camStream);
+      this.camStream = null;
       if (this.camVideoEl) {
         try { this.camVideoEl.srcObject = null; } catch (_err) {}
       }

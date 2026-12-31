@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -164,6 +165,92 @@ class TestFirmwareOverlay(unittest.TestCase):
         self.assertIn("ESP.getChipModel()", s06)
         self.assertIn("esp_psram_is_initialized()", s06)
         self.assertIn("GPIO19/20 untouched", s06)
+
+    def test_round2_upstream_parity_dma_i2s_and_readonly_check_only(self) -> None:
+        board_cc = (OVERLAY_DIR / "main" / "boards" / "khanhchos-s3-cam-n16r8" / "khanhchos_s3_cam_board.cc").read_text(encoding="utf-8")
+        self.assertIn("EnterWifiConfigMode()", board_cc)
+        self.assertNotIn("ResetWifiConfiguration()", board_cc)
+        self.assertIn("raw_buf[i] >> 16", board_cc)
+        self.assertNotIn("raw_buf[i] >> 14", board_cc)
+        # Lazy camera init: constructor should not eagerly call InitializeCamera(); GetCamera() does
+        ctor_block = board_cc.split("KhanhChosS3CamBoard()")[1].split("AudioCodec* GetAudioCodec()")[0]
+        self.assertNotIn("InitializeCamera()", ctor_block)
+        get_cam_block = board_cc.split("GetCamera() override")[1]
+        self.assertIn("InitializeCamera()", get_cam_block)
+
+        cfg_json = json.loads((OVERLAY_DIR / "main" / "boards" / "khanhchos-s3-cam-n16r8" / "config.json").read_text(encoding="utf-8"))
+        cam_lab = next(b for b in cfg_json["builds"] if b["name"].endswith("cam-lab"))
+        self.assertIn("CONFIG_XIAOZHI_CAMERA_ALLOW_JPEG_INPUT=y", cam_lab["sdkconfig_append"])
+
+        kcfg = json.loads((OVERLAY_DIR / "patches" / "kconfig_cmake_entries.json").read_text(encoding="utf-8"))
+        font_entries = "\n".join(kcfg["main_cmake"]["font_entries"])
+        self.assertIn("font_noto_sans_basic_16_4", font_entries)
+        self.assertIn("font_material_symbols_16_4", font_entries)
+        self.assertIn("noto-color-emoji_64", font_entries)
+        self.assertNotIn("font_puhui_basic_16_4", font_entries)
+
+        idf_main = REPO_ROOT / "firmware" / "esp-idf-diag" / "main"
+        comp_yml = (idf_main / "idf_component.yml").read_text(encoding="utf-8")
+        self.assertIn("espressif/esp32-camera", comp_yml)
+        cmake_txt = (idf_main / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertNotIn("if(CONFIG_KHANHCHOS_DIAG_ENABLE_CAMERA)", cmake_txt)
+
+        diag_c = (idf_main / "diag_main.c").read_text(encoding="utf-8")
+        self.assertIn("MALLOC_CAP_DMA", diag_c)
+        self.assertIn("on_color_trans_done", diag_c)
+        self.assertNotIn("i2s_channel_read(rx_chan, buf, sizeof(buf), &bytes_read, pdMS_TO_TICKS(", diag_c)
+        self.assertNotIn("i2s_channel_write(tx_chan, chunk, sizeof(chunk), &written, pdMS_TO_TICKS(", diag_c)
+
+        s03 = (REPO_ROOT / "firmware" / "arduino_diag" / "03_inmp441_test" / "03_inmp441_test.ino").read_text(encoding="utf-8")
+        s04 = (REPO_ROOT / "firmware" / "arduino_diag" / "04_max98357a_test" / "04_max98357a_test.ino").read_text(encoding="utf-8")
+        self.assertNotIn("i2s_channel_read(rxChan, rawBuf, sizeof(rawBuf), &bytesRead, pdMS_TO_TICKS(", s03)
+        self.assertNotIn("i2s_channel_write(txChan, pcm, sizeof(pcm), &written, pdMS_TO_TICKS(", s04)
+
+        manifest_path = REPO_ROOT / "firmware" / "build_reports" / "build_manifest.json"
+        before_mtime = manifest_path.stat().st_mtime_ns if manifest_path.exists() else None
+        before_bytes = manifest_path.read_bytes() if manifest_path.exists() else None
+        chk = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "firmware" / "build_firmware.py"), "--check-only"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(chk.returncode, 0, chk.stdout + "\n" + chk.stderr)
+        if before_mtime is not None:
+            self.assertEqual(manifest_path.stat().st_mtime_ns, before_mtime)
+            self.assertEqual(manifest_path.read_bytes(), before_bytes)
+        else:
+            self.assertFalse(manifest_path.exists())
+
+    def test_round3_readme_gap01_safety_and_build_cli_failure_guards(self) -> None:
+        root_readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("NHAT_KY_TIEN_DO.md", root_readme)
+        self.assertIn("KHÔNG SẠC", root_readme)
+        self.assertIn("GAP-01", root_readme)
+
+        missing_cli = build_firmware.compile_arduino_sketches(
+            Path(r"Z:\nonexistent_khanhchos\arduino-cli.exe"),
+            "esp32:esp32:esp32s3",
+            None,
+        )
+        self.assertEqual(len(missing_cli), 1)
+        self.assertEqual(missing_cli[0]["status"], "MISSING_ARDUINO_CLI")
+        self.assertEqual(missing_cli[0]["exit_code"], 1)
+
+        bad_filter = build_firmware.compile_arduino_sketches(
+            Path(sys.executable),
+            "esp32:esp32:esp32s3",
+            "nonexistent_sketch_xyz",
+        )
+        self.assertEqual(bad_filter[0]["status"], "FAIL")
+
+        diag_c = (REPO_ROOT / "firmware" / "esp-idf-diag" / "main" / "diag_main.c").read_text(encoding="utf-8")
+        self.assertIn("static esp_err_t lcd_draw_banner(", diag_c)
+        self.assertIn("LCD corner/banner draw failed", diag_c)
+
+        board_cc = (OVERLAY_DIR / "main" / "boards" / "khanhchos-s3-cam-n16r8" / "khanhchos_s3_cam_board.cc").read_text(encoding="utf-8")
+        self.assertIn("camera_init_failed_", board_cc)
+        self.assertIn("esp_camera_sensor_get()", board_cc)
 
 
 if __name__ == "__main__":

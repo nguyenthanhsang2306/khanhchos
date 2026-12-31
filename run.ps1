@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     KhanhChos Xiaozhi AI Desktop Robot (ESP32-S3-CAM N16R8) - Unified CLI Entrypoint.
 
@@ -24,9 +24,11 @@ param(
     [string]$Command = "help",
 
     [int]$Port = 8765,
+    [string]$BindHost = "127.0.0.1",
     [switch]$NoBrowser,
     [switch]$SkipBrowser,
     [switch]$CheckOnly,
+    [switch]$ArduinoOnly,
     [switch]$ExportStl,
     [switch]$Help
 )
@@ -48,10 +50,11 @@ Workspace: $Root
 
 Cach dung:
   .\run.ps1 doctor                 Kiem tra moi truong, hash goc, pinmap, AI cuc bo
-  .\run.ps1 demo [-Port 8765] [-NoBrowser]
-                                   Mo giao dien mo phong robot tren localhost (offline-ready)
+  .\run.ps1 demo [-Port 8765] [-BindHost 127.0.0.1] [-NoBrowser]
+                                   Mo giao dien mo phong robot (dung -BindHost 0.0.0.0 de ESP32 LAN truy cap /api/ota)
   .\run.ps1 test [-SkipBrowser]    Chay C++ parity, Python/Node tests, WS 100-turn & Playwright E2E
-  .\run.ps1 build [-CheckOnly]     Bien dich tuan tu sketch Arduino S3 & kiem tra ESP-IDF overlay
+  .\run.ps1 build [-CheckOnly] [-ArduinoOnly]
+                                   Bien dich tuan tu sketch Arduino S3 & build/kiem tra ESP-IDF overlay
   .\run.ps1 model [-ExportStl]     Kiem tra giao cat 3D, sinh anh/SVG/duong giay 1:1 (khoa STL neu chua do)
   .\run.ps1 checklist              Hien thi cong an toan han/in & quy trinh kiem thu tung khoi
 
@@ -159,8 +162,8 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         Write-Host "`n--- Local AI Capability Probe ---" -ForegroundColor Cyan
-        $probeCode = "import sys, json; sys.path.insert(0, r'$Root'); from services.ai_adapter import probe_local_ai; print(json.dumps(probe_local_ai(), indent=2, ensure_ascii=False))"
-        & $PythonExe -c "$probeCode"
+        $probeCode = 'import sys, json; sys.path.insert(0, sys.argv[1]); from services.ai_adapter import probe_local_ai; print(json.dumps(probe_local_ai(), indent=2, ensure_ascii=False))'
+        & $PythonExe -c "$probeCode" "$Root"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         if ($hashMismatch) {
@@ -192,6 +195,8 @@ switch ($Command) {
         $buildPy = Join-Path $Root "firmware\build_firmware.py"
         if ($CheckOnly) {
             & $PythonExe "$buildPy" --check-only
+        } elseif ($ArduinoOnly) {
+            & $PythonExe "$buildPy" --arduino-only
         } else {
             & $PythonExe "$buildPy"
         }
@@ -214,12 +219,12 @@ switch ($Command) {
         Write-Host "=== KHANHCHOS PRE-SOLDER & PRE-PRINT CHECKLIST ===" -ForegroundColor Cyan
         $pinVal = Join-Path $Root "hardware\pin_validator.py"
         $pinJson = (& $PythonExe "$pinVal" --profile pcb_v1695_locked --json | ConvertFrom-Json)
-        $dimPath = Join-Path $Root "mechanical\dimensions.json"
-        $dimJson = (Get-Content -LiteralPath $dimPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $stlCheckCode = 'import sys, json; sys.path.insert(0, sys.argv[1]); from mechanical import cad_engine; d = cad_engine.load_dimensions(); u = cad_engine.collect_unmeasured_fields(d); ok = bool(d.get("all_measured_verified")) and bool(d.get("stl_release_allowed")) and (len(u) == 0); print(json.dumps({"stl_unlocked": ok, "unmeasured_count": len(u)}))'
+        $stlGate = (& $PythonExe -c "$stlCheckCode" "$Root" | ConvertFrom-Json)
 
         Write-Host ("Cong han chinh thuc (pcb_v1695_locked): {0}" -f $(if ($pinJson.can_export_formal_solder_diagram) { "MO" } else { "KHOA (can xac minh them)" })) -ForegroundColor Yellow
         Write-Host ("Cong nap ngoai vi moi (Audio/Cam):      {0}" -f $(if ($pinJson.can_emit_peripheral_flash_cmd) { "MO" } else { "KHOA (chi cho phep ST7789 + Bare Board)" })) -ForegroundColor Yellow
-        Write-Host ("Cong xuat STL in 3D:                     {0}" -f $(if ($dimJson.all_measured_verified) { "MO" } else { "KHOA (chua du so do thuoc kep thuc te)" })) -ForegroundColor Yellow
+        Write-Host ("Cong xuat STL in 3D:                     {0}" -f $(if ($stlGate.stl_unlocked) { "MO" } else { "KHOA (con $($stlGate.unmeasured_count) thong so chua CALIPER_VERIFIED)" })) -ForegroundColor Yellow
         Write-Host "Nguon dien Rev A:                        CHI DUNG USB-UART (CH343P); pin 16340 & mach 5V 2A DANG KHOA AN TOAN (GAP-01)" -ForegroundColor Red
 
         Write-Host "`nTai lieu chi tiet trong repo:"
@@ -246,10 +251,11 @@ switch ($Command) {
         $stdoutLog = Join-Path $env:TEMP ("khanhchos_demo_out_" + [guid]::NewGuid().ToString("N") + ".log")
         $stderrLog = Join-Path $env:TEMP ("khanhchos_demo_err_" + [guid]::NewGuid().ToString("N") + ".log")
 
-        Write-Host "Dang khoi dong KhanhChos Studio Demo (offline-ready)..." -ForegroundColor Cyan
+        Write-Host "Dang khoi dong KhanhChos Studio Demo (offline-ready; bind=$BindHost)..." -ForegroundColor Cyan
         $proc = $null
+        $demoExit = 0
         try {
-            $argLine = "`"$serverScript`" --host 127.0.0.1 --port $Port"
+            $argLine = "`"$serverScript`" --host `"$BindHost`" --port $Port"
             $proc = Start-Process -FilePath $PythonExe -ArgumentList $argLine -WorkingDirectory $Root -NoNewWindow -PassThru -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
 
             $readyUrl = $null
@@ -261,7 +267,7 @@ switch ($Command) {
                 }
                 if (Test-Path -LiteralPath $stdoutLog) {
                     $outTxt = Get-Content -LiteralPath $stdoutLog -Raw -ErrorAction SilentlyContinue
-                    if ($outTxt -match "READY (http://127\.0\.0\.1:\d+)") {
+                    if ($outTxt -match "READY (https?://\S+)") {
                         $readyUrl = $matches[1]
                         break
                     }
@@ -273,15 +279,16 @@ switch ($Command) {
                 throw "Het thoi gian cho server khoi dong (15s)."
             }
 
+            $browserUrl = if ($BindHost -eq "0.0.0.0" -or $BindHost -eq "::") { "http://127.0.0.1:$Port" } else { $readyUrl }
             Write-Host "==================================================" -ForegroundColor Green
             Write-Host " KhanhChos Xiaozhi Studio dang chay tai:" -ForegroundColor Green
-            Write-Host "   $readyUrl" -ForegroundColor White
+            Write-Host "   $browserUrl (listening on $readyUrl)" -ForegroundColor White
             Write-Host " Nhan Ctrl+C de dung sach may chu." -ForegroundColor Yellow
             Write-Host "==================================================" -ForegroundColor Green
 
             if (-not $NoBrowser) {
                 try {
-                    Start-Process $readyUrl | Out-Null
+                    Start-Process $browserUrl | Out-Null
                 } catch {
                     Write-Host "Khong tu mo duoc trinh duyet. Hay mo URL tren thu cong." -ForegroundColor Yellow
                 }
@@ -289,6 +296,11 @@ switch ($Command) {
 
             while (-not $proc.HasExited) {
                 Start-Sleep -Milliseconds 300
+            }
+            if ($null -ne $proc.ExitCode -and $proc.ExitCode -ne 0 -and $proc.ExitCode -ne -1073741510 -and $proc.ExitCode -ne 3221225786) {
+                $demoExit = $proc.ExitCode
+                $errTxt = if (Test-Path -LiteralPath $stderrLog) { Get-Content -LiteralPath $stderrLog -Raw } else { "" }
+                Write-Host "[ERROR] Demo server exited unexpectedly with code $demoExit`n$errTxt" -ForegroundColor Red
             }
         }
         finally {
@@ -299,6 +311,6 @@ switch ($Command) {
             }
             Remove-Item -LiteralPath $stdoutLog, $stderrLog -Force -ErrorAction SilentlyContinue
         }
-        exit 0
+        exit $demoExit
     }
 }

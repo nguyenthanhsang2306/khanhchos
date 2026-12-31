@@ -323,7 +323,7 @@ def _validate_power_rails(
                         _make_issue(
                             "POWER_RAIL_USB2_PEAK_EXCEEDED",
                             "WARNING",
-                            f"Concurrent Wi-Fi TX + Camera + MAX98357A peak ({full_5v} mA @ 5V) exceeds 500 mA USB 2.0 host port limit; use USB 3.0 (>=900 mA) or powered USB hub when running all blocks together.",
+                            f"Concurrent Wi-Fi TX + Camera + MAX98357A peak ({full_5v} mA @ 5V) exceeds 500 mA USB host port limit (CH343P is USB 2.0 Full-Speed; PC USB 3.0 still enforces 500 mA USB 2.0 unit budget); use an externally powered 5V >= 1.5-2A USB hub/supply when running all blocks together.",
                             subsystem="power",
                             extra={"peak_5v_ma": full_5v},
                         )
@@ -945,9 +945,17 @@ def _format_human_profile(res: dict[str, Any]) -> str:
 
     if res["power_summary"]:
         rail_parts = []
+        peak_parts = []
         for rail, info in res["power_summary"].items():
-            rail_parts.append(f"{rail}={info['total_ma']}/{info['max_current_ma']} mA")
-        lines.append("Power  : " + " | ".join(rail_parts))
+            if rail == "concurrent_peak_projections_ma" and isinstance(info, dict):
+                for scen, val in info.items():
+                    peak_parts.append(f"{scen}={val} mA")
+            elif isinstance(info, dict) and "total_ma" in info:
+                rail_parts.append(f"{rail}={info['total_ma']}/{info.get('max_current_ma')} mA")
+        if rail_parts:
+            lines.append("Power  : " + " | ".join(rail_parts))
+        if peak_parts:
+            lines.append("Peaks  : " + " | ".join(peak_parts))
 
     if res["hard_errors"]:
         lines.append(f"Hard Errors ({len(res['hard_errors'])}):")

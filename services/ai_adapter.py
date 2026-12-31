@@ -13,6 +13,7 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import io
+import ipaddress
 import json
 import os
 import platform
@@ -69,6 +70,9 @@ class AdapterResult:
     error_code: Optional[str] = None
     error_message: Optional[str] = None
     meta: Dict[str, Any] = field(default_factory=dict)
+    stt_source: str = "mock_rule"
+    llm_source: str = "mock_rule"
+    tts_source: str = "mock_sample"
 
     def to_dict(self) -> dict:
         return {
@@ -88,6 +92,9 @@ class AdapterResult:
             "error_code": self.error_code,
             "error_message": self.error_message,
             "meta": self.meta,
+            "stt_source": self.stt_source,
+            "llm_source": self.llm_source,
+            "tts_source": self.tts_source,
         }
 
 
@@ -196,24 +203,65 @@ def load_ai_config(override: Optional[dict] = None) -> dict:
 
 def _is_local_or_lan_url(url: str) -> bool:
     parsed = urllib.parse.urlsplit(url)
-    host = (parsed.hostname or "").lower()
-    if host in ("127.0.0.1", "localhost", "::1"):
+    if (parsed.scheme or "").lower() not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return False
+    if host == "localhost" or host.endswith(".localhost"):
         return True
-    if host.startswith("192.168.") or host.startswith("10."):
-        return True
-    if host.startswith("172."):
-        parts = host.split(".")
-        if len(parts) >= 2 and parts[1].isdigit() and 16 <= int(parts[1]) <= 31:
-            return True
-    return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return bool(ip.is_loopback or ip.is_private or ip.is_link_local)
 
 
-def _urlopen_direct(req_or_url: Any, url_str: str, timeout: float):
-    """Bypass HTTP(S)_PROXY env vars for local/LAN addresses."""
+class _RedirectBlockedError(urllib.error.URLError):
+    """Raised when an HTTP redirect violates local/LAN or same-origin inference policy."""
+
+
+def _normalized_origin(url: str) -> Tuple[str, str, int]:
+    p = urllib.parse.urlsplit(url)
+    scheme = (p.scheme or "").lower()
+    host = (p.hostname or "").lower()
+    port = p.port or (443 if scheme == "https" else 80)
+    return scheme, host, port
+
+
+class _SafeInferenceRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent HTTP redirects from leaving origin/local policy or leaking Authorization."""
+
+    def __init__(self, initial_url: str, allow_external: bool) -> None:
+        self._orig_origin = _normalized_origin(initial_url)
+        self._allow_external = allow_external
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        dest_origin = _normalized_origin(resolved)
+        if dest_origin[0] not in ("http", "https"):
+            raise _RedirectBlockedError(f"Blocked non-HTTP redirect to {resolved}")
+        if not self._allow_external and not _is_local_or_lan_url(resolved):
+            raise _RedirectBlockedError(
+                f"Blocked external redirect from {self._orig_origin[1]} to {resolved}"
+            )
+        if dest_origin != self._orig_origin:
+            raise _RedirectBlockedError(
+                f"Blocked cross-origin inference redirect {self._orig_origin} -> {dest_origin} ({resolved})"
+            )
+        nxt_req = super().redirect_request(req, fp, code, msg, headers, resolved)
+        if nxt_req is not None and dest_origin != self._orig_origin:
+            nxt_req.remove_header("Authorization")
+        return nxt_req
+
+
+def _urlopen_direct(req_or_url: Any, url_str: str, timeout: float, *, allow_external: bool = False):
+    """Bypass HTTP(S)_PROXY env vars for local/LAN addresses and block unsafe inference redirects."""
+    handlers: List[urllib.request.BaseHandler] = [_SafeInferenceRedirectHandler(url_str, allow_external)]
     if _is_local_or_lan_url(url_str):
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        return opener.open(req_or_url, timeout=timeout)
-    return urllib.request.urlopen(req_or_url, timeout=timeout)
+        handlers.insert(0, urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(*handlers)
+    return opener.open(req_or_url, timeout=timeout)
 
 
 class MockAdapter:
@@ -572,13 +620,14 @@ class RealAIAdapter:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        allow_ext = bool(llm_cfg.get("allow_external_endpoint", False))
         try:
-            with _urlopen_direct(req, chat_url, timeout=timeout) as resp:
+            with _urlopen_direct(req, chat_url, timeout=timeout, allow_external=allow_ext) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.URLError as exc:
+        except _RedirectBlockedError as exc:
             raise RealAIUnavailableError(
-                f"Không kết nối được Ollama tại {base_url}: {exc.reason}",
-                code="OLLAMA_UNREACHABLE",
+                f"Chuyển hướng Ollama bị chặn bởi chính sách an toàn endpoint: {exc.reason}",
+                code="REDIRECT_BLOCKED",
                 details={"url": base_url, "model": model},
             ) from exc
         except urllib.error.HTTPError as exc:
@@ -587,6 +636,18 @@ class RealAIAdapter:
                 f"Ollama trả lỗi HTTP {exc.code}: {body[:200]}",
                 code="OLLAMA_HTTP_ERROR",
                 details={"status": exc.code, "model": model},
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise RealAIUnavailableError(
+                f"Không kết nối được Ollama tại {base_url}: {exc.reason}",
+                code="OLLAMA_UNREACHABLE",
+                details={"url": base_url, "model": model},
+            ) from exc
+        except OSError as exc:
+            raise RealAIUnavailableError(
+                f"Lỗi kết nối Ollama tại {base_url}: {exc}",
+                code="OLLAMA_UNREACHABLE",
+                details={"url": base_url, "model": model},
             ) from exc
 
         msg = raw.get("message", {})
@@ -648,13 +709,14 @@ class RealAIAdapter:
             headers=headers,
             method="POST",
         )
+        allow_ext = bool(llm_cfg.get("allow_external_endpoint", False))
         try:
-            with _urlopen_direct(req, comp_url, timeout=timeout) as resp:
+            with _urlopen_direct(req, comp_url, timeout=timeout, allow_external=allow_ext) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.URLError as exc:
+        except _RedirectBlockedError as exc:
             raise RealAIUnavailableError(
-                f"Không kết nối được OpenAI-compatible endpoint tại {base_url}: {exc.reason}",
-                code="OPENAI_COMPAT_UNREACHABLE",
+                f"Chuyển hướng OpenAI-compatible bị chặn bởi chính sách an toàn endpoint: {exc.reason}",
+                code="REDIRECT_BLOCKED",
                 details={"url": base_url, "model": model},
             ) from exc
         except urllib.error.HTTPError as exc:
@@ -662,6 +724,18 @@ class RealAIAdapter:
             raise RealAIUnavailableError(
                 f"Endpoint {base_url} trả lỗi HTTP {exc.code}: {body[:200]}",
                 code="OPENAI_COMPAT_HTTP_ERROR",
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise RealAIUnavailableError(
+                f"Không kết nối được OpenAI-compatible endpoint tại {base_url}: {exc.reason}",
+                code="OPENAI_COMPAT_UNREACHABLE",
+                details={"url": base_url, "model": model},
+            ) from exc
+        except OSError as exc:
+            raise RealAIUnavailableError(
+                f"Lỗi kết nối endpoint {base_url}: {exc}",
+                code="OPENAI_COMPAT_UNREACHABLE",
+                details={"url": base_url, "model": model},
             ) from exc
 
         choices = raw.get("choices") or []
@@ -711,6 +785,9 @@ class RealAIAdapter:
                 error_code=exc.code,
                 error_message=str(exc),
                 meta=exc.details,
+                stt_source="text_input",
+                llm_source="unavailable",
+                tts_source="text_only_unavailable",
             )
 
         emotion, faces, meme, audio = self._infer_emotion(reply)
@@ -728,6 +805,9 @@ class RealAIAdapter:
             scene_id=scene_id,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
             meta=meta,
+            stt_source="text_input",
+            llm_source=str(meta.get("provider", "local_llm")),
+            tts_source="text_only_unavailable",
         )
 
     def describe_vision(

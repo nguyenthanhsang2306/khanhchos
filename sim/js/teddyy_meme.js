@@ -120,6 +120,9 @@
 
       this.memes = FALLBACK_MEMES.slice();
       this.images = new Array(this.memes.length).fill(null);
+      this.pixelBuffers = new Array(this.memes.length).fill(null);
+      this._fbImgData = this.ctx.createImageData(TFT_W, TFT_H);
+      this._fbData = this._fbImgData.data;
       this.loadedCount = 0;
 
       this.autoCycle = false;
@@ -149,11 +152,25 @@
       }
 
       this.images = new Array(this.memes.length).fill(null);
+      this.pixelBuffers = new Array(this.memes.length).fill(null);
       const promises = this.memes.map((m, idx) => {
         return new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
             this.images[idx] = img;
+            try {
+              const off = document.createElement('canvas');
+              off.width = TFT_W;
+              off.height = TFT_H;
+              const octx = off.getContext('2d', { alpha: false });
+              if (octx) {
+                octx.imageSmoothingEnabled = false;
+                octx.drawImage(img, 0, 0, TFT_W, TFT_H);
+                this.pixelBuffers[idx] = octx.getImageData(0, 0, TFT_W, TFT_H).data;
+              }
+            } catch (_err) {
+              this.pixelBuffers[idx] = null;
+            }
             this.loadedCount += 1;
             resolve(true);
           };
@@ -214,39 +231,71 @@
     }
 
     _drawTransformedRegion(memeIdx, dstXStart, dstXEnd, srcPanOffsetX, tf) {
-      if (dstXStart >= dstXEnd) return;
-      const ctx = this.ctx;
-      const img = this.images[memeIdx];
+      if (dstXStart >= dstXEnd) return true;
+      const src = this.pixelBuffers[memeIdx];
+      const dst = this._fbData;
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(dstXStart, 0, dstXEnd - dstXStart, TFT_H);
-      ctx.clip();
-
-      if (!img) {
+      if (!src) {
+        const ctx = this.ctx;
         const meta = this.memes[memeIdx] || { name: 'MEME' };
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(dstXStart, 0, dstXEnd - dstXStart, TFT_H);
+        ctx.clip();
         ctx.fillStyle = '#0d131d';
-        ctx.fillRect(0, 0, TFT_W, TFT_H);
+        ctx.fillRect(dstXStart, 0, dstXEnd - dstXStart, TFT_H);
         ctx.fillStyle = '#50e1ff';
         ctx.font = 'bold 14px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('Loading ' + meta.name + '...', 120, 120);
         ctx.restore();
-        return;
+        return false;
       }
 
-      const dx = 120.0 - 120.0 * tf.zoom + tf.sx * tf.zoom - srcPanOffsetX;
-      const dy = 120.0 - 120.0 * tf.zoom + tf.sy * tf.zoom;
-      const dw = TFT_W * tf.zoom;
-      const dh = TFT_H * tf.zoom;
+      if (
+        Math.abs(tf.zoom - 1.0) < 0.002 &&
+        Math.abs(tf.sx) < 0.4 &&
+        Math.abs(tf.sy) < 0.4 &&
+        srcPanOffsetX === 0 &&
+        dstXStart === 0 &&
+        dstXEnd === TFT_W
+      ) {
+        dst.set(src);
+        return true;
+      }
 
-      // Clamp background edge to avoid thin gaps during extreme shake
-      ctx.fillStyle = '#0b1018';
-      ctx.fillRect(dstXStart, 0, dstXEnd - dstXStart, TFT_H);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(img, dx, dy, dw, dh);
-      ctx.restore();
+      // Exact fixed-point clamped nearest-neighbor port of 02c_teddyy_meme.ino::renderTransformedRegion
+      const invZ = 1.0 / tf.zoom;
+      const stepFp = Math.trunc(65536.0 * invZ);
+      const uOrigin = 120.0 - 120.0 * invZ - tf.sx + srcPanOffsetX * invZ;
+      const vOrigin = 120.0 - 120.0 * invZ - tf.sy;
+      const u0Fp = Math.trunc(uOrigin * 65536.0) + dstXStart * stepFp;
+      let vFp = Math.trunc(vOrigin * 65536.0);
+
+      for (let y = 0; y < TFT_H; y += 1) {
+        let sy = vFp >> 16;
+        if (sy < 0) sy = 0;
+        else if (sy >= TFT_H) sy = TFT_H - 1;
+        const srcRowOff = sy * TFT_W;
+        const dstRowOff = y * TFT_W;
+
+        let uFp = u0Fp;
+        for (let x = dstXStart; x < dstXEnd; x += 1) {
+          let sx = uFp >> 16;
+          if (sx < 0) sx = 0;
+          else if (sx >= TFT_W) sx = TFT_W - 1;
+          const sOff = (srcRowOff + sx) << 2;
+          const dOff = (dstRowOff + x) << 2;
+          dst[dOff] = src[sOff];
+          dst[dOff + 1] = src[sOff + 1];
+          dst[dOff + 2] = src[sOff + 2];
+          dst[dOff + 3] = 255;
+          uFp += stepFp;
+        }
+        vFp += stepFp;
+      }
+      return true;
     }
 
     _drawText5x7(x, y, txt, fillStyle) {
@@ -305,6 +354,24 @@
       ctx.restore();
     }
 
+    _blendFbPixel565(x, y, fr, fg, fb, alpha255) {
+      if (x < 0 || x >= TFT_W || y < 0 || y >= TFT_H || alpha255 <= 0) return;
+      const off = (y * TFT_W + x) << 2;
+      const dst = this._fbData;
+      const fgR5 = fr >> 3;
+      const fgG6 = fg >> 2;
+      const fgB5 = fb >> 3;
+      const a = alpha255 + 1;
+      const inv = 256 - alpha255;
+      const r5 = (((dst[off] >> 3) * inv + fgR5 * a) >> 8) & 0x1F;
+      const g6 = (((dst[off + 1] >> 2) * inv + fgG6 * a) >> 8) & 0x3F;
+      const b5 = (((dst[off + 2] >> 3) * inv + fgB5 * a) >> 8) & 0x1F;
+      dst[off] = r5 << 3;
+      dst[off + 1] = g6 << 2;
+      dst[off + 2] = b5 << 3;
+      dst[off + 3] = 255;
+    }
+
     render(nowMs) {
       const now = nowMs !== undefined ? nowMs : performance.now();
       if (this.autoCycle && now - this.memeStartMs >= MEME_DURATION_MS) {
@@ -320,23 +387,29 @@
         const dt = now - this.transStartMs;
         if (dt >= TRANSITION_MS) {
           this.inTransition = false;
-          this._drawTransformedRegion(this.currentMeme, 0, TFT_W, 0, tfCur);
+          if (this._drawTransformedRegion(this.currentMeme, 0, TFT_W, 0, tfCur)) {
+            this.ctx.putImageData(this._fbImgData, 0, 0);
+          }
         } else {
           const u = dt / TRANSITION_MS;
           const inv = 1.0 - u;
           const eased = 1.0 - inv * inv * inv; // cubic ease-out
           const splitX = Math.round(TFT_W * (1.0 - eased));
-          this._drawTransformedRegion(this.prevMeme, 0, splitX, TFT_W - splitX, { zoom: 1, sx: 0, sy: 0 });
-          this._drawTransformedRegion(this.currentMeme, splitX, TFT_W, -splitX, tfCur);
-
-          // Crisp glowing wipe line
-          this.ctx.fillStyle = 'rgba(90, 240, 255, 0.75)';
-          this.ctx.fillRect(splitX - 1, 0, 1, TFT_H);
-          this.ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-          this.ctx.fillRect(splitX, 0, 1, TFT_H);
+          const okPrev = this._drawTransformedRegion(this.prevMeme, 0, splitX, TFT_W - splitX, { zoom: 1, sx: 0, sy: 0 });
+          const okCur = this._drawTransformedRegion(this.currentMeme, splitX, TFT_W, -splitX, tfCur);
+          if (okPrev && okCur) {
+            // Exact RGB565 wipe columns matching 02c_teddyy_meme.ino::renderFrame (alpha 190 & 220)
+            for (let y = 0; y < TFT_H; y += 1) {
+              this._blendFbPixel565(splitX - 1, y, 90, 240, 255, 190);
+              this._blendFbPixel565(splitX, y, 255, 255, 255, 220);
+            }
+            this.ctx.putImageData(this._fbImgData, 0, 0);
+          }
         }
       } else {
-        this._drawTransformedRegion(this.currentMeme, 0, TFT_W, 0, tfCur);
+        if (this._drawTransformedRegion(this.currentMeme, 0, TFT_W, 0, tfCur)) {
+          this.ctx.putImageData(this._fbImgData, 0, 0);
+        }
       }
 
       this._drawTeddyBadge(ageMs);

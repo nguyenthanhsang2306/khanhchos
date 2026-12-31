@@ -103,7 +103,8 @@ static void captureAndReportWindow() {
 
   while (total < targetSamples) {
     size_t bytesRead = 0;
-    esp_err_t err = i2s_channel_read(rxChan, rawBuf, sizeof(rawBuf), &bytesRead, pdMS_TO_TICKS(250));
+    // ESP-IDF i2s_channel_read takes timeout_ms in milliseconds directly.
+    esp_err_t err = i2s_channel_read(rxChan, rawBuf, sizeof(rawBuf), &bytesRead, 250);
     if (err != ESP_OK || bytesRead == 0) {
       Serial.printf("[INMP441] Read timeout/error: %s\n", esp_err_to_name(err));
       break;

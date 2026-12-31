@@ -205,7 +205,7 @@ def validate_pinmap_parity() -> dict[str, Any]:
     return res
 
 
-def run_gpp_config_h_syntax_check() -> dict[str, Any]:
+def run_gpp_config_h_syntax_check(*, allow_temp_writes: bool = True) -> dict[str, Any]:
     """Run `g++ -fsyntax-only` on config.h using temporary ESP-IDF stub headers."""
     gpp = shutil.which("g++")
     res: dict[str, Any] = {
@@ -215,6 +215,9 @@ def run_gpp_config_h_syntax_check() -> dict[str, Any]:
     }
     if not gpp:
         res["status"] = "MISSING_GPP"
+        return res
+    if not allow_temp_writes:
+        res["status"] = "SKIPPED_READONLY"
         return res
 
     profiles = [
@@ -335,28 +338,29 @@ def compile_arduino_sketches(
 ) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     base_temp = Path(tempfile.gettempdir()) / "khanhchos_build" / "arduino"
+    if not arduino_cli.exists():
+        results.append(
+            {
+                "name": sketch_filter or "arduino-cli",
+                "kind": "tool",
+                "sketch_dir": "",
+                "build_dir": "",
+                "status": "MISSING_ARDUINO_CLI",
+                "exit_code": 1,
+                "error": f"arduino-cli.exe not found at {arduino_cli}",
+            }
+        )
+        return results
 
+    matched_count = 0
     for name, kind, sketch_dir in SKETCHES:
         if sketch_filter and name != sketch_filter:
             continue
+        matched_count += 1
         build_dir = base_temp / name
         out_dir = base_temp / f"{name}_out"
         build_dir.mkdir(parents=True, exist_ok=True)
         out_dir.mkdir(parents=True, exist_ok=True)
-
-        if not arduino_cli.exists():
-            results.append(
-                {
-                    "name": name,
-                    "kind": kind,
-                    "sketch_dir": str(sketch_dir),
-                    "build_dir": str(build_dir),
-                    "status": "MISSING_ARDUINO_CLI",
-                    "exit_code": None,
-                    "error": f"arduino-cli.exe not found at {arduino_cli}",
-                }
-            )
-            continue
 
         cmd = [
             str(arduino_cli),
@@ -407,7 +411,25 @@ def compile_arduino_sketches(
                 "output_tail": combined.splitlines()[-20:],
             }
         )
+    if sketch_filter and matched_count == 0:
+        results.append(
+            {
+                "name": sketch_filter,
+                "kind": "unknown",
+                "sketch_dir": "",
+                "build_dir": "",
+                "status": "FAIL",
+                "exit_code": 1,
+                "error": f"No Arduino sketch matched filter {sketch_filter!r}",
+            }
+        )
     return results
+
+
+def _idf_cmd_prefix(idf_py: str) -> list[str]:
+    if Path(idf_py).suffix.lower() == ".py":
+        return [sys.executable, idf_py]
+    return [idf_py]
 
 
 def parse_idf_version(text: str) -> tuple[int, int, int] | None:
@@ -439,7 +461,7 @@ def probe_and_build_idf(check_only: bool) -> dict[str, Any]:
         info["status"] = "IDF_NOT_INSTALLED"
         return info
 
-    ver_proc = subprocess.run([idf_py, "--version"], capture_output=True, text=True, check=False)
+    ver_proc = subprocess.run([*_idf_cmd_prefix(idf_py), "--version"], capture_output=True, text=True, check=False)
     ver_out = (ver_proc.stdout + "\n" + ver_proc.stderr).strip()
     info["detected_version"] = ver_out
     parsed = parse_idf_version(ver_out)
@@ -456,45 +478,78 @@ def probe_and_build_idf(check_only: bool) -> dict[str, Any]:
     diag_dir = FIRMWARE_DIR / "esp-idf-diag"
     base_idf_build = Path(tempfile.gettempdir()) / "khanhchos_build" / "idf"
     targets = [
-        ("esp-idf-diag", "sdkconfig.defaults"),
-        ("no-amp", "sdkconfig.defaults;sdkconfig.no_amp.defaults"),
-        ("amp", "sdkconfig.defaults;sdkconfig.with_amp.defaults"),
+        ("esp-idf-diag", "sdkconfig.defaults", False),
+        ("no-amp", "sdkconfig.defaults;sdkconfig.no_amp.defaults", False),
+        ("amp", "sdkconfig.defaults;sdkconfig.with_amp.defaults", True),
     ]
-    for name, sdk_defaults in targets:
+    info["setup_instructions"] = [
+        "1. Install ESP-IDF >= 6.0.1 (release/v6.1 preferred; IDF 5.x is NOT supported for Xiaozhi SHA e954b6b3).",
+        "2. Activate environment in PowerShell: & $env:IDF_PATH\\export.ps1",
+        "3. Run sequential builds in isolated build dirs AND isolated -DSDKCONFIG files:",
+        "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\esp-idf-diag -C firmware\\esp-idf-diag -DSDKCONFIG=$env:TEMP\\khanhchos_build\\idf\\esp-idf-diag\\sdkconfig.diag -DSDKCONFIG_DEFAULTS=sdkconfig.defaults build",
+        "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\no-amp -C firmware\\esp-idf-diag -DSDKCONFIG=$env:TEMP\\khanhchos_build\\idf\\no-amp\\sdkconfig.no_amp \"-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.no_amp.defaults\" build",
+        "   idf.py -B $env:TEMP\\khanhchos_build\\idf\\amp -C firmware\\esp-idf-diag -DSDKCONFIG=$env:TEMP\\khanhchos_build\\idf\\amp\\sdkconfig.amp \"-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.with_amp.defaults\" build",
+    ]
+    for name, sdk_defaults, expect_amp in targets:
         bdir = base_idf_build / name
         bdir.mkdir(parents=True, exist_ok=True)
+        sdkconfig_path = bdir / f"sdkconfig.{name}"
+        if sdkconfig_path.exists():
+            sdkconfig_path.unlink()
         cmd = [
-            idf_py,
+            *_idf_cmd_prefix(idf_py),
             "-B",
             str(bdir),
             "-C",
             str(diag_dir),
+            f"-DSDKCONFIG={sdkconfig_path}",
             f"-DSDKCONFIG_DEFAULTS={sdk_defaults}",
             "build",
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         bins = []
+        config_verified = False
+        config_error = None
         if proc.returncode == 0:
             for b in sorted(bdir.glob("*.bin")):
                 bins.append({"path": str(b), "sha256": sha256_file(b)})
+            if sdkconfig_path.exists():
+                sdk_text = sdkconfig_path.read_text(encoding="utf-8", errors="replace")
+                amp_enabled = "CONFIG_KHANHCHOS_DIAG_ENABLE_AMP=y" in sdk_text
+                if amp_enabled == expect_amp:
+                    config_verified = True
+                else:
+                    config_error = (
+                        f"Effective CONFIG_KHANHCHOS_DIAG_ENABLE_AMP={amp_enabled} != expected {expect_amp}"
+                    )
+            else:
+                config_error = f"Expected profile sdkconfig missing: {sdkconfig_path}"
+        ok = (proc.returncode == 0) and config_verified
         info["builds"].append(
             {
                 "name": name,
                 "build_dir": str(bdir),
+                "sdkconfig_path": str(sdkconfig_path),
                 "sdkconfig_defaults": sdk_defaults,
+                "expected_amp": expect_amp,
+                "config_verified": config_verified,
+                "config_error": config_error,
                 "exit_code": proc.returncode,
-                "status": "PASS" if proc.returncode == 0 else "FAIL",
+                "status": "PASS" if ok else "FAIL",
                 "binaries": bins,
                 "output_tail": (proc.stdout + "\n" + proc.stderr).splitlines()[-20:],
             }
         )
-    info["status"] = "BUILT" if all(b["exit_code"] == 0 for b in info["builds"]) else "BUILD_FAILED"
+    info["status"] = "BUILT" if all(b["status"] == "PASS" for b in info["builds"]) else "BUILD_FAILED"
     return info
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="KhanhChos Firmware Build & Verification Tool")
-    parser.add_argument("--check-only", action="store_true", help="Run offline validations and tool probes without building binaries")
+    parser.add_argument("--check-only", action="store_true", help="Run read-only offline validations and tool probes without building binaries or writing files")
+    parser.add_argument("--arduino-only", action="store_true", help="Build & verify Arduino ESP32-S3 sketches even when ESP-IDF is not installed")
+    parser.add_argument("--run-gpp", action="store_true", help="Allow temp stub generation for g++ syntax check even with --check-only")
+    parser.add_argument("--write-manifest", action="store_true", help="Explicitly write build_manifest.json (always enabled outside --check-only)")
     parser.add_argument("--sketch", type=str, default=None, help="Optional single Arduino sketch name to compile")
     args = parser.parse_args()
 
@@ -508,7 +563,8 @@ def main() -> int:
     )
     partitions_res = validate_partitions_csv(PARTITIONS_CSV_PATH)
     pinmap_res = validate_pinmap_parity()
-    gpp_res = run_gpp_config_h_syntax_check()
+    allow_gpp_stubs = (not args.check_only) or bool(args.run_gpp)
+    gpp_res = run_gpp_config_h_syntax_check(allow_temp_writes=allow_gpp_stubs)
     sketch_static_res = validate_sketches_static()
 
     if args.check_only:
@@ -532,12 +588,14 @@ def main() -> int:
             ),
         }
 
-    idf_res = probe_and_build_idf(check_only=args.check_only)
+    idf_res = probe_and_build_idf(check_only=(args.check_only or args.arduino_only))
+    if args.arduino_only and idf_res.get("status") == "PROBE_ONLY_READY":
+        idf_res["status"] = "SKIPPED_ARDUINO_ONLY"
 
     manifest = {
         "schema_version": "1.0.0",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
-        "mode": "check-only" if args.check_only else "full-build",
+        "mode": "check-only" if args.check_only else ("arduino-only" if args.arduino_only else "full-build"),
         "upstream_sha": upstream_pin["upstream"]["pinned_sha"],
         "checks": {
             "overlay_validation": {
@@ -553,10 +611,13 @@ def main() -> int:
         "esp_idf": idf_res,
     }
 
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    wrote_manifest = False
+    if (not args.check_only) or args.write_manifest:
+        REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        REPORT_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        wrote_manifest = True
 
-    print(f"Manifest written: {REPORT_PATH}")
+    print(f"Manifest written: {REPORT_PATH if wrote_manifest else '(skipped in --check-only mode)'}")
     print(f"  Overlay validation : {'PASS' if not overlay_errors else 'FAIL'}")
     print(f"  Partitions 16M CSV : {'PASS' if partitions_res['passed'] else 'FAIL'}")
     print(f"  Pinmap parity      : {'PASS' if pinmap_res['passed'] else 'FAIL'}")
@@ -570,8 +631,17 @@ def main() -> int:
     hard_failures = bool(overlay_errors) or (not partitions_res["passed"]) or (not pinmap_res["passed"]) or (not sketch_static_res["passed"])
     if gpp_res["status"] == "FAIL":
         hard_failures = True
-    if not args.check_only and any(b["status"] == "FAIL" for b in arduino_res["builds"]):
-        hard_failures = True
+    if not args.check_only:
+        builds = arduino_res.get("builds", [])
+        if not builds or any(b.get("status") != "PASS" for b in builds):
+            hard_failures = True
+        if not args.arduino_only and idf_res["status"] != "BUILT":
+            print(
+                f"[ERROR] Full build requires ESP-IDF >= 6.0.1 build to pass (status={idf_res['status']}). "
+                "Pass --arduino-only to build only Arduino ESP32-S3 sketches.",
+                file=sys.stderr,
+            )
+            hard_failures = True
     return 1 if hard_failures else 0
 
 

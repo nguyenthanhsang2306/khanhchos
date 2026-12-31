@@ -2,8 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import http.server
 import json
+import shutil
+import socketserver
+import struct
+import subprocess
 import sys
+import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -13,13 +19,20 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from services.ai_adapter import RealAIAdapter, probe_local_ai  # noqa: E402
+from services.ai_adapter import RealAIAdapter, _is_local_or_lan_url, probe_local_ai  # noqa: E402
 from services.audio_fixtures import make_opus_frame, parse_opus_toc  # noqa: E402
 from services.demo_server import KhanhChosDemoServer  # noqa: E402
 from services.ws_protocol import (  # noqa: E402
+    BINARY_TYPE_JSON,
     BINARY_TYPE_OPUS,
+    OP_BINARY,
+    OP_PONG,
+    WebSocketProtocolError,
+    compute_accept_key,
     connect_websocket,
+    encode_ws_frame,
     pack_binary,
+    read_ws_frame,
     unpack_binary,
 )
 from services.xiaozhi_client import (  # noqa: E402
@@ -262,6 +275,476 @@ class TestWsProtocol(unittest.TestCase):
         SOAK_REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
         SOAK_REPORT_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         self.assertTrue(SOAK_REPORT_PATH.is_file())
+
+    def test_concurrent_duplicate_device_id_single_owner(self) -> None:
+        async def scenario(srv: KhanhChosDemoServer, port: int) -> None:
+            ws_url = f"ws://127.0.0.1:{port}/ws"
+            dev_id = "DEV-RACE-SINGLE"
+            c_old = XiaozhiClient(ws_url, protocol_version=2, device_id=dev_id)
+            await c_old.connect()
+            await c_old.handshake_hello()
+
+            async def racer(client_tag: str):
+                cl = XiaozhiClient(ws_url, protocol_version=2, device_id=dev_id, client_id=client_tag)
+                await cl.connect()
+                try:
+                    ack = await cl.handshake_hello()
+                    return cl, ack
+                except Exception as exc:
+                    await cl.close()
+                    return cl, exc
+
+            res_pair = await asyncio.gather(racer("R-1"), racer("R-2"))
+            await asyncio.sleep(0.05)
+
+            active_for_dev = [
+                sid for sid, sess in srv.sessions_by_id.items() if sess.device_id == dev_id and not sess.closed
+            ]
+            self.assertEqual(len(active_for_dev), 1, f"Expected single owner for {dev_id}, got {active_for_dev}")
+            winner_sid = srv.device_sessions.get(dev_id)
+            self.assertIn(winner_sid, active_for_dev)
+            await c_old.close()
+            for cl, _ in res_pair:
+                await cl.close()
+
+        self._run_with_server(scenario)
+
+    def test_rfc6455_canonical_lengths_pong_match_and_101_headers(self) -> None:
+        async def check_async() -> None:
+            # 1. Non-canonical 16-bit and 64-bit frame lengths must fail read_ws_frame
+            r1 = asyncio.StreamReader()
+            r1.feed_data(bytes([0x82, 126]) + struct.pack("!H", 100) + b"x" * 100)
+            r1.feed_eof()
+            with self.assertRaises(WebSocketProtocolError):
+                await read_ws_frame(r1, expect_masked=False)
+
+            r2 = asyncio.StreamReader()
+            r2.feed_data(bytes([0x82, 127]) + struct.pack("!Q", 500) + b"x" * 500)
+            r2.feed_eof()
+            with self.assertRaises(WebSocketProtocolError):
+                await read_ws_frame(r2, expect_masked=False)
+
+            # 2. HTTP 101 missing Upgrade / Connection: Upgrade headers must fail connect_websocket
+            async def bad_ws_server(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+                raw = await reader.readuntil(b"\r\n\r\n")
+                key = ""
+                for line in raw.decode("iso-8859-1").split("\r\n"):
+                    if line.lower().startswith("sec-websocket-key:"):
+                        key = line.split(":", 1)[1].strip()
+                accept = compute_accept_key(key)
+                writer.write(
+                    (
+                        "HTTP/1.1 101 Switching Protocols\r\n"
+                        f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
+                    ).encode("iso-8859-1")
+                )
+                await writer.drain()
+                writer.close()
+
+            bad_srv = await asyncio.start_server(bad_ws_server, "127.0.0.1", 0)
+            bad_port = int(bad_srv.sockets[0].getsockname()[1])
+            try:
+                with self.assertRaises(WebSocketProtocolError):
+                    await connect_websocket(f"ws://127.0.0.1:{bad_port}/ws")
+            finally:
+                bad_srv.close()
+                await bad_srv.wait_closed()
+
+            # 3. Unrelated Pong payload must not satisfy ping(), whereas matching Pong + concurrent recv() works
+            async def pong_server(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+                raw = await reader.readuntil(b"\r\n\r\n")
+                key = ""
+                for line in raw.decode("iso-8859-1").split("\r\n"):
+                    if line.lower().startswith("sec-websocket-key:"):
+                        key = line.split(":", 1)[1].strip()
+                accept = compute_accept_key(key)
+                writer.write(
+                    (
+                        "HTTP/1.1 101 Switching Protocols\r\n"
+                        "Upgrade: websocket\r\n"
+                        "Connection: Upgrade\r\n"
+                        f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
+                    ).encode("iso-8859-1")
+                )
+                await writer.drain()
+                # Read client ping frame
+                _fin, _op, ping_payload = await read_ws_frame(reader, expect_masked=True)
+                # First emit unrelated pong, then interleaved text frame, then matching pong
+                writer.write(encode_ws_frame(OP_PONG, b"unrelated", mask=False))
+                writer.write(encode_ws_frame(0x1, b"hello-during-ping", mask=False))
+                writer.write(encode_ws_frame(OP_PONG, ping_payload, mask=False))
+                await writer.drain()
+                await asyncio.sleep(0.1)
+                writer.close()
+
+            psrv = await asyncio.start_server(pong_server, "127.0.0.1", 0)
+            pport = int(psrv.sockets[0].getsockname()[1])
+            try:
+                ws = await connect_websocket(f"ws://127.0.0.1:{pport}/ws")
+                rtt = await ws.ping(b"exact-match", timeout=2.0)
+                self.assertGreaterEqual(rtt, 0.0)
+                self.assertEqual(ws.last_pong_payload, b"exact-match")
+                buffered = await asyncio.wait_for(ws.recv(), timeout=2.0)
+                self.assertEqual(buffered, "hello-during-ping")
+                await ws.close()
+            finally:
+                psrv.close()
+                await psrv.wait_closed()
+
+            # 4. Concurrent recv() blocked in StreamReader + ping() completes on Pong before next data frame
+            async def concurrent_pong_server(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+                raw = await reader.readuntil(b"\r\n\r\n")
+                key = ""
+                for line in raw.decode("iso-8859-1").split("\r\n"):
+                    if line.lower().startswith("sec-websocket-key:"):
+                        key = line.split(":", 1)[1].strip()
+                accept = compute_accept_key(key)
+                writer.write(
+                    (
+                        "HTTP/1.1 101 Switching Protocols\r\n"
+                        "Upgrade: websocket\r\n"
+                        "Connection: Upgrade\r\n"
+                        f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
+                    ).encode("iso-8859-1")
+                )
+                await writer.drain()
+                _fin, _op, ping_payload = await read_ws_frame(reader, expect_masked=True)
+                writer.write(encode_ws_frame(OP_PONG, ping_payload, mask=False))
+                await writer.drain()
+                await asyncio.sleep(0.08)
+                writer.write(encode_ws_frame(0x1, b"after-pong", mask=False))
+                await writer.drain()
+                await asyncio.sleep(0.05)
+                writer.close()
+
+            csrv = await asyncio.start_server(concurrent_pong_server, "127.0.0.1", 0)
+            cport = int(csrv.sockets[0].getsockname()[1])
+            try:
+                ws = await connect_websocket(f"ws://127.0.0.1:{cport}/ws")
+                recv_task = asyncio.create_task(ws.recv())
+                await asyncio.sleep(0.02)
+                rtt = await ws.ping(b"concurrent", timeout=2.0)
+                self.assertGreaterEqual(rtt, 0.0)
+                self.assertEqual(ws.last_pong_payload, b"concurrent")
+                self.assertEqual(await asyncio.wait_for(recv_task, timeout=2.0), "after-pong")
+                await ws.close()
+            finally:
+                csrv.close()
+                await csrv.wait_closed()
+
+            # 5. ping() timeout mid-frame MUST NOT desync TCP stream for subsequent recv()
+            async def partial_frame_server(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+                raw = await reader.readuntil(b"\r\n\r\n")
+                key = ""
+                for line in raw.decode("iso-8859-1").split("\r\n"):
+                    if line.lower().startswith("sec-websocket-key:"):
+                        key = line.split(":", 1)[1].strip()
+                accept = compute_accept_key(key)
+                writer.write(
+                    (
+                        "HTTP/1.1 101 Switching Protocols\r\n"
+                        "Upgrade: websocket\r\n"
+                        "Connection: Upgrade\r\n"
+                        f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
+                    ).encode("iso-8859-1")
+                )
+                await writer.drain()
+                _fin, _op, _p = await read_ws_frame(reader, expect_masked=True)
+                # Send ONLY 2-byte header of text frame "hello" before ping timeout expires
+                writer.write(bytes([0x81, 0x05]))
+                await writer.drain()
+                await asyncio.sleep(0.18)
+                # Now finish sending the 5-byte payload
+                writer.write(b"hello")
+                await writer.drain()
+                await asyncio.sleep(0.05)
+                writer.close()
+
+            tsrv = await asyncio.start_server(partial_frame_server, "127.0.0.1", 0)
+            tport = int(tsrv.sockets[0].getsockname()[1])
+            try:
+                ws = await connect_websocket(f"ws://127.0.0.1:{tport}/ws")
+                with self.assertRaises(asyncio.TimeoutError):
+                    await ws.ping(b"timeout-mid-frame", timeout=0.06)
+                msg = await asyncio.wait_for(ws.recv(), timeout=2.0)
+                self.assertEqual(msg, "hello")
+                await ws.close()
+            finally:
+                tsrv.close()
+                await tsrv.wait_closed()
+
+        asyncio.run(check_async())
+
+    def test_ota_endpoint_binary_json_dispatch_and_real_ai_honesty(self) -> None:
+        async def scenario(_srv: KhanhChosDemoServer, port: int) -> None:
+            # 1. /api/ota provisioning endpoint returns usable /xiaozhi/v1/ ws url
+            def fetch_ota() -> dict:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/api/ota", data=b"{}", method="POST")
+                with opener.open(req, timeout=5.0) as resp:
+                    self.assertEqual(resp.status, 200)
+                    return json.loads(resp.read().decode("utf-8"))
+
+            ota = await asyncio.to_thread(fetch_ota)
+            ota_ws_url = ota["websocket"]["url"]
+            self.assertIn(f"ws://127.0.0.1:{port}/xiaozhi/v1/", ota_ws_url)
+
+            # DNS hostname spoofing prefixes must NEVER bypass local/LAN policy
+            self.assertFalse(_is_local_or_lan_url("http://10.example.invalid/v1"))
+            self.assertFalse(_is_local_or_lan_url("http://192.168.evil.example/v1"))
+            self.assertFalse(_is_local_or_lan_url("http://172.16.attacker.com/v1"))
+            self.assertTrue(_is_local_or_lan_url("http://127.0.0.1:8080/v1"))
+            self.assertTrue(_is_local_or_lan_url("http://localhost:11434"))
+            self.assertTrue(_is_local_or_lan_url("http://192.168.1.20:8080/v1"))
+
+            spoof_adapter = RealAIAdapter(
+                config={"llm": {"provider": "openai_compat", "openai_base_url": "http://10.example.invalid/v1"}}
+            )
+            spoof_res = await asyncio.to_thread(spoof_adapter.process_text, "test")
+            self.assertFalse(spoof_res.ok)
+            self.assertEqual(spoof_res.error_code, "EXTERNAL_ENDPOINT_BLOCKED")
+
+            # Connect directly via OTA-returned /xiaozhi/v1/ URL
+            client = XiaozhiClient(ota_ws_url, protocol_version=2, device_id="DEV-R2-CHECK")
+            await client.connect()
+            try:
+                await client.handshake_hello()
+
+                # 2. BinaryProtocol v2 with msg_type=BINARY_TYPE_JSON dispatches to handler
+                rpc_bytes = json.dumps({"type": "mcp", "payload": {"jsonrpc": "2.0", "id": 77, "method": "ping"}}).encode("utf-8")
+                await client.ws.send_bytes(pack_binary(2, rpc_bytes, msg_type=BINARY_TYPE_JSON, timestamp=10))  # type: ignore[union-attr]
+                mcp_reply = await asyncio.wait_for(client.ws.recv_json(), timeout=3.0)  # type: ignore[union-attr]
+                self.assertEqual(mcp_reply["type"], "mcp")
+                self.assertEqual(mcp_reply["payload"]["id"], 77)
+
+                # 3. Unsupported msg_type in BinaryProtocol returns clean error
+                await client.ws.send_bytes(pack_binary(2, b"\x01\x02", msg_type=9, timestamp=11))  # type: ignore[union-attr]
+                err_reply = await asyncio.wait_for(client.ws.recv_json(), timeout=3.0)  # type: ignore[union-attr]
+                self.assertEqual(err_reply["code"], "UNSUPPORTED_BINARY_TYPE")
+
+                # 4. mode="real" with raw binary audio + empty text refuses fake "Xin chào" STT
+                await client.send_json({"type": "listen", "state": "start", "mode": "real"})
+                _ = await asyncio.wait_for(client.ws.recv_json(), timeout=3.0)  # type: ignore[union-attr]
+                await client.send_binary_opus(make_opus_frame(0, 0.5), timestamp=20)
+                await client.send_json({"type": "listen", "state": "stop", "mode": "real"})
+                stt_err = await asyncio.wait_for(client.ws.recv_json(), timeout=3.0)  # type: ignore[union-attr]
+                self.assertEqual(stt_err["code"], "REAL_STT_UNAVAILABLE")
+                idle_ev = await asyncio.wait_for(client.ws.recv_json(), timeout=3.0)  # type: ignore[union-attr]
+                self.assertEqual(idle_ev["state"], "idle")
+
+                # 5. mode="real" LLM reply without TTS engine emits text_only=True & NO canned sample audio_url
+                seen_headers: list[str] = []
+
+                class _FakeOpenAIHandler(http.server.BaseHTTPRequestHandler):
+                    def log_message(self, fmt, *args):
+                        return
+
+                    def do_POST(self):
+                        cl = int(self.headers.get("Content-Length", "0") or 0)
+                        if cl > 0:
+                            self.rfile.read(cl)
+                        if self.path == "/v1/chat/completions":
+                            seen_headers.append(self.headers.get("Authorization", ""))
+                            body = json.dumps({"choices": [{"message": {"content": "Xin chào từ LLM cục bộ!"}}]}).encode("utf-8")
+                            self.send_response(200)
+                            self.send_header("Content-Type", "application/json")
+                            self.send_header("Content-Length", str(len(body)))
+                            self.end_headers()
+                            self.wfile.write(body)
+                        elif self.path == "/redirect/chat/completions":
+                            self.send_response(302)
+                            self.send_header("Location", "http://example.com/steal")
+                            self.send_header("Content-Length", "0")
+                            self.end_headers()
+
+                with socketserver.TCPServer(("127.0.0.1", 0), _FakeOpenAIHandler) as httpd:
+                    llm_port = httpd.server_address[1]
+                    t = threading.Thread(target=httpd.serve_forever, daemon=True)
+                    t.start()
+                    try:
+                        _srv.real_adapter = RealAIAdapter(
+                            config={
+                                "llm": {
+                                    "provider": "openai_compat",
+                                    "openai_base_url": f"http://127.0.0.1:{llm_port}/v1",
+                                    "api_key": "secret-token",
+                                },
+                                "tts": {"backend": "none"},
+                            }
+                        )
+                        await client.send_json({"type": "pc_text_query", "text": "Chào", "mode": "real"})
+                        events = []
+                        while True:
+                            raw = await asyncio.wait_for(client.ws.recv(), timeout=5.0)  # type: ignore[union-attr]
+                            self.assertNotIsInstance(raw, bytes, "Text-only real turn must not emit fake sample Opus packets")
+                            ev = json.loads(raw)
+                            events.append(ev)
+                            if ev.get("type") == "system" and ev.get("state") == "idle":
+                                break
+                        llm_ev = next(e for e in events if e.get("type") == "llm")
+                        self.assertEqual(llm_ev["llm_source"], "openai_compat")
+                        self.assertEqual(llm_ev["tts_source"], "text_only_unavailable")
+                        self.assertTrue(llm_ev["text_only"])
+                        meta_ev = next(e for e in events if e.get("type") == "audio_meta")
+                        self.assertIsNone(meta_ev["audio_url"])
+                        self.assertTrue(meta_ev["no_amp"])
+
+                        # 6. Cross-origin / external redirect blocked before leaking Authorization header
+                        redir_adapter = RealAIAdapter(
+                            config={
+                                "llm": {
+                                    "provider": "openai_compat",
+                                    "openai_base_url": f"http://127.0.0.1:{llm_port}/redirect",
+                                    "api_key": "secret-token",
+                                    "allow_external_endpoint": False,
+                                }
+                            }
+                        )
+                        r_blocked = await asyncio.to_thread(redir_adapter.process_text, "test")
+                        self.assertFalse(r_blocked.ok)
+                        self.assertEqual(r_blocked.error_code, "REDIRECT_BLOCKED")
+                    finally:
+                        httpd.shutdown()
+            finally:
+                await client.close()
+
+        self._run_with_server(scenario)
+
+    def test_sim_js_audio_race_meme_clamp_and_rgb565_parity_node(self) -> None:
+        node = shutil.which("node")
+        if not node:
+            self.fail("Node.js not found on PATH")
+        js_code = r"""
+const assert = require('assert');
+// Stub browser globals to unit-test AudioIOManager cancellation & Teddyy renderers directly
+global.window = global;
+global.addEventListener = () => {};
+global.performance = global.performance || { now: () => Date.now() };
+const createdTracks = [];
+Object.defineProperty(globalThis, 'navigator', {
+  configurable: true,
+  writable: true,
+  value: {
+    mediaDevices: {
+      _calls: 0,
+      getUserMedia(constraints) {
+        this._calls += 1;
+        const callIdx = this._calls;
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            const track = { kind: constraints.video ? 'video' : 'audio', id: callIdx, stopped: false, stop() { this.stopped = true; } };
+            createdTracks.push(track);
+            resolve({ getTracks() { return [track]; }, _track: track });
+          }, constraints.video && callIdx === 1 ? 40 : 15);
+        });
+      }
+    }
+  }
+});
+global.document = {
+  createElement() {
+    return {
+      width: 240, height: 240, readyState: 0, srcObject: null,
+      play() { return Promise.resolve(); },
+      getContext() {
+        return {
+          createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+          putImageData() {}, fillRect() {}, beginPath() {}, roundRect() {}, arc() {}, fill() {}, stroke() {}, save() {}, restore() {},
+        };
+      }
+    };
+  }
+};
+
+require('./sim/js/audio_io.js');
+require('./sim/js/teddyy_face.js');
+require('./sim/js/teddyy_meme.js');
+
+(async () => {
+  const aio = new global.AudioIOManager();
+  // Overlap two enableCamera() requests then release immediately
+  const p1 = aio.enableCamera(null);
+  const p2 = aio.enableCamera(null);
+  aio.releaseAllDevices();
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.strictEqual(aio.camStatus, 'off');
+  assert.strictEqual(aio.camStream, null);
+  assert.strictEqual(r1.cancelled, true);
+  assert.strictEqual(r2.cancelled, true);
+
+  // Mic enable interrupted by disableMic() must leave mic off
+  const mp = aio.enableMic();
+  aio.disableMic();
+  const mr = await mp;
+  assert.strictEqual(aio.micStatus, 'off');
+  assert.strictEqual(mr.cancelled, true);
+  assert.strictEqual(createdTracks.length, 3);
+  assert.ok(createdTracks.every((t) => t.stopped === true), 'All late-resolving audio/video tracks must be stopped');
+
+  // Meme fixed-point CHAD clamping: bottom edge y=239 maps to source row 239 (white) instead of #0b1018
+  const meme = new global.TeddyyMemeRenderer();
+  const buf = new Uint8ClampedArray(240 * 240 * 4);
+  for (let i = 0; i < buf.length; i += 4) {
+    buf[i] = 255; buf[i + 1] = 255; buf[i + 2] = 255; buf[i + 3] = 255;
+  }
+  meme.pixelBuffers[7] = buf;
+  meme.setHud(false);
+  meme.setMotion(true);
+  meme.selectMeme(7, 1000);
+  const tf = global.computeMemeTransform(7, 0.0, true);
+  const ok = meme._drawTransformedRegion(7, 0, 240, 0, tf);
+  assert.strictEqual(ok, true);
+  const bottomPixelOff = (239 * 240 + 120) * 4;
+  assert.strictEqual(meme._fbData[bottomPixelOff], 255);
+  assert.strictEqual(meme._fbData[bottomPixelOff + 1], 255);
+  assert.strictEqual(meme._fbData[bottomPixelOff + 2], 255);
+
+  // Face RGB565 quantization preserves exact 5-6-5 channel masks
+  const face = new global.TeddyyFaceRenderer();
+  face.buf.fill(0);
+  face._blendPixel(10, 10, 255, 255, 255, 255);
+  const fIdx = (10 * 240 + 10) * 4;
+  assert.strictEqual(face.buf[fIdx], 0xF8);
+  assert.strictEqual(face.buf[fIdx + 1], 0xFC);
+  assert.strictEqual(face.buf[fIdx + 2], 0xF8);
+
+  // Camera race: late play() settlement from released request A must NOT wipe active request B's video.srcObject
+  const slowPlayVideo = {
+    srcObject: null,
+    _first: true,
+    play() {
+      if (this._first) {
+        this._first = false;
+        return new Promise((res) => setTimeout(res, 45));
+      }
+      return Promise.resolve();
+    }
+  };
+  const aioRace = new global.AudioIOManager();
+  const rA = aioRace.enableCamera(slowPlayVideo);
+  await new Promise((res) => setTimeout(res, 20));
+  aioRace.disableCamera();
+  const rB = aioRace.enableCamera(slowPlayVideo);
+  const [resA, resB] = await Promise.all([rA, rB]);
+  assert.strictEqual(resA.cancelled, true);
+  assert.strictEqual(resB.ok, true);
+  assert.strictEqual(aioRace.camStatus, 'active');
+  assert.ok(slowPlayVideo.srcObject !== null && slowPlayVideo.srcObject === aioRace.camStream);
+  aioRace.releaseAllDevices();
+
+  // Meme transition wipe blends separator columns in RGB565 into _fbData prior to putImageData
+  meme.pixelBuffers[4] = buf;
+  meme.currentMeme = 7;
+  meme.prevMeme = 4;
+  meme.inTransition = true;
+  meme.transStartMs = 1000;
+  meme.render(1160);
+  const wipePix = (100 * 240 + 210) * 4; // non-white check not required; verify _fbData alpha == 255 cleanly populated
+  assert.strictEqual(meme._fbData[wipePix + 3], 255);
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+        proc = subprocess.run([node, "-e", js_code], cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
 
 
 if __name__ == "__main__":

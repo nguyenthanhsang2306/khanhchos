@@ -4,24 +4,24 @@
   "protocol_version": 2,
   "monotonic_turn_id_final": 100,
   "total_binary_frames": 800,
-  "total_elapsed_ms": 1706.5,
+  "total_elapsed_ms": 814.13,
   "latency_ms": {
-    "min": 4.094,
-    "p50": 12.483,
-    "p95": 45.952,
-    "max": 63.848,
-    "mean": 16.956
+    "min": 3.274,
+    "p50": 7.908,
+    "p95": 13.623,
+    "max": 16.23,
+    "mean": 8.082
   },
   "tracemalloc_bytes": {
     "before_current": 624,
-    "after_current": 118810,
-    "delta_current": 118186,
-    "peak": 209142,
-    "peak_kb": 204.24
+    "after_current": 118286,
+    "delta_current": 117662,
+    "peak": 212133,
+    "peak_kb": 207.16
   },
   "top_alloc_diffs": [
     "C:\\Users\\Nguyen Thanh Sang\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\asyncio\\proactor_events.py:191: size=64.1 KiB (+64.1 KiB), count=2 (+2), average=32.0 KiB",
-    "C:\\Users\\Nguyen Thanh Sang\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\json\\decoder.py:353: size=18.1 KiB (+18.1 KiB), count=322 (+322), average=58 B",
+    "C:\\Users\\Nguyen Thanh Sang\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\json\\decoder.py:353: size=19.3 KiB (+19.3 KiB), count=345 (+345), average=57 B",
     "D:\\Khanh_beo\\shared\\state_machine.py:24: size=3504 B (+3504 B), count=14 (+14), average=250 B"
   ]
 }

@@ -81,25 +81,49 @@ static void playSoftTestTone() {
   uint32_t sampleIdx = 0;
 
   // 50 chunks * 240 samples = 12000 samples = 500 ms
+  bool aborted = false;
+  bool toneOk = true;
   for (int c = 0; c < 50; ++c) {
     if (Serial.available() > 0 && Serial.peek() == 's') {
       Serial.read();
       Serial.println("[MAX98357A] Tone aborted early by user.");
+      aborted = true;
       break;
     }
     for (int i = 0; i < 240; ++i) {
       pcm[i] = (int16_t)(amplitude * sinf(step * (float)sampleIdx++));
     }
     size_t written = 0;
-    i2s_channel_write(txChan, pcm, sizeof(pcm), &written, pdMS_TO_TICKS(200));
+    // ESP-IDF i2s_channel_write takes timeout_ms in milliseconds directly.
+    esp_err_t wErr = i2s_channel_write(txChan, pcm, sizeof(pcm), &written, 200);
+    if (wErr != ESP_OK || written != sizeof(pcm)) {
+      Serial.printf("[MAX98357A] Write warn/short chunk=%d err=%s written=%u/%u\n",
+                    c, esp_err_to_name(wErr), (unsigned)written, (unsigned)sizeof(pcm));
+      toneOk = false;
+      break;
+    }
   }
 
   memset(pcm, 0, sizeof(pcm));
-  size_t written = 0;
-  i2s_channel_write(txChan, pcm, sizeof(pcm), &written, pdMS_TO_TICKS(100));
+  bool drainOk = true;
+  for (int tail = 0; tail < 6; ++tail) {
+    size_t written = 0;
+    esp_err_t sErr = i2s_channel_write(txChan, pcm, sizeof(pcm), &written, 100);
+    if (sErr != ESP_OK || written != sizeof(pcm)) {
+      drainOk = false;
+      break;
+    }
+  }
+  delay(100);
   i2s_channel_disable(txChan);
   i2s_del_channel(txChan);
-  Serial.println("[MAX98357A] Tone finished; I2S1 TX disabled & deleted.");
+  if (aborted) {
+    Serial.println("[MAX98357A] Tone aborted & drained; I2S1 TX disabled & deleted.");
+  } else if (toneOk && drainOk) {
+    Serial.println("[MAX98357A] Tone finished & drained; I2S1 TX disabled & deleted.");
+  } else {
+    Serial.println("[MAX98357A] Tone ended with partial/short TX write; I2S1 TX disabled & deleted.");
+  }
 }
 #endif
 

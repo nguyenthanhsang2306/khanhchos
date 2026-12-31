@@ -195,6 +195,7 @@
       displayMode: 'teddyy_v3', // 'teddyy_v3' | 'meme_02c' | 'studio_classic' | 'test_02'
       aiMode: 'mock', // 'mock' | 'real'
       pttActive: false,
+      sampleTimerId: null,
       logCount: 0,
       mcpId: 1,
       cameraCaptureFlashUntil: 0,
@@ -226,7 +227,7 @@
     function isTurnActive() {
       if (appState.uiSubstate === 'offline' || !appState.wsConnected) return false;
       const st = sm.getState();
-      return st === 'listening' || st === 'speaking' || st === 'connecting' || appState.uiSubstate === 'thinking';
+      return st === 'listening' || st === 'speaking' || st === 'connecting' || appState.uiSubstate === 'thinking' || appState.sampleTimerId !== null;
     }
 
     function syncStateUI() {
@@ -422,8 +423,16 @@
       if (chkFaultDrop.checked) sendFault('drop_mid_sentence', true);
     }
 
+    function clearPendingSampleTimer() {
+      if (appState.sampleTimerId !== null) {
+        clearTimeout(appState.sampleTimerId);
+        appState.sampleTimerId = null;
+      }
+    }
+
     function handleDisconnect(reasonText, wasUnexpectedDrop) {
-      // Immediately stop any active audio output
+      // Immediately stop any active audio output and cancel delayed sample triggers
+      clearPendingSampleTimer();
       audioIO.stopPlayback();
       appState.wsConnected = false;
       appState.helloDone = false;
@@ -445,6 +454,7 @@
       if (appState.ws && (appState.ws.readyState === WebSocket.OPEN || appState.ws.readyState === WebSocket.CONNECTING)) {
         return;
       }
+      clearPendingSampleTimer();
       audioIO.stopPlayback();
       appState.intentionalDisconnect = false;
       appState.helloDone = false;
@@ -517,6 +527,7 @@
 
     function disconnectWebSocket(reason) {
       appState.intentionalDisconnect = true;
+      clearPendingSampleTimer();
       audioIO.stopPlayback();
       const ws = appState.ws;
       appState.ws = null;
@@ -615,7 +626,10 @@
         if (msg.text) {
           messageEl.textContent = msg.text;
         }
-        addLog('rx', `<- llm [${msg.mode_label || msg.mode}] emotion=${msg.emotion} (${msg.faces_02b}/${msg.meme_02c})`);
+        const srcTag = msg.stt_source || msg.llm_source || msg.tts_source
+          ? ` [stt=${msg.stt_source || '-'}, llm=${msg.llm_source || '-'}, tts=${msg.tts_source || '-'}]`
+          : '';
+        addLog('rx', `<- llm [${msg.mode_label || msg.mode}] emotion=${msg.emotion} (${msg.faces_02b}/${msg.meme_02c})${srcTag}`);
         syncStateUI();
         return;
       }
@@ -623,9 +637,11 @@
       if (mtype === 'tts') {
         if (msg.state === 'start') {
           appState.uiSubstate = null;
-          statusEl.textContent = 'Đang nói...';
+          statusEl.textContent = msg.text_only ? 'Đang hiển thị (chưa nối TTS cục bộ)...' : 'Đang nói...';
         } else if (msg.state === 'sentence_start' && msg.text) {
-          statusEl.textContent = `Đang nói (${(msg.sentence_index || 0) + 1}/${msg.sentence_count || 1})...`;
+          statusEl.textContent = msg.text_only
+            ? `AI thật — Chỉ văn bản (${(msg.sentence_index || 0) + 1}/${msg.sentence_count || 1})`
+            : `Đang nói (${(msg.sentence_index || 0) + 1}/${msg.sentence_count || 1})...`;
         } else if (msg.state === 'stop') {
           if (msg.aborted) {
             audioIO.stopPlayback();
@@ -633,16 +649,17 @@
             statusEl.textContent = 'Đã dừng phát.';
           }
         }
-        addLog('rx', `<- tts:${msg.state}${msg.aborted ? ' (aborted)' : ''}`);
+        addLog('rx', `<- tts:${msg.state}${msg.aborted ? ' (aborted)' : ''}${msg.text_only ? ' [text-only]' : ''}`);
         syncStateUI();
         return;
       }
 
       if (mtype === 'audio_meta') {
-        const noAmp = Boolean(msg.no_amp) || chkFaultNoAmp.checked;
+        const textOnly = Boolean(msg.text_only) || !msg.audio_url;
+        const noAmp = Boolean(msg.no_amp) || chkFaultNoAmp.checked || textOnly;
         noAmpBadge.classList.toggle('hidden', !noAmp);
         audioIO.setNoAmp(noAmp);
-        if (!noAmp && appState.wsConnected) {
+        if (!noAmp && appState.wsConnected && msg.audio_url) {
           audioIO.playSampleWav(msg.audio_url, {
             turnId: msg.turn_id,
             sentenceIndex: msg.sentence_index || 0,
@@ -651,7 +668,7 @@
             noAmp: noAmp,
           });
         }
-        addLog('rx', `<- audio_meta s=${msg.sentence_index} url=${msg.audio_url} no_amp=${noAmp}`);
+        addLog('rx', `<- audio_meta s=${msg.sentence_index} url=${msg.audio_url || 'none'} tts=${msg.tts_source || '-'} no_amp=${noAmp}`);
         return;
       }
 
@@ -673,6 +690,7 @@
     function sendTextQuery(text) {
       const cleaned = String(text || '').trim();
       if (!cleaned) return;
+      clearPendingSampleTimer();
       audioIO._ensureAudioContext();
       if (!appState.wsConnected) {
         statusEl.textContent = 'Mất kết nối — Bật lại mạng để gửi lệnh.';
@@ -688,6 +706,7 @@
     }
 
     function sendAbort() {
+      clearPendingSampleTimer();
       audioIO.stopPlayback();
       if (appState.activeTurnId) {
         appState.abortedTurnIds.add(appState.activeTurnId);
@@ -740,13 +759,19 @@
         const key = btn.dataset.sample;
         const meta = SAMPLE_META[key] || SAMPLE_META.xin_chao;
         audioIO._ensureAudioContext();
-        if (!appState.wsConnected) {
+        clearPendingSampleTimer();
+        const expectedWs = appState.ws;
+        if (!appState.wsConnected || !expectedWs || expectedWs.readyState !== WebSocket.OPEN) {
           statusEl.textContent = 'Mất kết nối — Bật lại mạng để thử âm thanh mẫu.';
           return;
         }
         sendWsJson({ type: 'listen', state: 'start', mode: 'manual' });
-        setTimeout(() => {
-          if (!appState.wsConnected) return;
+        appState.sampleTimerId = setTimeout(() => {
+          appState.sampleTimerId = null;
+          syncStateUI();
+          if (!appState.wsConnected || appState.ws !== expectedWs || expectedWs.readyState !== WebSocket.OPEN) {
+            return;
+          }
           sendWsJson({
             type: 'listen',
             state: 'detect',
@@ -756,6 +781,7 @@
             pace_ms: 240,
           });
         }, 160);
+        syncStateUI();
         addLog('tx', `Thử âm thanh mẫu: ${meta.text} (${meta.url})`);
       });
     });
@@ -777,6 +803,7 @@
 
     function startPtt() {
       if (appState.pttActive || !appState.wsConnected) return;
+      clearPendingSampleTimer();
       audioIO._ensureAudioContext();
       appState.pttActive = true;
       btnPtt.classList.add('recording');
@@ -795,8 +822,9 @@
       sendWsJson({
         type: 'listen',
         state: 'detect',
-        text: typed || 'Xin chào',
-        sample_hint: typed ? undefined : 'xin_chao',
+        text: typed,
+        ptt: true,
+        sample_hint: (typed || appState.aiMode === 'real') ? undefined : 'xin_chao',
         mode: appState.aiMode,
         scene_id: sceneSelect.value,
         pace_ms: 240,
@@ -806,7 +834,8 @@
     btnPtt.addEventListener('pointerdown', async (e) => {
       e.preventDefault();
       if (audioIO.micStatus !== 'active') {
-        await audioIO.enableMic();
+        const res = await audioIO.enableMic();
+        if (res && res.cancelled) return;
       }
       startPtt();
     });
@@ -826,6 +855,7 @@
     });
 
     btnAskVision.addEventListener('click', () => {
+      clearPendingSampleTimer();
       audioIO._ensureAudioContext();
       if (!appState.wsConnected) {
         statusEl.textContent = 'Mất kết nối — Bật lại mạng để gửi yêu cầu thị giác.';
@@ -856,6 +886,7 @@
     });
 
     btnSnapWebcam.addEventListener('click', () => {
+      clearPendingSampleTimer();
       audioIO._ensureAudioContext();
       const b64 = audioIO.captureWebcamSnapshot();
       if (!b64) {

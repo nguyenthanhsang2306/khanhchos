@@ -16,7 +16,7 @@ All variants enable:
 - 16 MB QIO Flash + 8 MB Octal (OPI) PSRAM + `partitions/v2/16m.csv`
 - `CONFIG_LCD_ST7789_240X240=y`
 - `CONFIG_LANGUAGE_VI_VN=y`
-- `CONFIG_OTA_URL=""` (**OTA disabled by default**)
+- `CONFIG_OTA_URL=""` (**OTA disabled by default**; for local demo WebSocket provisioning with `services/demo_server.py`, start the server bound to LAN via `.\run.ps1 demo -BindHost 0.0.0.0 -Port 8765`, and set `CONFIG_OTA_URL="http://<PC_LAN_IP>:8765/api/ota"` in `sdkconfig` or provision via Wi-Fi portal so `/api/ota` returns `websocket.url = "ws://<PC_LAN_IP>:8765/xiaozhi/v1/"`)
 
 ---
 

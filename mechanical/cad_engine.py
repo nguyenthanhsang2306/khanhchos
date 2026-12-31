@@ -102,19 +102,40 @@ def aabb_overlap_and_distance(a: AABB, b: AABB) -> tuple[float, float]:
     return round(vol, 4), round(dist, 4)
 
 
+CALIPER_EXEMPT_PART_PATHS = frozenset({
+    "parts.P05.active_area_width_x",
+    "parts.P05.active_area_height_z",
+    "parts.P06.wifi_antenna_width_x",
+})
+
+
+def _requires_caliper_verification(path: str) -> bool:
+    if not path.startswith("parts.P0") and not path.startswith("parts.P1"):
+        return False
+    # P01..P04 are 3D-printed enclosure CAD parts; P05..P10 are physical hardware modules
+    part_id = path.split(".", 2)[1] if "." in path else ""
+    if part_id not in {"P05", "P06", "P07", "P08", "P09", "P10"}:
+        return False
+    return path not in CALIPER_EXEMPT_PART_PATHS
+
+
 def collect_unmeasured_fields(node: Any, prefix: str = "") -> list[dict[str, Any]]:
-    """Recursively find all parameter dicts still marked ESTIMATED_UNMEASURED."""
+    """Recursively find all parameters still unverified (ESTIMATED_UNMEASURED or physical module dims without CALIPER_VERIFIED)."""
     found: list[dict[str, Any]] = []
     if isinstance(node, dict):
-        if node.get("verification_status") == "ESTIMATED_UNMEASURED":
-            found.append(
-                {
-                    "path": prefix,
-                    "value_mm": node.get("value_mm"),
-                    "tolerance_mm": node.get("tolerance_mm"),
-                    "source": node.get("source", ""),
-                }
-            )
+        if "value_mm" in node:
+            status = str(node.get("verification_status", ""))
+            needs_caliper = _requires_caliper_verification(prefix)
+            if status == "ESTIMATED_UNMEASURED" or (needs_caliper and status != "CALIPER_VERIFIED"):
+                found.append(
+                    {
+                        "path": prefix,
+                        "value_mm": node.get("value_mm"),
+                        "tolerance_mm": node.get("tolerance_mm"),
+                        "verification_status": status,
+                        "source": node.get("source", ""),
+                    }
+                )
         for key, val in node.items():
             child_path = f"{prefix}.{key}" if prefix else key
             found.extend(collect_unmeasured_fields(val, child_path))

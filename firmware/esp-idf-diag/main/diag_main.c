@@ -21,6 +21,7 @@
 #include "sdkconfig.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
@@ -189,25 +190,53 @@ static const uint8_t *find_glyph(char code) {
     return DIAG_FONT[0].cols;
 }
 
+static SemaphoreHandle_t s_lcd_trans_done_sem = NULL;
+static uint16_t *s_lcd_line_buf = NULL;
+
+static bool IRAM_ATTR lcd_on_color_trans_done(
+    esp_lcd_panel_io_handle_t panel_io,
+    esp_lcd_panel_io_event_data_t *edata,
+    void *user_ctx) {
+    (void)panel_io;
+    (void)edata;
+    BaseType_t high_task_awoken = pdFALSE;
+    SemaphoreHandle_t sem = (SemaphoreHandle_t)user_ctx;
+    if (sem != NULL) {
+        xSemaphoreGiveFromISR(sem, &high_task_awoken);
+    }
+    return high_task_awoken == pdTRUE;
+}
+
 static esp_err_t lcd_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color_be) {
-    uint16_t line_buf[DIAG_LCD_W];
+    if (s_lcd_line_buf == NULL || s_lcd_trans_done_sem == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
     if (w > DIAG_LCD_W) {
         w = DIAG_LCD_W;
     }
+    if (w == 0 || h == 0) {
+        return ESP_OK;
+    }
     for (uint16_t i = 0; i < w; ++i) {
-        line_buf[i] = color_be;
+        s_lcd_line_buf[i] = color_be;
     }
     for (uint16_t row = 0; row < h; ++row) {
-        esp_err_t err = esp_lcd_panel_draw_bitmap(s_lcd_panel, x, y + row, x + w, y + row + 1, line_buf);
+        // Clear any leftover signal before launching asynchronous SPI DMA draw
+        xSemaphoreTake(s_lcd_trans_done_sem, 0);
+        esp_err_t err = esp_lcd_panel_draw_bitmap(s_lcd_panel, x, y + row, x + w, y + row + 1, s_lcd_line_buf);
         if (err != ESP_OK) {
             return err;
+        }
+        if (xSemaphoreTake(s_lcd_trans_done_sem, pdMS_TO_TICKS(500)) != pdTRUE) {
+            ESP_LOGE(TAG, "Timed out waiting for ST7789 SPI DMA color transfer completion");
+            return ESP_ERR_TIMEOUT;
         }
     }
     return ESP_OK;
 }
 
-static void lcd_draw_banner(uint16_t x0, uint16_t y0, const char *encoded_text,
-                            uint8_t scale, uint16_t fg_be, uint16_t bg_be) {
+static esp_err_t lcd_draw_banner(uint16_t x0, uint16_t y0, const char *encoded_text,
+                                 uint8_t scale, uint16_t fg_be, uint16_t bg_be) {
     size_t len = strlen(encoded_text);
     for (size_t idx = 0; idx < len; ++idx) {
         const uint8_t *cols = find_glyph(encoded_text[idx]);
@@ -215,16 +244,33 @@ static void lcd_draw_banner(uint16_t x0, uint16_t y0, const char *encoded_text,
         for (int col = 0; col < 5; ++col) {
             for (int row = 0; row < 7; ++row) {
                 uint16_t color = (cols[col] & (1U << row)) ? fg_be : bg_be;
-                lcd_fill_rect((uint16_t)(cx + col * scale), (uint16_t)(y0 + row * scale),
-                              scale, scale, color);
+                esp_err_t err = lcd_fill_rect((uint16_t)(cx + col * scale), (uint16_t)(y0 + row * scale),
+                                              scale, scale, color);
+                if (err != ESP_OK) {
+                    return err;
+                }
             }
         }
     }
+    return ESP_OK;
 }
 
 static esp_err_t lcd_ensure_init(void) {
     if (s_lcd_panel != NULL) {
         return ESP_OK;
+    }
+    if (s_lcd_trans_done_sem == NULL) {
+        s_lcd_trans_done_sem = xSemaphoreCreateBinary();
+        if (s_lcd_trans_done_sem == NULL) {
+            return ESP_ERR_NO_MEM;
+        }
+    }
+    if (s_lcd_line_buf == NULL) {
+        s_lcd_line_buf = (uint16_t *)heap_caps_malloc(
+            DIAG_LCD_W * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+        if (s_lcd_line_buf == NULL) {
+            return ESP_ERR_NO_MEM;
+        }
     }
     spi_bus_config_t buscfg = {
         .mosi_io_num = DIAG_LCD_SDA_GPIO,
@@ -245,6 +291,8 @@ static esp_err_t lcd_ensure_init(void) {
         .spi_mode = 0,
         .pclk_hz = s_lcd_clk_hz,
         .trans_queue_depth = 10,
+        .on_color_trans_done = lcd_on_color_trans_done,
+        .user_ctx = s_lcd_trans_done_sem,
         .lcd_cmd_bits = 8,
         .lcd_param_bits = 8,
     };
@@ -287,7 +335,11 @@ static void run_lcd_test(void) {
 
     for (int i = 0; i < 5; ++i) {
         int64_t t0 = esp_timer_get_time();
-        lcd_fill_rect(0, 0, DIAG_LCD_W, DIAG_LCD_H, colors[i]);
+        esp_err_t err = lcd_fill_rect(0, 0, DIAG_LCD_W, DIAG_LCD_H, colors[i]);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "LCD fill %s failed: %s", names[i], esp_err_to_name(err));
+            return;
+        }
         int64_t dt_ms = (esp_timer_get_time() - t0) / 1000;
         ESP_LOGI(TAG, "LCD fill %s @ %" PRIu32 " Hz -> %" PRId64 " ms (inv=%d, off=%d,%d)",
                  names[i], s_lcd_clk_hz, dt_ms, s_lcd_invert ? 1 : 0, s_lcd_off_x, s_lcd_off_y);
@@ -298,21 +350,21 @@ static void run_lcd_test(void) {
     uint16_t black = rgb565_be(0, 0, 0);
     uint16_t white = rgb565_be(255, 255, 255);
     uint16_t cyan = rgb565_be(0, 230, 255);
-    lcd_fill_rect(0, 0, DIAG_LCD_W, DIAG_LCD_H, black);
-    lcd_fill_rect(0, 0, DIAG_LCD_W, 2, white);
-    lcd_fill_rect(0, DIAG_LCD_H - 2, DIAG_LCD_W, 2, white);
-    lcd_fill_rect(0, 0, 2, DIAG_LCD_H, white);
-    lcd_fill_rect(DIAG_LCD_W - 2, 0, 2, DIAG_LCD_H, white);
-
-    lcd_fill_rect(4, 4, 24, 24, rgb565_be(255, 0, 0));       // TL Red
-    lcd_fill_rect(DIAG_LCD_W - 28, 4, 24, 24, rgb565_be(0, 255, 0));    // TR Green
-    lcd_fill_rect(4, DIAG_LCD_H - 28, 24, 24, rgb565_be(0, 0, 255));    // BL Blue
-    lcd_fill_rect(DIAG_LCD_W - 28, DIAG_LCD_H - 28, 24, 24, rgb565_be(255, 255, 0)); // BR Yellow
-
-    // Banner line 1: "KHANHCHOS V1695"
-    lcd_draw_banner(30, 86, "KHANHCHOS V1695", 2, white, black);
-    // Banner line 2: "TIẾNG VIỆT" using custom encoded diacritic glyphs \x01='Ế', \x02='Ệ'
-    lcd_draw_banner(60, 118, "TI\x01NG VI\x02T", 2, cyan, black);
+    esp_err_t b_err = lcd_fill_rect(0, 0, DIAG_LCD_W, DIAG_LCD_H, black);
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(0, 0, DIAG_LCD_W, 2, white);
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(0, DIAG_LCD_H - 2, DIAG_LCD_W, 2, white);
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(0, 0, 2, DIAG_LCD_H, white);
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(DIAG_LCD_W - 2, 0, 2, DIAG_LCD_H, white);
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(4, 4, 24, 24, rgb565_be(255, 0, 0));       // TL Red
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(DIAG_LCD_W - 28, 4, 24, 24, rgb565_be(0, 255, 0));    // TR Green
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(4, DIAG_LCD_H - 28, 24, 24, rgb565_be(0, 0, 255));    // BL Blue
+    if (b_err == ESP_OK) b_err = lcd_fill_rect(DIAG_LCD_W - 28, DIAG_LCD_H - 28, 24, 24, rgb565_be(255, 255, 0)); // BR Yellow
+    if (b_err == ESP_OK) b_err = lcd_draw_banner(30, 86, "KHANHCHOS V1695", 2, white, black);
+    if (b_err == ESP_OK) b_err = lcd_draw_banner(60, 118, "TI\x01NG VI\x02T", 2, cyan, black);
+    if (b_err != ESP_OK) {
+        ESP_LOGE(TAG, "LCD corner/banner draw failed: %s", esp_err_to_name(b_err));
+        return;
+    }
     ESP_LOGI(TAG, "LCD 4-corner border + Vietnamese banner rendered.");
 }
 
@@ -363,7 +415,8 @@ static void run_mic_test(bool use_right_slot) {
 
     while (total < target_samples) {
         size_t bytes_read = 0;
-        esp_err_t err = i2s_channel_read(rx_chan, buf, sizeof(buf), &bytes_read, pdMS_TO_TICKS(500));
+        // ESP-IDF i2s_channel_read takes timeout in milliseconds directly (not FreeRTOS ticks).
+        esp_err_t err = i2s_channel_read(rx_chan, buf, sizeof(buf), &bytes_read, 500);
         if (err != ESP_OK || bytes_read == 0) {
             ESP_LOGW(TAG, "i2s_channel_read timeout/err: %s", esp_err_to_name(err));
             break;
@@ -444,20 +497,40 @@ static void run_amp_test(void) {
     uint32_t sample_idx = 0;
 
     // 40 chunks * 240 samples = 9600 samples = 400 ms
+    bool tx_ok = true;
     for (int c = 0; c < 40; ++c) {
         for (int i = 0; i < 240; ++i) {
             chunk[i] = (int16_t)(amp * sinf(two_pi_f_over_fs * (float)sample_idx++));
         }
         size_t written = 0;
-        i2s_channel_write(tx_chan, chunk, sizeof(chunk), &written, pdMS_TO_TICKS(200));
+        // ESP-IDF i2s_channel_write takes timeout_ms directly in milliseconds.
+        esp_err_t w_err = i2s_channel_write(tx_chan, chunk, sizeof(chunk), &written, 200);
+        if (w_err != ESP_OK || written != sizeof(chunk)) {
+            ESP_LOGW(TAG, "MAX98357A I2S write error/short write chunk=%d err=%s written=%u/%u",
+                     c, esp_err_to_name(w_err), (unsigned)written, (unsigned)sizeof(chunk));
+            tx_ok = false;
+            break;
+        }
     }
 
     memset(chunk, 0, sizeof(chunk));
-    size_t written = 0;
-    i2s_channel_write(tx_chan, chunk, sizeof(chunk), &written, pdMS_TO_TICKS(100));
+    for (int tail = 0; tail < 6; ++tail) {
+        size_t written = 0;
+        esp_err_t s_err = i2s_channel_write(tx_chan, chunk, sizeof(chunk), &written, 100);
+        if (s_err != ESP_OK || written != sizeof(chunk)) {
+            tx_ok = false;
+            break;
+        }
+    }
+    // Wait >= 100 ms so queued TX DMA descriptors drain completely before disabling I2S1.
+    vTaskDelay(pdMS_TO_TICKS(100));
     i2s_channel_disable(tx_chan);
     i2s_del_channel(tx_chan);
-    ESP_LOGI(TAG, "MAX98357A tone finished; TX channel disabled cleanly.");
+    if (tx_ok) {
+        ESP_LOGI(TAG, "MAX98357A tone finished & drained; TX channel disabled cleanly.");
+    } else {
+        ESP_LOGW(TAG, "MAX98357A tone ended with incomplete TX write; TX channel disabled.");
+    }
 #else
     ESP_LOGI(TAG, "[NO-AMP SUBTITLE] Speaker TX disabled (CONFIG_KHANHCHOS_DIAG_ENABLE_AMP=n; GPIO39/40/48 untouched).");
 #endif

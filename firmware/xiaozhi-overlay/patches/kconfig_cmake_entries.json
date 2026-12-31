@@ -28,7 +28,7 @@
       "        bool \"Enable OV2640 DVP Camera (Lab / Provisional D0-D7)\"",
       "        default n",
       "        help",
-      "            Enable on-demand OV2640 DVP camera initialization (GPIO4-13, 15-18).",
+      "            Enable OV2640 DVP camera in LAB-ONLY builds (initialized during board/MCP setup for on-demand snapshots; GPIO4-13, 15-18).",
       "            Keep disabled until PCB V1695 D0-D7 mapping is verified (GAP-02).",
       "endmenu"
     ]
@@ -39,10 +39,10 @@
     "preferred_dir_var": "BOARD_DIR",
     "legacy_dir_var": "BOARD_TYPE",
     "font_entries": [
-      "set(BUILTIN_TEXT_FONT font_puhui_basic_16_4)",
-      "set(BUILTIN_ICON_FONT font_awesome_16_4)",
-      "set(DEFAULT_EMOJI_COLLECTION twemoji_64)"
+      "set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)",
+      "set(BUILTIN_ICON_FONT font_material_symbols_16_4)",
+      "set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)"
     ],
-    "vietnamese_font_note": "CONFIG_LANGUAGE_VI_VN=y compiles main/assets/locales/vi-VN/language.json; BUILTIN_TEXT_FONT font_puhui_basic_16_4 provides 240x240 built-in fallback glyphs while full Vietnamese diacritics in dynamic LLM replies are loaded from the assets partition (partitions/v2/16m.csv / font_puhui_common)."
+    "vietnamese_font_note": "CONFIG_LANGUAGE_VI_VN=y compiles main/assets/locales/vi-VN/language.json; BUILTIN_TEXT_FONT font_noto_sans_basic_16_4 + font_material_symbols_16_4 + noto-color-emoji_64 match pinned 78/xiaozhi-esp32@e954b6b3 xiaozhi-fonts 2.x symbols, while full Vietnamese glyphs in dynamic LLM replies are loaded from the assets partition."
   }
 }

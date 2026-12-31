@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from contextlib import suppress
 import hashlib
 import json
 import os
@@ -294,10 +295,14 @@ async def read_ws_frame(
     length = b2 & 0x7F
     if length == 126:
         length = struct.unpack("!H", await reader.readexactly(2))[0]
+        if length < 126:
+            raise WebSocketProtocolError(f"Non-canonical 16-bit payload length {length} (< 126)")
     elif length == 127:
         length = struct.unpack("!Q", await reader.readexactly(8))[0]
         if length >> 63:
             raise WebSocketProtocolError("64-bit payload length has MSB set")
+        if length < 65536:
+            raise WebSocketProtocolError(f"Non-canonical 64-bit payload length {length} (< 65536)")
 
     if opcode >= 0x8 and (not fin or length > 125):
         raise WebSocketProtocolError("Control frame must not be fragmented or > 125 bytes")
@@ -333,14 +338,17 @@ class WebSocketConnection:
         self.raw_headers: Dict[str, str] = dict(headers or {})
         self.max_message_bytes = max_message_bytes
         self._write_lock = asyncio.Lock()
+        self._reader_active = False
+        self._reader_idle = asyncio.Event()
+        self._reader_idle.set()
+        self._in_flight_read: Optional[asyncio.Task[Tuple[bool, int, bytes]]] = None
         self._closed = False
         self._close_sent = False
         self.close_code: Optional[int] = None
         self.close_reason: str = ""
         self.last_pong_payload: Optional[bytes] = None
-        self._pong_event = asyncio.Event()
+        self._pong_waiters: Dict[bytes, List[asyncio.Event]] = {}
         self._buffered_messages: deque[Union[str, bytes]] = deque()
-        self._recv_active = False
         self._frag_opcode: Optional[int] = None
         self._frag_buf = bytearray()
 
@@ -400,21 +408,56 @@ class WebSocketConnection:
             first = False
 
     async def ping(self, payload: bytes = b"ping", timeout: float = 5.0) -> float:
-        """Send Ping frame and await matching Pong latency in seconds."""
+        """Send Ping frame and await matching Pong latency in seconds without concurrent StreamReader access."""
         import time
 
-        self._pong_event.clear()
+        expected = bytes(payload[:125])
+        ev = asyncio.Event()
+        self._pong_waiters.setdefault(expected, []).append(ev)
         t0 = time.monotonic()
-        await self._send_raw_frame(OP_PING, payload[:125], fin=True)
-        if self._recv_active:
-            await asyncio.wait_for(self._pong_event.wait(), timeout=timeout)
-        else:
-            await asyncio.wait_for(self._read_loop(stop_on_pong=True), timeout=timeout)
-        return time.monotonic() - t0
+        deadline = t0 + timeout
+        try:
+            await self._send_raw_frame(OP_PING, expected, fin=True)
+            while not ev.is_set():
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    raise asyncio.TimeoutError()
+                if not self._reader_active:
+                    self._reader_active = True
+                    self._reader_idle.clear()
+                    try:
+                        if not ev.is_set():
+                            await asyncio.wait_for(self._read_until(stop_event=ev), timeout=rem)
+                    finally:
+                        self._reader_active = False
+                        self._reader_idle.set()
+                else:
+                    ev_task = asyncio.create_task(ev.wait())
+                    idle_task = asyncio.create_task(self._reader_idle.wait())
+                    try:
+                        done, pending = await asyncio.wait(
+                            {ev_task, idle_task},
+                            timeout=rem,
+                            return_when=asyncio.FIRST_COMPLETED,
+                        )
+                    finally:
+                        for t in (ev_task, idle_task):
+                            if not t.done():
+                                t.cancel()
+                                with suppress(asyncio.CancelledError):
+                                    await t
+                    if not done:
+                        raise asyncio.TimeoutError()
+            return time.monotonic() - t0
+        finally:
+            waiters = self._pong_waiters.get(expected)
+            if waiters and ev in waiters:
+                waiters.remove(ev)
+                if not waiters:
+                    del self._pong_waiters[expected]
 
     async def send_ping(self, payload: bytes = b"ping") -> None:
         """Send Ping frame without blocking on Pong (for concurrent reader loops)."""
-        self._pong_event.clear()
         await self._send_raw_frame(OP_PING, payload[:125], fin=True)
 
     async def close(self, code: int = 1000, reason: str = "") -> None:
@@ -435,105 +478,135 @@ class WebSocketConnection:
             self._closed = True
             self.close_code = code
             self.close_reason = reason
+            if self._in_flight_read is not None and not self._in_flight_read.done():
+                self._in_flight_read.cancel()
+                with suppress(BaseException):
+                    await self._in_flight_read
+            self._in_flight_read = None
             try:
                 self._writer.close()
                 await self._writer.wait_closed()
             except Exception:
                 pass
 
-    async def _read_loop(self, *, stop_on_pong: bool) -> Optional[Union[str, bytes]]:
-        """Read frames, handling control frames and fragmentation reassembly."""
-        self._recv_active = True
-        try:
-            while True:
-                try:
-                    fin, opcode, payload = await read_ws_frame(
+    async def _read_until(self, *, stop_event: Optional[asyncio.Event]) -> Optional[Union[str, bytes]]:
+        """Read frames under single-reader ownership, shielding in-flight reads from timeout cancellation."""
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                return None
+            if self._in_flight_read is None or self._in_flight_read.done():
+                self._in_flight_read = asyncio.create_task(
+                    read_ws_frame(
                         self._reader,
                         expect_masked=self.is_server,
                         max_payload=self.max_message_bytes,
                     )
-                except WebSocketClosed:
+                )
+            task = self._in_flight_read
+            try:
+                fin, opcode, payload = await asyncio.shield(task)
+                self._in_flight_read = None
+            except asyncio.CancelledError:
+                # Outer wait_for (e.g. ping timeout) timed out: preserve _in_flight_read intact for next reader!
+                raise
+            except WebSocketClosed:
+                self._in_flight_read = None
+                self._closed = True
+                raise
+            except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError, OSError) as exc:
+                self._in_flight_read = None
+                self._closed = True
+                raise WebSocketClosed(1006, str(exc)) from exc
+            except WebSocketProtocolError:
+                self._in_flight_read = None
+                await self.close(1002, "Protocol error")
+                raise
+
+            if opcode == OP_PING:
+                if not self._closed:
+                    await self._send_raw_frame(OP_PONG, payload, fin=True)
+                continue
+
+            if opcode == OP_PONG:
+                self.last_pong_payload = payload
+                waiters = self._pong_waiters.get(payload)
+                if waiters:
+                    for w in waiters:
+                        if not w.is_set():
+                            w.set()
+                            break
+                if stop_event is not None and stop_event.is_set():
+                    return None
+                continue
+
+            if opcode == OP_CLOSE:
+                code = 1000
+                reason = ""
+                if len(payload) >= 2:
+                    code = struct.unpack("!H", payload[:2])[0]
+                    reason = payload[2:].decode("utf-8", errors="replace")
+                self.close_code = code
+                self.close_reason = reason
+                if not self._close_sent:
+                    await self.close(code, reason)
+                else:
                     self._closed = True
-                    raise
-                except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError, OSError) as exc:
-                    self._closed = True
-                    raise WebSocketClosed(1006, str(exc)) from exc
-                except WebSocketProtocolError:
-                    await self.close(1002, "Protocol error")
-                    raise
+                raise WebSocketClosed(code, reason)
 
-                if opcode == OP_PING:
-                    if not self._closed:
-                        await self._send_raw_frame(OP_PONG, payload, fin=True)
-                    continue
-
-                if opcode == OP_PONG:
-                    self.last_pong_payload = payload
-                    self._pong_event.set()
-                    if stop_on_pong:
-                        return None
-                    continue
-
-                if opcode == OP_CLOSE:
-                    code = 1000
-                    reason = ""
-                    if len(payload) >= 2:
-                        code = struct.unpack("!H", payload[:2])[0]
-                        reason = payload[2:].decode("utf-8", errors="replace")
-                    self.close_code = code
-                    self.close_reason = reason
-                    if not self._close_sent:
-                        await self.close(code, reason)
-                    else:
-                        self._closed = True
-                    raise WebSocketClosed(code, reason)
-
-                completed: Optional[Union[str, bytes]] = None
-                if opcode in (OP_TEXT, OP_BINARY):
-                    if self._frag_opcode is not None:
-                        await self.close(1002, "Expected continuation frame")
-                        raise WebSocketProtocolError("Unexpected data frame during fragmented message")
-                    if fin:
-                        completed = payload.decode("utf-8") if opcode == OP_TEXT else payload
-                    else:
-                        self._frag_opcode = opcode
-                        self._frag_buf.clear()
-                        self._frag_buf.extend(payload)
-                        continue
-                elif opcode == OP_CONTINUATION:
-                    if self._frag_opcode is None:
-                        await self.close(1002, "Unexpected continuation frame")
-                        raise WebSocketProtocolError("Continuation frame without initial frame")
-                    if len(self._frag_buf) + len(payload) > self.max_message_bytes:
-                        await self.close(1009, "Message too big")
-                        raise WebSocketProtocolError("Fragmented message exceeds max_message_bytes")
+            completed: Optional[Union[str, bytes]] = None
+            if opcode in (OP_TEXT, OP_BINARY):
+                if self._frag_opcode is not None:
+                    await self.close(1002, "Expected continuation frame")
+                    raise WebSocketProtocolError("Unexpected data frame during fragmented message")
+                if fin:
+                    completed = payload.decode("utf-8") if opcode == OP_TEXT else payload
+                else:
+                    self._frag_opcode = opcode
+                    self._frag_buf.clear()
                     self._frag_buf.extend(payload)
-                    if fin:
-                        data = bytes(self._frag_buf)
-                        orig_op = self._frag_opcode
-                        self._frag_opcode = None
-                        self._frag_buf.clear()
-                        completed = data.decode("utf-8") if orig_op == OP_TEXT else data
-                    else:
-                        continue
+                    continue
+            elif opcode == OP_CONTINUATION:
+                if self._frag_opcode is None:
+                    await self.close(1002, "Unexpected continuation frame")
+                    raise WebSocketProtocolError("Continuation frame without initial frame")
+                if len(self._frag_buf) + len(payload) > self.max_message_bytes:
+                    await self.close(1009, "Message too big")
+                    raise WebSocketProtocolError("Fragmented message exceeds max_message_bytes")
+                self._frag_buf.extend(payload)
+                if fin:
+                    data = bytes(self._frag_buf)
+                    orig_op = self._frag_opcode
+                    self._frag_opcode = None
+                    self._frag_buf.clear()
+                    completed = data.decode("utf-8") if orig_op == OP_TEXT else data
                 else:
-                    await self.close(1002, f"Unsupported opcode {opcode}")
-                    raise WebSocketProtocolError(f"Unsupported opcode: 0x{opcode:x}")
+                    continue
+            else:
+                await self.close(1002, f"Unsupported opcode {opcode}")
+                raise WebSocketProtocolError(f"Unsupported opcode: 0x{opcode:x}")
 
-                if stop_on_pong:
-                    self._buffered_messages.append(completed)
-                else:
-                    return completed
-        finally:
-            self._recv_active = False
+            if stop_event is not None:
+                self._buffered_messages.append(completed)
+                if stop_event.is_set():
+                    return None
+            else:
+                return completed
 
     async def recv(self) -> Union[str, bytes]:
         """Receive next complete text (str) or binary (bytes) WebSocket message."""
-        if self._buffered_messages:
-            return self._buffered_messages.popleft()
-        msg = await self._read_loop(stop_on_pong=False)
-        assert msg is not None
-        return msg
+        while self._reader_active:
+            await self._reader_idle.wait()
+        self._reader_active = True
+        self._reader_idle.clear()
+        try:
+            if self._buffered_messages:
+                return self._buffered_messages.popleft()
+            msg = await self._read_until(stop_event=None)
+            assert msg is not None
+            return msg
+        finally:
+            self._reader_active = False
+            self._reader_idle.set()
 
     async def recv_json(self) -> Any:
         msg = await self.recv()
@@ -702,6 +775,15 @@ async def connect_websocket(
         if actual_accept != expected_accept:
             raise WebSocketProtocolError(
                 f"Invalid Sec-WebSocket-Accept: expected={expected_accept}, actual={actual_accept}"
+            )
+        if resp_headers.get("upgrade", "").lower() != "websocket":
+            raise WebSocketProtocolError(
+                f"Invalid or missing Upgrade: websocket header ({resp_headers.get('upgrade')!r})"
+            )
+        conn_tokens = {tok.strip().lower() for tok in resp_headers.get("connection", "").split(",") if tok.strip()}
+        if "upgrade" not in conn_tokens:
+            raise WebSocketProtocolError(
+                f"Invalid or missing Connection: Upgrade header ({resp_headers.get('connection')!r})"
             )
 
         return WebSocketConnection(reader, writer, is_server=False, path=path, headers=resp_headers)

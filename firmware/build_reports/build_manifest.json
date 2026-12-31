@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
-  "generated_utc": "2026-12-30T21:46:11.551239+00:00",
-  "mode": "full-build",
+  "generated_utc": "2026-12-31T08:01:07.190175+00:00",
+  "mode": "arduino-only",
   "upstream_sha": "e954b6b32bab1eb660df8a96919494d849d1dcba",
   "checks": {
     "overlay_validation": {
@@ -350,7 +350,7 @@
         "binaries": [
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.bin",
-            "sha256": "a064649d84ad1fd73ae36aa73046a5e1dde64ee636e96972169426145a49ae52"
+            "sha256": "d21ed7d1382d0e1d01a846dda88a671964d21fa6dc0b91b7411489e1d828aaa7"
           },
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.bootloader.bin",
@@ -358,7 +358,7 @@
           },
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.merged.bin",
-            "sha256": "4d2f84fd4f4a5bb6e45681dcb400b400f678e5a83a46a7e92b6cf257c1691a5a"
+            "sha256": "f19472a065b1f00bde98cc47d0f29125632f94a3d80a7e61e40bc2067e04e351"
           },
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\03_inmp441_test_out\\03_inmp441_test.ino.partitions.bin",
@@ -390,7 +390,7 @@
         "binaries": [
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.bin",
-            "sha256": "a302ef8515a75dca4fde7ec8019636412d26ea24bd47850f5e24c6fad1ede735"
+            "sha256": "37ed00b1bdd0b742cefc14156915746a9c29cf53d56d3acafe7d8580df774e97"
           },
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.bootloader.bin",
@@ -398,7 +398,7 @@
           },
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.merged.bin",
-            "sha256": "8cc641519e2c78e469ea08dd2f5a630fccfc57d7fc1468bf571e8eed9ea90035"
+            "sha256": "e9dd192f1eb97fd649421ad2146cfae95ccbc48db241c5ea2fa360b6c9e9b297"
           },
           {
             "path": "C:\\Users\\NGUYEN~1\\AppData\\Local\\Temp\\khanhchos_build\\arduino\\04_max98357a_test_out\\04_max98357a_test.ino.partitions.bin",

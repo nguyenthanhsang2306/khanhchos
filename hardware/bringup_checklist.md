@@ -121,7 +121,7 @@
 ## Stage 5 — Kiểm thử độc lập ampli `MAX98357A` + Loa `3525 8 Ω 2 W` *(I²S1 Simplex TX)*
 
 - **Trạng thái hiện tại:** ⛔ **BỊ CHẶN (`GAP-03` — Chưa mua `MAX98357A` `P10` và dây `22–24 AWG` `A01`)**
-- **Dụng cụ:** Ampli `MAX98357A` (`P10`), loa `3525 8 Ω 2 W` (`P09`), dây `22–24 AWG` (`A01`) cho `VIN/GND` & loa, tụ lọc `100 µF + 0.1 µF` (`A07`), jumper tạm cho tín hiệu I²S, VOM, nguồn USB có khả năng cấp ≥ `500–900 mA` (khuyên dùng cổng USB 3.0 hoặc hub có nguồn).
+- **Dụng cụ:** Ampli `MAX98357A` (`P10`), loa `3525 8 Ω 2 W` (`P09`), dây `22–24 AWG` (`A01`) cho `VIN/GND` & loa, tụ lọc `100 µF + 0.1 µF` (`A07`), jumper tạm cho tín hiệu I²S, VOM, nguồn USB có khả năng cấp ≥ `1.0–2.0 A` *(hub USB có nguồn ngoài / adapter 5V ổn áp; lưu ý cổng USB 3.0 trên PC vẫn chỉ bảo đảm `500 mA` cho cầu `CH343P` USB 2.0 Full-Speed trước đỉnh `686.4 mA`)*.
 - **Điều kiện tiên quyết:** Đạt `Stage 0–2`, đã có đủ `P10` và `A01`. Kiểm tra VOM giữa `VIN–GND` và `OUT+–OUT-` không chập.
 - **Đấu dây khóa (`pcb_v1695_locked`):**
   - `VIN -> 5V` (dây `22–24 AWG`, gắn tụ `100 µF + 0.1 µF` sát `VIN/GND`) | `GND -> GND` (`22–24 AWG`)
@@ -154,7 +154,7 @@
   - **Pha 6B (Tích hợp tăng dần — Incremental Concurrency):**
     1. Bật `ST7789 (40 MHz)` + `INMP441 (I²S0 16 kHz)` → kiểm tra không mất gói âm thanh, không sọc màn hình.
     2. Thêm `MAX98357A (I²S1 24 kHz)` → kiểm tra phát/thu song song (simplex 2 port độc lập, `GPIO48` đã tắt RGB LED), đo lại `5V` & `3V3`.
-    3. Thêm `OV2640` chụp theo yêu cầu (on-demand) + Wi-Fi → theo dõi nhiệt độ `1117C 33` và biên độ sụt áp `5V` (`475 mA` budget trên USB 2.0; khuyên dùng nguồn USB 3.0 / `5V 2A` chuẩn khi tích hợp đầy đủ).
+    3. Thêm `OV2640` chụp theo yêu cầu (on-demand) + Wi-Fi → theo dõi nhiệt độ `1117C 33` và biên độ sụt áp `5V` (đỉnh dự kiến Chế độ C lên tới `806.4 mA`, vượt `500 mA` của cổng USB máy tính chuẩn kể cả USB 3.0 qua `CH343P` Full-Speed; **bắt buộc dùng hub USB có nguồn ngoài hoặc adapter `5 V >= 1.5–2 A`** khi chạy tích hợp đầy đủ).
 - **Tiêu chí ĐẠT (`PASS`):**
   - Probe SCCB ra đúng ID `OV2640`, chụp đủ `100/100` (hoặc `>= 98/100`) khung `QVGA JPEG` đúng màu sắc (không sọc hoán vị `D0–D7`).
   - Tổ hợp đầy đủ `ST7789 + INMP441 + MAX98357A + OV2640 (on-demand) + Wi-Fi` chạy ổn định ≥ 10 phút trên USB, `reset reason = 1`, `3V3 >= 3.15 V`, không rò rỉ heap/PSRAM.

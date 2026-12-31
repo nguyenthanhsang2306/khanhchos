@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -213,6 +214,28 @@ class TestHardwarePins(unittest.TestCase):
         item_ids = {item["bom_id"] for item in bom.get("items", [])}
         for bid in [f"P{i:02d}" for i in range(1, 11)] + [f"A{i:02d}" for i in range(1, 8)]:
             self.assertIn(bid, item_ids, f"Missing BOM item {bid}")
+
+    def test_cli_human_formatting_all_profiles_and_single_profile(self) -> None:
+        script = REPO_ROOT / "hardware" / "pin_validator.py"
+        p_all = subprocess.run(
+            [sys.executable, str(script), "--all-profiles"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(p_all.returncode, 0, p_all.stderr + "\n" + p_all.stdout)
+        self.assertIn("SUMMARY: suite_passed=True", p_all.stdout)
+        self.assertIn("Peaks  :", p_all.stdout)
+
+        p_single = subprocess.run(
+            [sys.executable, str(script), "--profile", "pcb_v1695_locked"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(p_single.returncode, 0, p_single.stderr + "\n" + p_single.stdout)
+        self.assertIn("=== [VALID (GATED)] pcb_v1695_locked ===", p_single.stdout)
+        self.assertIn("Power  :", p_single.stdout)
 
 
 if __name__ == "__main__":

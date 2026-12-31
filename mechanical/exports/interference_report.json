@@ -9,174 +9,203 @@
       "path": "parts.P05.pcb_width_x",
       "value_mm": 32.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB width (CALIPER PENDING)"
     },
     {
       "path": "parts.P05.pcb_height_z",
       "value_mm": 43.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB length incl. 8-pin header strip (CALIPER PENDING)"
     },
     {
       "path": "parts.P05.pcb_thickness_y",
       "value_mm": 4.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated LCD glass + PCB + rear U7/U6/resistor stack (CALIPER PENDING)"
     },
     {
       "path": "parts.P05.header_rear_protrusion_y",
       "value_mm": 8.0,
       "tolerance_mm": 1.0,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated rear 8-pin header / right-angle solder wire bend clearance (CALIPER PENDING)"
     },
     {
       "path": "parts.P05.active_center_z_offset_on_pcb",
       "value_mm": 2.4,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated vertical offset of active window above PCB center due to bottom 8-pin header (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.pcb_width_x",
       "value_mm": 25.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated ESP32-S3-CAM V1695 PCB width (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.pcb_length_y",
       "value_mm": 57.0,
       "tolerance_mm": 0.8,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated ESP32-S3-CAM V1695 PCB length (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.overall_thickness_z",
       "value_mm": 11.5,
       "tolerance_mm": 0.8,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated stack height incl. PCB, WROOM shield, USB-C, and bottom header pins (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.wifi_antenna_length_y",
       "value_mm": 6.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated exposed PCB meander antenna end on V1695 (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.usbc_port_spacing_x",
       "value_mm": 12.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated center-to-center spacing between USB-UART CH343P and USB-OTG receptacles (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.usbc_center_z_above_bottom",
       "value_mm": 3.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated vertical center of USB-C ports relative to P06 lower envelope (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.boot_btn_offset_x",
       "value_mm": -8.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated IO0 BOOT switch X offset relative to P06 centerline (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.reset_btn_offset_x",
       "value_mm": 8.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated EN/RST switch X offset relative to P06 centerline (CALIPER PENDING)"
     },
     {
       "path": "parts.P06.btn_offset_from_rear_y",
       "value_mm": 7.6,
       "tolerance_mm": 0.6,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated distance of BOOT/RST switches from rear USB-C PCB edge (CALIPER PENDING)"
     },
     {
       "path": "parts.P07.sensor_head_width_x",
       "value_mm": 8.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated TY-OV2640-V1.0 sensor barrel housing width (CALIPER PENDING)"
     },
     {
       "path": "parts.P07.sensor_head_height_z",
       "value_mm": 8.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated TY-OV2640-V1.0 sensor barrel housing height (CALIPER PENDING)"
     },
     {
       "path": "parts.P07.sensor_head_depth_y",
       "value_mm": 6.0,
       "tolerance_mm": 0.6,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated TY-OV2640-V1.0 head + lens protrusion (CALIPER PENDING)"
     },
     {
       "path": "parts.P07.lens_diameter",
       "value_mm": 6.8,
       "tolerance_mm": 0.4,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated OV2640 front lens barrel OD (CALIPER PENDING)"
     },
     {
       "path": "parts.P07.fpc_width_x",
       "value_mm": 8.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated 24-pin FPC ribbon width (CALIPER PENDING)"
     },
     {
       "path": "parts.P07.fpc_available_length",
       "value_mm": 22.0,
       "tolerance_mm": 2.0,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated stock TY-OV2640-V1.0 FPC ribbon length (CALIPER PENDING)"
     },
     {
       "path": "parts.P08.pcb_width_x",
       "value_mm": 14.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated INMP441 circular/square breakout board width (CALIPER PENDING)"
     },
     {
       "path": "parts.P08.pcb_depth_y",
       "value_mm": 14.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated INMP441 breakout board length (CALIPER PENDING)"
     },
     {
       "path": "parts.P08.pcb_thickness_z",
       "value_mm": 3.2,
       "tolerance_mm": 0.4,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated INMP441 PCB + MEMS cap + solder joint height (CALIPER PENDING)"
     },
     {
       "path": "parts.P09.width_x",
       "value_mm": 35.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "3525 nominal form factor 35mm width (CALIPER PENDING)"
     },
     {
       "path": "parts.P09.height_z",
       "value_mm": 25.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "3525 nominal form factor 25mm height (CALIPER PENDING)"
     },
     {
       "path": "parts.P09.depth_y",
       "value_mm": 5.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated 3525 driver total magnet-to-gasket thickness (CALIPER PENDING)"
     },
     {
       "path": "parts.P10.module_width_x",
       "value_mm": 18.0,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated MAX98357A breakout board width (NOT YET PURCHASED GAP-03, CALIPER PENDING)"
     },
     {
       "path": "parts.P10.module_height_z",
       "value_mm": 19.5,
       "tolerance_mm": 0.5,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated MAX98357A breakout board height (NOT YET PURCHASED GAP-03, CALIPER PENDING)"
     },
     {
       "path": "parts.P10.module_depth_y",
       "value_mm": 10.5,
       "tolerance_mm": 1.0,
+      "verification_status": "ESTIMATED_UNMEASURED",
       "source": "Estimated MAX98357A thickness incl. 2-pin speaker terminal block (CALIPER PENDING)"
     }
   ],

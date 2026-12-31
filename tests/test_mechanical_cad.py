@@ -1,6 +1,7 @@
 """Mechanical CAD dimensions, AABB clearance, STL release gate, and export artifact tests."""
 from __future__ import annotations
 
+import copy
 import json
 import subprocess
 import sys
@@ -155,6 +156,27 @@ class TestMechanicalCad(unittest.TestCase):
         self.assertIn("100.0 mm", pg_raw)
         self.assertIn("50.0 mm", pg_raw)
         self.assertIn("PROVISIONAL", pg_raw)
+
+    def test_stl_gate_rejects_datasheet_nominal_relabeling_bypass(self) -> None:
+        bypass_dims = copy.deepcopy(self.dims)
+        bypass_dims["all_measured_verified"] = True
+        bypass_dims["stl_release_allowed"] = True
+
+        def relabel(node: object) -> None:
+            if isinstance(node, dict):
+                if node.get("verification_status") == "ESTIMATED_UNMEASURED":
+                    node["verification_status"] = "DATASHEET_NOMINAL"
+                for v in node.values():
+                    relabel(v)
+            elif isinstance(node, list):
+                for item in node:
+                    relabel(item)
+
+        relabel(bypass_dims)
+        unverified = cad_engine.collect_unmeasured_fields(bypass_dims)
+        self.assertEqual(len(unverified), 29)
+        fake_report = cad_engine.run_engineering_checks(cad_engine.build_geometry_model(bypass_dims))
+        self.assertEqual(cad_engine.handle_stl_export(bypass_dims, fake_report), 2)
 
 
 if __name__ == "__main__":

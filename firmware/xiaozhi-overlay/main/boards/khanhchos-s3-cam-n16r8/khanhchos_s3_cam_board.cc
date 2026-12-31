@@ -207,8 +207,8 @@ public:
                 break;
             }
             for (int i = 0; i < got; ++i) {
-                // INMP441 outputs 24-bit signed MSB-aligned inside 32-bit slot.
-                const int32_t scaled = raw_buf[i] >> 14;
+                // INMP441 outputs 24-bit signed MSB-aligned inside 32-bit slot; shift by 16 preserves full-scale int16 range without premature clipping.
+                const int32_t scaled = raw_buf[i] >> 16;
                 dest[collected + i] = static_cast<int16_t>(
                     std::clamp<int32_t>(scaled, std::numeric_limits<int16_t>::min(),
                                         std::numeric_limits<int16_t>::max()));
@@ -251,6 +251,7 @@ private:
     LcdDisplay* display_ = nullptr;
 #ifdef CONFIG_KHANHCHOS_ENABLE_CAMERA
     Esp32Camera* camera_ = nullptr;
+    bool camera_init_failed_ = false;
 #endif
 
     void InitializeSpi() {
@@ -305,20 +306,24 @@ private:
     void InitializeButtons() {
         boot_button_.OnClick([this]() {
             auto& app = Application::GetInstance();
-            if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
-                ResetWifiConfiguration();
+            if (app.GetDeviceState() == kDeviceStateStarting) {
+                EnterWifiConfigMode();
+                return;
             }
             app.ToggleChatState();
         });
 
         boot_button_.OnLongPress([this]() {
-            ESP_LOGI(TAG, "BOOT long-press: resetting Wi-Fi configuration");
-            ResetWifiConfiguration();
+            ESP_LOGI(TAG, "BOOT long-press: entering Wi-Fi config mode");
+            EnterWifiConfigMode();
         });
     }
 
 #ifdef CONFIG_KHANHCHOS_ENABLE_CAMERA
     void InitializeCamera() {
+        if (camera_ != nullptr || camera_init_failed_) {
+            return;
+        }
         ESP_LOGW(TAG, "Initializing OV2640 camera in LAB mode (D0-D7 mapping is PROVISIONAL_UNVERIFIED per GAP-02)");
         camera_config_t config = {};
         config.pin_pwdn = CAM_PIN_PWDN;
@@ -348,6 +353,13 @@ private:
         config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
 
         camera_ = new Esp32Camera(config);
+        // Verify OV2640 driver actually probed sensor; Application::Initialize() queries GetCamera()
+        // at boot for MCP tool registration, so do not expose a failed driver pointer.
+        if (esp_camera_sensor_get() == nullptr) {
+            ESP_LOGE(TAG, "OV2640 esp_camera_sensor_get() is null after init (check GAP-02 D0-D7 / FPC); disabling camera");
+            camera_ = nullptr;
+            camera_init_failed_ = true;
+        }
     }
 #endif
 
@@ -356,9 +368,6 @@ public:
         InitializeSpi();
         InitializeDisplay();
         InitializeButtons();
-#ifdef CONFIG_KHANHCHOS_ENABLE_CAMERA
-        InitializeCamera();
-#endif
         ESP_LOGI(TAG, "KhanhChosS3CamBoard initialized (PCB V1695; Native USB GPIO19/20 untouched)");
     }
 
@@ -405,6 +414,9 @@ public:
 
 #ifdef CONFIG_KHANHCHOS_ENABLE_CAMERA
     Camera* GetCamera() override {
+        if (camera_ == nullptr && !camera_init_failed_) {
+            InitializeCamera();
+        }
         return camera_;
     }
 #endif
