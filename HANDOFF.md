@@ -6,10 +6,10 @@ base_branch: esp32-s3-n16r8
 work_branch: work/esp32-handoff
 status: READY
 session_id: none
-updated_utc: 2026-12-31T22:53:22Z
-last_update_kind: code_save
+updated_utc: 2026-12-31T22:53:40Z
+last_update_kind: release
 pr: #7
-tested_code_sha: current_commit
+tested_code_sha: 11c2b17b5cb253dfffe92143ff4f3b0276c231e1
 tested_code_fingerprint: tree256:6f3f43c75495d8dc
 test_status: PASS
 unblock_condition: none
