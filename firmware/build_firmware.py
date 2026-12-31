@@ -544,6 +544,14 @@ def probe_and_build_idf(check_only: bool) -> dict[str, Any]:
     return info
 
 
+def resolve_arduino_cli_path(arduino_cfg: dict[str, Any]) -> Path:
+    if sys.platform.startswith("linux"):
+        cli = shutil.which("arduino-cli")
+        if cli:
+            return Path(cli)
+    return Path(arduino_cfg["arduino_cli_path"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="KhanhChos Firmware Build & Verification Tool")
     parser.add_argument("--check-only", action="store_true", help="Run read-only offline validations and tool probes without building binaries or writing files")
@@ -555,6 +563,7 @@ def main() -> int:
 
     upstream_pin = json.loads(UPSTREAM_PIN_PATH.read_text(encoding="utf-8"))
     arduino_cfg = upstream_pin["host_tools"]["arduino_esp32"]
+    arduino_cli_path = resolve_arduino_cli_path(arduino_cfg)
 
     overlay_errors = (
         apply_overlay.validate_config_json(CONFIG_JSON_PATH)
@@ -570,19 +579,19 @@ def main() -> int:
     if args.check_only:
         arduino_res = {
             "mode": "check-only",
-            "arduino_cli_path": arduino_cfg["arduino_cli_path"],
-            "arduino_cli_exists": Path(arduino_cfg["arduino_cli_path"]).exists(),
+            "arduino_cli_path": str(arduino_cli_path),
+            "arduino_cli_exists": arduino_cli_path.exists(),
             "fqbn": arduino_cfg["fqbn"],
             "builds": [],
         }
     else:
         arduino_res = {
             "mode": "compile",
-            "arduino_cli_path": arduino_cfg["arduino_cli_path"],
-            "arduino_cli_exists": Path(arduino_cfg["arduino_cli_path"]).exists(),
+            "arduino_cli_path": str(arduino_cli_path),
+            "arduino_cli_exists": arduino_cli_path.exists(),
             "fqbn": arduino_cfg["fqbn"],
             "builds": compile_arduino_sketches(
-                Path(arduino_cfg["arduino_cli_path"]),
+                arduino_cli_path,
                 arduino_cfg["fqbn"],
                 args.sketch,
             ),

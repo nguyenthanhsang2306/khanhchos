@@ -32,6 +32,9 @@ class _StructuredResult(unittest.TextTestResult):
     def __init__(self, stream, descriptions, verbosity):
         super().__init__(stream, descriptions, verbosity)
         self.records: list[dict[str, Any]] = []
+        self.failed_methods: set[str] = set()
+        self.subtest_failures = 0
+        self.subtest_errors = 0
 
     def addSuccess(self, test):
         super().addSuccess(test)
@@ -43,11 +46,32 @@ class _StructuredResult(unittest.TextTestResult):
 
     def addFailure(self, test, err):
         super().addFailure(test, err)
+        self.failed_methods.add(test.id())
         self.records.append({"test": test.id(), "status": "FAIL", "detail": self._exc_info_to_string(err, test)})
 
     def addError(self, test, err):
         super().addError(test, err)
+        self.failed_methods.add(test.id())
         self.records.append({"test": test.id(), "status": "ERROR", "detail": self._exc_info_to_string(err, test)})
+
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err is not None:
+            is_fail = issubclass(err[0], test.failureException)
+            status = "FAIL" if is_fail else "ERROR"
+            self.failed_methods.add(test.id())
+            if is_fail:
+                self.subtest_failures += 1
+            else:
+                self.subtest_errors += 1
+            self.records.append(
+                {
+                    "test": subtest.id(),
+                    "status": status,
+                    "detail": self._exc_info_to_string(err, subtest),
+                    "is_subtest": True,
+                }
+            )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:
         "setup_skipped": setup_skip_count,
         "failures": fail_count,
         "errors": err_count,
+        "failed_methods": len(result.failed_methods),
+        "subtest_failures": result.subtest_failures,
+        "subtest_errors": result.subtest_errors,
         "overall_ok": result.wasSuccessful(),
         "results": result.records,
     }

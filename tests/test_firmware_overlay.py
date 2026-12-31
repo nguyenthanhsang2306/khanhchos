@@ -1,6 +1,7 @@
 """Firmware baseline integrity, xiaozhi-overlay validation, partition table & diag sketch tests."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
@@ -8,12 +9,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from firmware import build_firmware  # noqa: E402
+from tests import run_all  # noqa: E402
 
 OVERLAY_DIR = REPO_ROOT / "firmware" / "xiaozhi-overlay"
 if str(OVERLAY_DIR) not in sys.path:
@@ -251,6 +254,42 @@ class TestFirmwareOverlay(unittest.TestCase):
         board_cc = (OVERLAY_DIR / "main" / "boards" / "khanhchos-s3-cam-n16r8" / "khanhchos_s3_cam_board.cc").read_text(encoding="utf-8")
         self.assertIn("camera_init_failed_", board_cc)
         self.assertIn("esp_camera_sensor_get()", board_cc)
+
+    def test_resolve_arduino_cli_path_linux_variants(self) -> None:
+        cfg = {"arduino_cli_path": r"Z:\nonexistent_khanhchos\arduino-cli.exe"}
+        with mock.patch.object(sys, "platform", "linux"):
+            with mock.patch.object(build_firmware.shutil, "which", return_value="/usr/local/bin/arduino-cli"):
+                self.assertEqual(build_firmware.resolve_arduino_cli_path(cfg), Path("/usr/local/bin/arduino-cli"))
+            with mock.patch.object(build_firmware.shutil, "which", return_value="/home/user/.local/bin/arduino-cli"):
+                self.assertEqual(build_firmware.resolve_arduino_cli_path(cfg), Path("/home/user/.local/bin/arduino-cli"))
+            with mock.patch.object(build_firmware.shutil, "which", return_value=None):
+                fallback = build_firmware.resolve_arduino_cli_path(cfg)
+                self.assertEqual(fallback, Path(cfg["arduino_cli_path"]))
+                res = build_firmware.compile_arduino_sketches(fallback, "esp32:esp32:esp32s3", None)
+                self.assertEqual(res[0]["status"], "MISSING_ARDUINO_CLI")
+                self.assertEqual(res[0]["exit_code"], 1)
+
+    def test_structured_result_records_subtest_failures(self) -> None:
+        class _DummySubTest(unittest.TestCase):
+            def test_two_failing_subtests(self) -> None:
+                for label in ("first", "second"):
+                    with self.subTest(item=label):
+                        self.fail(f"boom-{label}")
+
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(_DummySubTest)
+        stream = io.StringIO()
+        runner = unittest.TextTestRunner(stream=stream, resultclass=run_all._StructuredResult)
+        res = runner.run(suite)
+
+        self.assertFalse(res.wasSuccessful())
+        self.assertEqual(len(res.failures), 2)
+        self.assertEqual(len(res.failed_methods), 1)
+        self.assertEqual(res.subtest_failures, 2)
+        self.assertEqual(res.subtest_errors, 0)
+        sub_recs = [r for r in res.records if r.get("is_subtest") and r["status"] == "FAIL"]
+        self.assertEqual(len(sub_recs), 2)
+        self.assertIn("boom-first", sub_recs[0]["detail"])
+        self.assertIn("boom-second", sub_recs[1]["detail"])
 
 
 if __name__ == "__main__":
