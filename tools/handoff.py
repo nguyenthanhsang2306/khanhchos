@@ -247,6 +247,120 @@ def get_status_porcelain(repo: Path) -> list[str]:
     return [line for line in proc.stdout.splitlines() if line]
 
 
+def _inspect_working_tree(repo: Path) -> dict[str, Any]:
+    """Parse porcelain -z status (gitignored paths are automatically excluded)."""
+    proc = run_git_bytes(repo, ["status", "--porcelain=v1", "--untracked-files=all", "-z"], check=True)
+    tokens = proc.stdout.split(b"\0")
+    staged: list[str] = []
+    unstaged: list[str] = []
+    untracked: list[str] = []
+    i = 0
+    while i < len(tokens):
+        entry = tokens[i]
+        i += 1
+        if not entry:
+            continue
+        if len(entry) < 4:
+            continue
+        x = chr(entry[0])
+        y = chr(entry[1])
+        path = entry[3:].decode("utf-8", errors="replace")
+        old_path: str | None = None
+        if x in ("R", "C") or y in ("R", "C"):
+            if i < len(tokens) and tokens[i]:
+                old_path = tokens[i].decode("utf-8", errors="replace")
+                i += 1
+        if x == "?" and y == "?":
+            untracked.append(path)
+            continue
+        if x != " ":
+            staged.append(path)
+            if old_path and old_path != path:
+                staged.append(old_path)
+        if y != " ":
+            unstaged.append(path)
+            if old_path and old_path != path and x == " ":
+                unstaged.append(old_path)
+
+    handoff_dirty = (
+        HANDOFF_FILENAME in staged
+        or HANDOFF_FILENAME in unstaged
+        or HANDOFF_FILENAME in untracked
+    )
+    dirty = bool(staged or unstaged or untracked)
+    return {
+        "staged": staged,
+        "unstaged": unstaged,
+        "untracked": untracked,
+        "handoff_dirty": handoff_dirty,
+        "dirty": dirty,
+    }
+
+
+def _assert_clean_index(repo: Path) -> None:
+    staged = get_staged_files(repo)
+    if staged:
+        raise HandoffError(
+            "OUT_OF_SCOPE_STAGED_FILES",
+            f"Index already has staged files ({', '.join(staged)}). Refusing to modify or commit them; unstage or save your work separately first.",
+            details={"staged": staged},
+        )
+
+
+def _assert_handoff_clean(repo: Path) -> dict[str, Any]:
+    wt = _inspect_working_tree(repo)
+    if wt["handoff_dirty"]:
+        raise HandoffError(
+            "LOCAL_HANDOFF_DIRTY",
+            "Local HANDOFF.md has uncommitted changes (modified, deleted, staged, or untracked). "
+            "Refusing to overwrite local HANDOFF.md; preserve your notes and apply updates via "
+            "tools/handoff.py save --session-id <SESSION_ID> ... (or --wip for WIP).",
+            details=wt,
+        )
+    return wt
+
+
+def _assert_clean_worktree_for_release(repo: Path) -> None:
+    wt = _inspect_working_tree(repo)
+    if not wt["dirty"]:
+        return
+    if wt["handoff_dirty"]:
+        raise HandoffError(
+            "LOCAL_HANDOFF_DIRTY",
+            "Local HANDOFF.md has uncommitted changes (modified, deleted, staged, or untracked). "
+            "Refusing to release or overwrite local HANDOFF.md. Preserve your notes, restore clean "
+            "HANDOFF.md, and save work properly via tools/handoff.py save --session-id <SESSION_ID> "
+            "--files <paths> --test-status PASS --test-cmd <cmd> --test-result <res> (or --wip for WIP) "
+            "before releasing.",
+            details=wt,
+        )
+    parts: list[str] = []
+    if wt["staged"]:
+        parts.append(f"staged={', '.join(wt['staged'])}")
+    if wt["unstaged"]:
+        parts.append(f"unstaged={', '.join(wt['unstaged'])}")
+    if wt["untracked"]:
+        parts.append(f"untracked={', '.join(wt['untracked'])}")
+    raise HandoffError(
+        "DIRTY_WORKTREE",
+        f"Working tree has unsaved changes ({'; '.join(parts)}). Refusing to release before saving. "
+        "Save properly with tools/handoff.py save --session-id <SESSION_ID> --files <paths> "
+        "--test-status PASS --test-cmd <cmd> --test-result <res> (or use --wip for untested WIP) "
+        "before calling release.",
+        details=wt,
+    )
+
+
+def _assert_exact_staged_files(repo: Path, expected: set[str]) -> None:
+    actual = set(get_staged_files(repo))
+    if actual != expected:
+        raise HandoffError(
+            "UNEXPECTED_STAGED_FILES",
+            f"Staged file set mismatch right before commit: expected={sorted(expected)} actual={sorted(actual)}.",
+            details={"expected": sorted(expected), "actual": sorted(actual)},
+        )
+
+
 def get_latest_code_sha(repo: Path, ref: str = "HEAD") -> str | None:
     proc = run_git(repo, ["log", "-1", "--format=%H", ref, "--", ".", f":!{HANDOFF_FILENAME}"], check=False)
     if proc.returncode != 0:
@@ -581,26 +695,85 @@ def _push_and_verify(
     branch: str,
     local_sha: str,
     expected_handoff_text: str,
+    *,
+    expected_remote_sha: str | None = None,
+    allow_create: bool = False,
 ) -> tuple[str, str | None, str]:
-    """Fast-forward push and confirm remote SHA and HANDOFF.md content.
+    """Fast-forward push with CAS lease check; never recreates deleted remote refs unless allow_create=True.
 
     Returns (sync_state, remote_sha, detail).
     """
-    push_proc = run_git(repo, ["push", remote, f"refs/heads/{branch}:refs/heads/{branch}"], check=False)
+    refspec = f"refs/heads/{branch}:refs/heads/{branch}"
+    if allow_create:
+        reachable, pre_sha, ls_err = ls_remote_branch(repo, remote, branch)
+        if not reachable:
+            return "SYNC_UNKNOWN", None, f"Pre-push ls-remote failed: {ls_err}"
+        if pre_sha is not None:
+            return (
+                "SYNC_CONFLICT",
+                pre_sha,
+                f"Remote branch {remote}/{branch} already exists at {pre_sha}; refusing to overwrite on init.",
+            )
+        lease_arg = f"--force-with-lease=refs/heads/{branch}:"
+    else:
+        if not expected_remote_sha or not SHA40_RE.match(expected_remote_sha):
+            return (
+                "REMOTE_BRANCH_MISSING",
+                None,
+                f"Missing expected remote SHA for {remote}/{branch}; refusing push that could recreate a deleted ref.",
+            )
+        if not is_ancestor(repo, expected_remote_sha, local_sha):
+            return (
+                "SYNC_CONFLICT",
+                expected_remote_sha,
+                f"Local HEAD ({local_sha}) is not a fast-forward descendant of expected remote SHA ({expected_remote_sha}).",
+            )
+        reachable, pre_sha, ls_err = ls_remote_branch(repo, remote, branch)
+        if not reachable:
+            return "SYNC_UNKNOWN", None, f"Pre-push ls-remote failed: {ls_err}"
+        if pre_sha is None:
+            return (
+                "REMOTE_BRANCH_MISSING",
+                None,
+                f"Remote branch {remote}/{branch} disappeared before push; refusing to recreate ref. Local commit preserved.",
+            )
+        if pre_sha != expected_remote_sha:
+            return (
+                "SYNC_CONFLICT",
+                pre_sha,
+                f"Remote branch {remote}/{branch} moved to {pre_sha} before push (expected {expected_remote_sha}). Local commit preserved.",
+            )
+        # Strictly fast-forward (proven by is_ancestor above), while --force-with-lease
+        # atomically rejects if remote ref was deleted or moved in the pre-push race window.
+        lease_arg = f"--force-with-lease=refs/heads/{branch}:{expected_remote_sha}"
+
+    push_proc = run_git(repo, ["push", lease_arg, remote, refspec], check=False)
     if push_proc.returncode != 0:
         err = (push_proc.stderr or push_proc.stdout).strip()
         reachable, remote_sha, ls_err = ls_remote_branch(repo, remote, branch)
         if not reachable:
             return "SYNC_UNKNOWN", None, f"Push failed ({err}); ls-remote also unreachable ({ls_err})."
+        if remote_sha is None and not allow_create:
+            return (
+                "REMOTE_BRANCH_MISSING",
+                None,
+                f"Push rejected because remote branch {remote}/{branch} is missing/deleted; ref not recreated, local commit preserved.",
+            )
         if remote_sha == local_sha:
             fproc = run_git(repo, ["fetch", "--quiet", remote, f"refs/heads/{branch}"], check=False)
             if fproc.returncode != 0:
-                return "SYNC_UNKNOWN", remote_sha, f"Push reported error, remote has SHA, fetch failed."
+                return "SYNC_UNKNOWN", remote_sha, "Push reported error, remote has SHA, fetch failed."
             rtext = read_blob(repo, "FETCH_HEAD", HANDOFF_FILENAME)
             if rtext is not None and rtext.replace("\r\n", "\n") == expected_handoff_text.replace("\r\n", "\n"):
                 return "SYNCED", remote_sha, "Remote already holds the exact commit."
             return "SYNC_UNKNOWN", remote_sha, "Remote SHA matched local SHA but content verification failed."
-        if remote_sha is not None and not is_ancestor(repo, remote_sha, local_sha):
+        if allow_create and remote_sha is not None:
+            return (
+                "SYNC_CONFLICT",
+                remote_sha,
+                f"Push rejected; remote branch {remote}/{branch} was created concurrently at {remote_sha}. Local commit preserved.",
+            )
+        if remote_sha is not None and (remote_sha != expected_remote_sha or not is_ancestor(repo, remote_sha, local_sha)):
             return "SYNC_CONFLICT", remote_sha, f"Push rejected; remote moved to {remote_sha}. Local commit preserved."
         return "LOCAL_ONLY", remote_sha, f"Push failed ({err}); commit remains local."
 
@@ -694,7 +867,7 @@ def _write_and_validate_staged(
     max_lines: int = DEFAULT_MAX_LINES,
 ) -> dict[str, Any]:
     handoff_path = repo / HANDOFF_FILENAME
-    previous = handoff_path.read_text(encoding="utf-8") if handoff_path.exists() else None
+    previous_bytes = handoff_path.read_bytes() if handoff_path.exists() else None
     handoff_path.write_text(content, encoding="utf-8", newline="\n")
     run_git(repo, ["add", "--", HANDOFF_FILENAME])
     val = validate_handoff_text(
@@ -706,10 +879,10 @@ def _write_and_validate_staged(
     )
     if not val["ok"]:
         run_git(repo, ["reset", "HEAD", "--", HANDOFF_FILENAME], check=False)
-        if previous is None:
+        if previous_bytes is None:
             handoff_path.unlink(missing_ok=True)
         else:
-            handoff_path.write_text(previous, encoding="utf-8", newline="\n")
+            handoff_path.write_bytes(previous_bytes)
         raise HandoffError(
             "VALIDATION_FAILED",
             f"Generated HANDOFF.md failed validation: {'; '.join(val['issues'])}",
@@ -922,13 +1095,177 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 def cmd_init(args: argparse.Namespace) -> int:
     repo = get_repo_root()
-    branch = args.work_branch or current_branch(repo)
+    actual_branch = current_branch(repo)
+    # H-01: Check actual checked-out branch before touching any file, index, or ref.
+    if actual_branch == "DETACHED":
+        raise HandoffError(
+            "DETACHED_HEAD",
+            "Cannot initialize HANDOFF.md from a detached HEAD. Checkout the target work branch first.",
+        )
+    if actual_branch in PROTECTED_BRANCHES:
+        raise HandoffError(
+            "PROTECTED_BRANCH",
+            f"Cannot initialize HANDOFF.md while checked out on protected branch '{actual_branch}'.",
+        )
+    branch = args.work_branch or actual_branch
     if branch in PROTECTED_BRANCHES or branch == "DETACHED":
         raise HandoffError("PROTECTED_BRANCH", f"Cannot initialize HANDOFF.md on '{branch}'.")
+    if branch != actual_branch:
+        raise HandoffError(
+            "BRANCH_MISMATCH",
+            f"Target work branch '{branch}' does not match checked-out branch '{actual_branch}'. Checkout '{branch}' first (no auto-switch).",
+        )
+    if args.base_branch == branch:
+        raise HandoffError("BASE_EQUALS_WORK_BRANCH", f"base_branch and work_branch must differ ('{branch}').")
+    if args.push and not args.commit:
+        raise HandoffError("INVALID_ARGUMENTS", "init --push requires --commit.")
+
+    # H-02: Refuse pre-staged files (including partial stages or pre-staged HANDOFF.md)
+    # without resetting, unstaging, or stashing user work.
+    _assert_clean_index(repo)
 
     handoff_path = repo / HANDOFF_FILENAME
-    if handoff_path.exists() and not args.overwrite:
-        raise HandoffError("ALREADY_EXISTS", f"{HANDOFF_FILENAME} already exists (use --overwrite to replace).")
+    from_done = bool(getattr(args, "from_done", False))
+    expected_source_sha = getattr(args, "expected_source_sha", None)
+    inherited_from_task_id: str | None = None
+    inherited_from_sha: str | None = None
+
+    if not from_done:
+        if expected_source_sha:
+            raise HandoffError("INVALID_ARGUMENTS", "--expected-source-sha requires --from-done.")
+        wt = _inspect_working_tree(repo)
+        if HANDOFF_FILENAME in wt["unstaged"]:
+            raise HandoffError(
+                "LOCAL_HANDOFF_DIRTY",
+                "Local HANDOFF.md has uncommitted modifications or deletion. Refusing to overwrite it.",
+                details=wt,
+            )
+        if handoff_path.exists():
+            raise HandoffError(
+                "ALREADY_EXISTS",
+                f"{HANDOFF_FILENAME} already exists (--overwrite cannot bypass checkpoint protection). "
+                "Use 'init --from-done --expected-source-sha <BASE_SHA> --task-id <NEW_TASK_ID> ...' "
+                "on a new work branch to start from a merged DONE checkpoint.",
+            )
+    else:
+        # H-05: Strict inheritance of a merged DONE checkpoint onto a brand-new work branch.
+        wt = _inspect_working_tree(repo)
+        if wt["handoff_dirty"]:
+            raise HandoffError(
+                "LOCAL_HANDOFF_DIRTY",
+                "Local HANDOFF.md has uncommitted changes. Refusing to replace it during init --from-done.",
+                details=wt,
+            )
+        if wt["dirty"]:
+            raise HandoffError(
+                "DIRTY_WORKTREE",
+                "Working tree is not clean. Commit/stash or remove unrelated changes before init --from-done.",
+                details=wt,
+            )
+        if not expected_source_sha or not re.match(r"^[0-9a-fA-F]{7,40}$", expected_source_sha):
+            raise HandoffError(
+                "SOURCE_SHA_REQUIRED",
+                "init --from-done requires --expected-source-sha <7..40 hex commit SHA on base_branch>.",
+            )
+        if args.status != "READY":
+            raise HandoffError("INVALID_FROM_DONE_ARGS", "init --from-done must create a READY checkpoint.")
+        if args.session_id not in (None, "none"):
+            raise HandoffError("INVALID_FROM_DONE_ARGS", "init --from-done must use session_id 'none'.")
+        if args.test_status != "NOT_RUN_WIP" or args.tested_code_sha or args.tested_code_fingerprint:
+            raise HandoffError(
+                "INVALID_FROM_DONE_ARGS",
+                "init --from-done resets testing to NOT_RUN_WIP (cannot inherit or preset PASS/FAIL/SHA/fingerprint).",
+            )
+        if args.last_update_kind != "init":
+            raise HandoffError("INVALID_FROM_DONE_ARGS", "init --from-done requires last_update_kind 'init'.")
+
+        reachable, remote_base_sha, ls_err = ls_remote_branch(repo, args.remote, args.base_branch)
+        if not reachable:
+            raise HandoffError(
+                "REMOTE_UNREACHABLE",
+                f"Cannot reach {args.remote} refs/heads/{args.base_branch}: {ls_err}",
+                sync_state="SYNC_UNKNOWN",
+            )
+        if remote_base_sha is None:
+            raise HandoffError(
+                "BASE_BRANCH_MISSING",
+                f"Remote base branch {args.remote}/{args.base_branch} does not exist.",
+            )
+        if not remote_base_sha.startswith(expected_source_sha.lower()):
+            raise HandoffError(
+                "SOURCE_SHA_MISMATCH",
+                f"Expected base branch SHA '{expected_source_sha}', got '{remote_base_sha}'.",
+                details={"expected_source_sha": expected_source_sha, "remote_base_sha": remote_base_sha},
+            )
+        head_sha = rev_parse(repo, "HEAD")
+        if head_sha != remote_base_sha:
+            raise HandoffError(
+                "SOURCE_SHA_MISMATCH",
+                f"Local HEAD ({head_sha}) does not equal verified base SHA ({remote_base_sha}). "
+                "Create a new work branch directly at the verified base commit.",
+                details={"head_sha": head_sha, "remote_base_sha": remote_base_sha},
+            )
+
+        old_raw = read_blob(repo, remote_base_sha, HANDOFF_FILENAME)
+        if old_raw is None:
+            raise HandoffError(
+                "MISSING_CHECKPOINT",
+                f"{HANDOFF_FILENAME} not found on verified base commit {remote_base_sha}.",
+            )
+        old_fm_raw, _old_sec, _old_body, _old_parse_err = parse_handoff(old_raw)
+        old_work_branch = old_fm_raw.get("work_branch", "")
+        old_val = validate_handoff_text(
+            old_raw,
+            repo=repo,
+            ref=remote_base_sha,
+            expected_branch=old_work_branch or None,
+        )
+        if not old_val["ok"]:
+            raise HandoffError(
+                "INVALID_SOURCE_CHECKPOINT",
+                f"Inherited {HANDOFF_FILENAME} at {remote_base_sha} is invalid: {'; '.join(old_val['issues'])}",
+                details={"issues": old_val["issues"]},
+            )
+        old_fm = old_val["frontmatter"]
+        if old_fm["status"] != "DONE":
+            raise HandoffError(
+                "SOURCE_NOT_DONE",
+                f"Inherited checkpoint must have status 'DONE' (found '{old_fm['status']}').",
+                details={"status": old_fm["status"]},
+            )
+        if args.task_id == old_fm["task_id"]:
+            raise HandoffError(
+                "SAME_TASK_ID",
+                f"New task_id must differ from inherited DONE task_id '{old_fm['task_id']}'.",
+            )
+        if branch == old_fm["work_branch"]:
+            raise HandoffError(
+                "REUSED_WORK_BRANCH",
+                f"New work branch must differ from completed task branch '{old_fm['work_branch']}'.",
+            )
+        if args.pr != "none" and args.pr == old_fm["pr"]:
+            raise HandoffError(
+                "REUSED_PR_REF",
+                f"New task cannot reuse completed task PR ref '{old_fm['pr']}'. Use --pr none or a new PR.",
+            )
+        inherited_from_task_id = old_fm["task_id"]
+        inherited_from_sha = remote_base_sha
+
+    if args.push:
+        reachable, existing_remote_sha, ls_err = ls_remote_branch(repo, args.remote, branch)
+        if not reachable:
+            raise HandoffError(
+                "REMOTE_UNREACHABLE",
+                f"Cannot reach {args.remote} refs/heads/{branch}: {ls_err}",
+                sync_state="SYNC_UNKNOWN",
+            )
+        if existing_remote_sha is not None:
+            raise HandoffError(
+                "REMOTE_BRANCH_EXISTS",
+                f"Remote branch {args.remote}/{branch} already exists at {existing_remote_sha}; init refuses to overwrite it.",
+                sync_state="SYNC_CONFLICT",
+                details={"remote_sha": existing_remote_sha},
+            )
 
     status = args.status
     if status == "ACTIVE":
@@ -942,7 +1279,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         if args.tested_code_fingerprint:
             fp = args.tested_code_fingerprint
         else:
-            fp = compute_index_code_fingerprint(repo) if get_staged_files(repo) else compute_code_fingerprint(repo, "HEAD")
+            fp = compute_code_fingerprint(repo, "HEAD")
         tested_sha = args.tested_code_sha or "current_commit"
     else:
         fp = "untested"
@@ -964,8 +1301,16 @@ def cmd_init(args: argparse.Namespace) -> int:
         "test_status": args.test_status,
         "unblock_condition": args.unblock_condition,
     }
+    done_items = list(args.done) if args.done else ["Khởi tạo checkpoint bàn giao."]
+    if from_done and inherited_from_task_id and inherited_from_sha:
+        trace_bullet = (
+            f"Khởi tạo từ {args.base_branch}@{inherited_from_sha} "
+            f"(kế thừa lịch sử DONE {inherited_from_task_id})."
+        )
+        done_items = [trace_bullet, *done_items]
+
     sections = {
-        "Đã xong": args.done or ["Khởi tạo checkpoint bàn giao."],
+        "Đã xong": done_items,
         "Còn dở": args.remaining or ["Chưa bắt đầu bước tiếp theo."],
         "File liên quan": args.related_files or ["HANDOFF.md"],
         "Kiểm thử": (
@@ -978,18 +1323,17 @@ def cmd_init(args: argparse.Namespace) -> int:
         "Tiêu chí hoàn thành": args.criteria or ["Hoàn tất nhiệm vụ và xác minh remote SHA."],
     }
     content = render_handoff(fm, sections)
-    check_ref = None if get_staged_files(repo) else ("HEAD" if rev_parse(repo, "HEAD") else None)
+    check_ref = rev_parse(repo, "HEAD")
     val = validate_handoff_text(
         content,
         repo=repo,
         ref=check_ref,
         expected_branch=branch,
-        check_staged=bool(get_staged_files(repo)),
+        check_staged=False,
     )
     if not val["ok"]:
         raise HandoffError("VALIDATION_FAILED", "; ".join(val["issues"]), details={"issues": val["issues"]})
 
-    handoff_path.write_text(content, encoding="utf-8", newline="\n")
     result: dict[str, Any] = {
         "ok": True,
         "work_branch": branch,
@@ -998,17 +1342,32 @@ def cmd_init(args: argparse.Namespace) -> int:
         "tested_code_fingerprint": fp,
         "sync_state": "LOCAL_ONLY",
     }
+    if from_done and inherited_from_task_id and inherited_from_sha:
+        result["inherited_from_task_id"] = inherited_from_task_id
+        result["inherited_from_sha"] = inherited_from_sha
+
     if args.commit:
-        run_git(repo, ["add", "--", HANDOFF_FILENAME])
+        _write_and_validate_staged(repo, content, branch)
+        _assert_exact_staged_files(repo, {HANDOFF_FILENAME})
         run_git(repo, ["commit", "-m", args.commit_message])
         sha = rev_parse(repo, "HEAD")
         result["checkpoint_sha"] = sha
         if args.push and sha:
-            sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, sha, content)
+            sync_state, remote_sha, detail = _push_and_verify(
+                repo,
+                args.remote,
+                branch,
+                sha,
+                content,
+                expected_remote_sha=None,
+                allow_create=True,
+            )
             result["sync_state"] = sync_state
             result["remote_sha"] = remote_sha
             result["detail"] = detail
             result["ok"] = sync_state == "SYNCED"
+    else:
+        handoff_path.write_text(content, encoding="utf-8", newline="\n")
     _output(result, args.json)
     return 0 if result["ok"] else 2
 
@@ -1019,7 +1378,8 @@ def cmd_claim(args: argparse.Namespace) -> int:
     if current_branch(repo) != branch:
         raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before claiming (currently '{current_branch(repo)}').")
 
-    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    _assert_handoff_clean(repo)
+    local_sha, remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
     raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
     if raw is None:
         raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
@@ -1049,6 +1409,7 @@ def cmd_claim(args: argparse.Namespace) -> int:
 
     content = render_handoff(fm, sections)
     _write_and_validate_staged(repo, content, branch)
+    _assert_exact_staged_files(repo, {HANDOFF_FILENAME})
     run_git(repo, ["commit", "-m", f"chore(handoff): claim {fm['task_id']} ({new_session})"])
     new_sha = rev_parse(repo, "HEAD")
     assert new_sha is not None
@@ -1065,17 +1426,27 @@ def cmd_claim(args: argparse.Namespace) -> int:
         _output(payload, args.json)
         return 0
 
-    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
-    payload = {
+    sync_state, pushed_remote_sha, detail = _push_and_verify(
+        repo,
+        args.remote,
+        branch,
+        new_sha,
+        content,
+        expected_remote_sha=remote_sha,
+        allow_create=False,
+    )
+    payload: dict[str, Any] = {
         "ok": sync_state == "SYNCED",
         "sync_state": sync_state,
         "work_branch": branch,
         "session_id": new_session,
         "checkpoint_sha": new_sha,
-        "remote_sha": remote_sha,
+        "remote_sha": pushed_remote_sha,
         "tested_code_sha": fm["tested_code_sha"],
         "detail": detail,
     }
+    if sync_state == "REMOTE_BRANCH_MISSING":
+        payload["error_code"] = "REMOTE_BRANCH_MISSING"
     _output(payload, args.json)
     return 0 if sync_state == "SYNCED" else 2
 
@@ -1086,7 +1457,8 @@ def cmd_save(args: argparse.Namespace) -> int:
     if current_branch(repo) != branch:
         raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before saving (currently '{current_branch(repo)}').")
 
-    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    _assert_handoff_clean(repo)
+    local_sha, remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
     raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
     if raw is None:
         raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
@@ -1117,67 +1489,68 @@ def cmd_save(args: argparse.Namespace) -> int:
             raise HandoffError("FILE_NOT_FOUND", f"File does not exist: {f}")
 
     code_changed = False
+    staged_code: list[str] = []
     if files:
         run_git(repo, ["add", "--", *files])
         staged_code = [p for p in get_staged_files(repo) if p != HANDOFF_FILENAME]
         code_changed = bool(staged_code)
 
-    if code_changed:
-        if args.wip:
-            fm["test_status"] = "NOT_RUN_WIP"
-            fm["tested_code_sha"] = "none"
-            fm["tested_code_fingerprint"] = "untested"
-        else:
-            if args.test_status not in ("PASS", "FAIL") or not args.test_cmd or not args.test_result:
-                run_git(repo, ["reset", "HEAD", "--", *files], check=False)
-                raise HandoffError(
-                    "MISSING_TEST_EVIDENCE",
-                    "Code save requires --test-status PASS|FAIL with --test-cmd and --test-result, or --wip.",
-                )
-            fm["test_status"] = args.test_status
-            fm["tested_code_sha"] = "current_commit"
-            fm["tested_code_fingerprint"] = compute_index_code_fingerprint(repo)
-        fm["last_update_kind"] = "code_save"
-    else:
-        if args.test_status == "NOT_RUN_WIP" and args.wip:
-            fm["test_status"] = "NOT_RUN_WIP"
-            fm["tested_code_sha"] = "none"
-            fm["tested_code_fingerprint"] = "untested"
-        elif args.test_status in ("PASS", "FAIL"):
-            if not args.test_cmd or not args.test_result:
-                raise HandoffError(
-                    "MISSING_TEST_EVIDENCE",
-                    "Updating test_status requires --test-cmd and --test-result.",
-                )
-            fm["test_status"] = args.test_status
-            fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
-            if fm["tested_code_sha"] == "none":
-                fm["tested_code_sha"] = get_latest_code_sha(repo, "HEAD") or "none"
-            fm["tested_code_fingerprint"] = compute_code_fingerprint(repo, "HEAD")
-        else:
-            fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
-        fm["last_update_kind"] = "note"
-
-    if args.pr is not None:
-        fm["pr"] = args.pr
-    if args.goal is not None:
-        fm["goal"] = args.goal
-    if args.scope is not None:
-        fm["scope"] = args.scope
-    _apply_section_updates(sections, args)
-
-    old_sem = _semantic_snapshot(val["frontmatter"], val["sections"])
-    new_sem = _semantic_snapshot(fm, sections)
-    if not code_changed and old_sem == new_sem:
-        raise HandoffError("NO_SUBSTANTIVE_CHANGES", "No code or checkpoint changes to commit.")
-
-    fm["updated_utc"] = utc_now_str()
-    content = render_handoff(fm, sections)
     try:
+        if code_changed:
+            if args.wip:
+                fm["test_status"] = "NOT_RUN_WIP"
+                fm["tested_code_sha"] = "none"
+                fm["tested_code_fingerprint"] = "untested"
+            else:
+                if args.test_status not in ("PASS", "FAIL") or not args.test_cmd or not args.test_result:
+                    raise HandoffError(
+                        "MISSING_TEST_EVIDENCE",
+                        "Code save requires --test-status PASS|FAIL with --test-cmd and --test-result, or --wip.",
+                    )
+                fm["test_status"] = args.test_status
+                fm["tested_code_sha"] = "current_commit"
+                fm["tested_code_fingerprint"] = compute_index_code_fingerprint(repo)
+            fm["last_update_kind"] = "code_save"
+        else:
+            if args.test_status == "NOT_RUN_WIP" and args.wip:
+                fm["test_status"] = "NOT_RUN_WIP"
+                fm["tested_code_sha"] = "none"
+                fm["tested_code_fingerprint"] = "untested"
+            elif args.test_status in ("PASS", "FAIL"):
+                if not args.test_cmd or not args.test_result:
+                    raise HandoffError(
+                        "MISSING_TEST_EVIDENCE",
+                        "Updating test_status requires --test-cmd and --test-result.",
+                    )
+                fm["test_status"] = args.test_status
+                fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+                if fm["tested_code_sha"] == "none":
+                    fm["tested_code_sha"] = get_latest_code_sha(repo, "HEAD") or "none"
+                fm["tested_code_fingerprint"] = compute_code_fingerprint(repo, "HEAD")
+            else:
+                fm["tested_code_sha"] = _resolve_code_sha_for_metadata(repo, fm)
+            fm["last_update_kind"] = "note"
+
+        if args.pr is not None:
+            fm["pr"] = args.pr
+        if args.goal is not None:
+            fm["goal"] = args.goal
+        if args.scope is not None:
+            fm["scope"] = args.scope
+        _apply_section_updates(sections, args)
+
+        old_sem = _semantic_snapshot(val["frontmatter"], val["sections"])
+        new_sem = _semantic_snapshot(fm, sections)
+        if not code_changed and old_sem == new_sem:
+            raise HandoffError("NO_SUBSTANTIVE_CHANGES", "No code or checkpoint changes to commit.")
+
+        fm["updated_utc"] = utc_now_str()
+        content = render_handoff(fm, sections)
         _write_and_validate_staged(repo, content, branch)
+        _assert_exact_staged_files(repo, set(staged_code) | {HANDOFF_FILENAME})
     except HandoffError:
-        if files:
-            run_git(repo, ["reset", "HEAD", "--", *files], check=False)
+        if staged_code:
+            run_git(repo, ["reset", "HEAD", "--", *staged_code], check=False)
         raise
 
     commit_msg = args.message or (
@@ -1203,19 +1576,29 @@ def cmd_save(args: argparse.Namespace) -> int:
         _output(payload, args.json)
         return 0
 
-    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    sync_state, pushed_remote_sha, detail = _push_and_verify(
+        repo,
+        args.remote,
+        branch,
+        new_sha,
+        content,
+        expected_remote_sha=remote_sha,
+        allow_create=False,
+    )
     payload = {
         "ok": sync_state == "SYNCED",
         "sync_state": sync_state,
         "work_branch": branch,
         "session_id": args.session_id,
         "checkpoint_sha": new_sha,
-        "remote_sha": remote_sha,
+        "remote_sha": pushed_remote_sha,
         "code_changed": code_changed,
         "tested_code_sha": fm["tested_code_sha"],
         "tested_code_fingerprint": fm["tested_code_fingerprint"],
         "detail": detail,
     }
+    if sync_state == "REMOTE_BRANCH_MISSING":
+        payload["error_code"] = "REMOTE_BRANCH_MISSING"
     _output(payload, args.json)
     return 0 if sync_state == "SYNCED" else 2
 
@@ -1225,8 +1608,12 @@ def cmd_release(args: argparse.Namespace) -> int:
     branch = args.branch or current_branch(repo)
     if current_branch(repo) != branch:
         raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before releasing (currently '{current_branch(repo)}').")
+    if branch in PROTECTED_BRANCHES or branch == "DETACHED":
+        raise HandoffError("PROTECTED_BRANCH", f"Refusing release on branch '{branch}'.")
 
-    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    # H-03: Refuse releasing while any tracked/untracked/staged change or local HANDOFF.md edit exists.
+    _assert_clean_worktree_for_release(repo)
+    local_sha, remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
     raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
     if raw is None:
         raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
@@ -1286,6 +1673,7 @@ def cmd_release(args: argparse.Namespace) -> int:
 
     content = render_handoff(fm, sections)
     _write_and_validate_staged(repo, content, branch)
+    _assert_exact_staged_files(repo, {HANDOFF_FILENAME})
     commit_msg = args.message or f"chore(handoff): release {fm['task_id']} to {target_status}"
     run_git(repo, ["commit", "-m", commit_msg])
     new_sha = rev_parse(repo, "HEAD")
@@ -1303,17 +1691,27 @@ def cmd_release(args: argparse.Namespace) -> int:
         _output(payload, args.json)
         return 0
 
-    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    sync_state, pushed_remote_sha, detail = _push_and_verify(
+        repo,
+        args.remote,
+        branch,
+        new_sha,
+        content,
+        expected_remote_sha=remote_sha,
+        allow_create=False,
+    )
     payload = {
         "ok": sync_state == "SYNCED",
         "sync_state": sync_state,
         "work_branch": branch,
         "status": target_status,
         "checkpoint_sha": new_sha,
-        "remote_sha": remote_sha,
+        "remote_sha": pushed_remote_sha,
         "tested_code_sha": fm["tested_code_sha"],
         "detail": detail,
     }
+    if sync_state == "REMOTE_BRANCH_MISSING":
+        payload["error_code"] = "REMOTE_BRANCH_MISSING"
     _output(payload, args.json)
     return 0 if sync_state == "SYNCED" else 2
 
@@ -1330,7 +1728,8 @@ def cmd_takeover(args: argparse.Namespace) -> int:
     if current_branch(repo) != branch:
         raise HandoffError("BRANCH_MISMATCH", f"Checkout '{branch}' before takeover (currently '{current_branch(repo)}').")
 
-    local_sha, _remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
+    _assert_handoff_clean(repo)
+    local_sha, remote_sha = _precheck_write(repo, args.remote, branch, expected_sha=args.expected_sha)
     raw = read_blob(repo, "HEAD", HANDOFF_FILENAME)
     if raw is None:
         raise HandoffError("MISSING_CHECKPOINT", f"{HANDOFF_FILENAME} not found on HEAD.")
@@ -1367,6 +1766,7 @@ def cmd_takeover(args: argparse.Namespace) -> int:
 
     content = render_handoff(fm, sections)
     _write_and_validate_staged(repo, content, branch)
+    _assert_exact_staged_files(repo, {HANDOFF_FILENAME})
     run_git(repo, ["commit", "-m", f"chore(handoff): takeover {fm['task_id']} ({old_session} -> {new_session})"])
     new_sha = rev_parse(repo, "HEAD")
     assert new_sha is not None
@@ -1384,7 +1784,15 @@ def cmd_takeover(args: argparse.Namespace) -> int:
         _output(payload, args.json)
         return 0
 
-    sync_state, remote_sha, detail = _push_and_verify(repo, args.remote, branch, new_sha, content)
+    sync_state, pushed_remote_sha, detail = _push_and_verify(
+        repo,
+        args.remote,
+        branch,
+        new_sha,
+        content,
+        expected_remote_sha=remote_sha,
+        allow_create=False,
+    )
     payload = {
         "ok": sync_state == "SYNCED",
         "sync_state": sync_state,
@@ -1392,10 +1800,12 @@ def cmd_takeover(args: argparse.Namespace) -> int:
         "old_session_id": old_session,
         "session_id": new_session,
         "checkpoint_sha": new_sha,
-        "remote_sha": remote_sha,
+        "remote_sha": pushed_remote_sha,
         "tested_code_sha": fm["tested_code_sha"],
         "detail": detail,
     }
+    if sync_state == "REMOTE_BRANCH_MISSING":
+        payload["error_code"] = "REMOTE_BRANCH_MISSING"
     _output(payload, args.json)
     return 0 if sync_state == "SYNCED" else 2
 
@@ -1421,6 +1831,23 @@ def cmd_sync(args: argparse.Namespace) -> int:
             "local_sha": local_sha,
             "remote_sha": None,
             "detail": f"Cannot reach remote: {ls_err}",
+        }
+        _output(payload, args.json)
+        return 2
+
+    # H-04: Never resurrect a deleted/missing remote branch during sync.
+    if remote_sha is None:
+        payload = {
+            "ok": False,
+            "error_code": "REMOTE_BRANCH_MISSING",
+            "sync_state": "REMOTE_BRANCH_MISSING",
+            "work_branch": branch,
+            "local_sha": local_sha,
+            "remote_sha": None,
+            "detail": (
+                f"Remote branch {args.remote}/{branch} does not exist (possibly deleted). "
+                "Refusing to recreate ref; local commit preserved."
+            ),
         }
         _output(payload, args.json)
         return 2
@@ -1455,11 +1882,19 @@ def cmd_sync(args: argparse.Namespace) -> int:
         _output(payload, args.json)
         return 0 if matched else 2
 
-    if remote_sha is None or is_ancestor(repo, remote_sha, local_sha):
+    if is_ancestor(repo, remote_sha, local_sha):
         val = validate_handoff_text(local_text, repo=repo, ref=local_sha, expected_branch=branch)
         if not val["ok"]:
             raise HandoffError("INVALID_CHECKPOINT", "; ".join(val["issues"]), details={"issues": val["issues"]})
-        sync_state, new_remote_sha, detail = _push_and_verify(repo, args.remote, branch, local_sha, local_text)
+        sync_state, new_remote_sha, detail = _push_and_verify(
+            repo,
+            args.remote,
+            branch,
+            local_sha,
+            local_text,
+            expected_remote_sha=remote_sha,
+            allow_create=False,
+        )
         payload = {
             "ok": sync_state == "SYNCED",
             "sync_state": sync_state,
@@ -1468,6 +1903,8 @@ def cmd_sync(args: argparse.Namespace) -> int:
             "remote_sha": new_remote_sha,
             "detail": detail,
         }
+        if sync_state == "REMOTE_BRANCH_MISSING":
+            payload["error_code"] = "REMOTE_BRANCH_MISSING"
         _output(payload, args.json)
         return 0 if sync_state == "SYNCED" else 2
 
@@ -1528,7 +1965,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--issues", action="append", default=None)
     p_init.add_argument("--next-step", action="append", default=None)
     p_init.add_argument("--criteria", action="append", default=None)
-    p_init.add_argument("--overwrite", action="store_true")
+    p_init.add_argument("--overwrite", action="store_true", help="Deprecated no-op for bypassing checkpoint protection.")
+    p_init.add_argument(
+        "--from-done",
+        action="store_true",
+        help="Start a new task on a new work branch inheriting a verified DONE HANDOFF.md from base_branch.",
+    )
+    p_init.add_argument(
+        "--expected-source-sha",
+        "--source-sha",
+        dest="expected_source_sha",
+        default=None,
+        help="Expected base_branch commit SHA carrying the inherited DONE checkpoint (required with --from-done).",
+    )
     p_init.add_argument("--commit", action="store_true")
     p_init.add_argument("--push", action="store_true")
     p_init.add_argument("--remote", default="origin")

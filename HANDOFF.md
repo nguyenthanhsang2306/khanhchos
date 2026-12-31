@@ -1,40 +1,44 @@
 ---
-task_id: KC-HANDOFF-01
-goal: Thiết lập và kiểm chứng bàn giao phiên Git cho nhánh ESP32-S3
-scope: Chỉ tools/handoff.py, docs/HANDOFF.md, AGENTS.md, HANDOFF.md, tests/test_handoff.py trên work/esp32-handoff
+task_id: KC-HANDOFF-02
+goal: Sửa H-01..H-05 cho công cụ và quy trình bàn giao trên Draft PR #7
+scope: Chỉ tools/handoff.py, tests/test_handoff.py, docs/HANDOFF.md, AGENTS.md, HANDOFF.md trên work/esp32-handoff
 base_branch: esp32-s3-n16r8
 work_branch: work/esp32-handoff
-status: DONE
+status: READY
 session_id: none
-updated_utc: 2026-12-31T21:10:38Z
-last_update_kind: done
+updated_utc: 2026-12-31T21:38:56Z
+last_update_kind: code_save
 pr: #7
-tested_code_sha: 809fcb851e1fd4a3e8df77446492d96b01915fae
-tested_code_fingerprint: tree256:49c831b35756cf97
+tested_code_sha: current_commit
+tested_code_fingerprint: tree256:744ece139343c5ca
 test_status: PASS
 unblock_condition: none
 ---
 
 ## Đã xong
-- Triển khai tools/handoff.py (stdlib + Git, mặc định chỉ đọc, khóa phiên và đối chiếu ls-remote).
-- Cập nhật AGENTS.md ngoài vùng skill tự sinh, thêm docs/HANDOFF.md và tests/test_handoff.py (6/6 nhóm a-f).
-- Phiên B sạch (sess-4f11b50446ea) xác minh SHA 6e2dbe6, claim, chạy pass test_handoff + git diff --check và chốt DONE.
+- Kế thừa lịch sử KC-HANDOFF-01 đã DONE tại 366181a5cd83c333eb7a3d91e1fa3e26cff7310a.
+- H-01: init kiểm tra detached HEAD, 4 nhánh dài hạn và khớp nhánh checkout trước khi chạm file/index/ref.
+- H-02: init từ chối index có file stage (kể cả stage một phần/HANDOFF.md), xác nhận chỉ commit HANDOFF.md.
+- H-03: release chặn cây làm việc bẩn (trừ file gitignore); bảo vệ HANDOFF.md cục bộ ở claim/save/release/takeover/init.
+- H-04: sync từ chối nhánh remote đã xóa (REMOTE_BRANCH_MISSING); push dùng chung kiểm tra is_ancestor và CAS lease.
+- H-05: giữ ALREADY_EXISTS mặc định (kể cả --overwrite); thêm init --from-done --expected-source-sha tạo READY sạch.
+- Cập nhật docs/HANDOFF.md, mục Session Handoff Protocol của AGENTS.md và bổ sung 5 test hồi quy test_g..test_k.
 
 ## Còn dở
-- Chờ người dùng duyệt và merge Draft PR #7 về esp32-s3-n16r8.
+- Chờ ChatGPT review bản sửa KC-HANDOFF-02 trên Draft PR #7; chưa merge.
 
 ## File liên quan
-- AGENTS.md, HANDOFF.md, docs/HANDOFF.md, tools/handoff.py, tests/test_handoff.py
+- tools/handoff.py, tests/test_handoff.py, docs/HANDOFF.md, AGENTS.md, HANDOFF.md
 
 ## Kiểm thử
-- Lệnh: `python3 -m unittest tests.test_handoff -v; git diff --check`
-- Kết quả: test_handoff 6/6 PASS (8.418s, exit 0); git diff --check exit 0
+- Lệnh: `python3 -B -m unittest tests.test_handoff -v; python3 -B tests/run_all.py --skip-browser; git diff --check`
+- Kết quả: test_handoff 11/11 PASS (48 subTest, 31.815s, exit 0); test_c+test_j lặp 3x PASS; run_all 49/49 PASS (11.023s, exit 0); diff --check exit 0
 
 ## Lỗi còn lại
-- Không có. REAL_SECOND_SESSION đã PASS.
+- Không có lỗi test. Giới hạn còn lại: CAS phụ thuộc remote hỗ trợ lease; mất mạng ngay sau khi server nhận commit trả SYNC_UNKNOWN.
 
 ## Bước tiếp theo
-- Người dùng duyệt và merge Draft PR #7 về esp32-s3-n16r8 (không hồi sinh checkpoint DONE).
+- ChatGPT review diff KC-HANDOFF-02 trên Draft PR #7 (không tự merge, giữ nguyên Draft).
 
 ## Tiêu chí hoàn thành
-- Phiên B sạch chạy pass test_handoff, đối chiếu SHA và đẩy checkpoint DONE hợp lệ lên work/esp32-handoff.
+- H-01..H-05 có test hồi quy pass, validation tại HEAD hợp lệ với code_test_match MATCH, đẩy lên work/esp32-handoff chờ ChatGPT review.

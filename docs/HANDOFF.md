@@ -76,23 +76,50 @@ python3 tools/handoff.py sync --branch work/<ten-nhiem-vu>
 
 Lưu ý an toàn khi ghi:
 
+- `init` chỉ chạy khi đã checkout đúng nhánh làm việc mới (từ chối `DETACHED`, cả 4 nhánh dài hạn và mọi lệch nhánh kể cả khi truyền `--overwrite`), từ chối khi index đang có bất kỳ file nào đã stage (kể cả stage một phần hoặc `HANDOFF.md` đã stage) và chỉ commit duy nhất `HANDOFF.md`.
 - Chỉ stage danh sách file được kiểm tra; công cụ từ chối nếu đã có file stage sẵn ngoài phạm vi, file bí mật (`.env`, `*.key`, `*.pem`), dữ liệu nhạy cảm (token, email, đường dẫn cá nhân) hoặc mẫu chèn lệnh.
+- `claim`, `save`, `release`, `takeover` và `init` đều từ chối ghi đè `HANDOFF.md` cục bộ đang có sửa đổi hoặc bị xóa chưa commit (`LOCAL_HANDOFF_DIRTY`).
+- `release` yêu cầu cây làm việc sạch (`DIRTY_WORKTREE` đối với file tracked sửa/xóa, file mới chưa track không bị ignore hoặc file đã stage; file khớp `.gitignore` không bị tính). Phải lưu code/ghi chú bằng `save` (hoặc `--wip`) trước khi `release`.
 - Nếu không có thay đổi thực chất, `save` từ chối tạo commit rỗng.
-- Chỉ push fast-forward vào đích ref tường minh. Không tự rebase, merge, ghi đè hay giành lại quyền khi bị từ chối.
+- Mọi đường push dùng chung (`claim`, `save`, `release`, `takeover`, `sync`) kiểm tra `is_ancestor` (fast-forward nghiêm ngặt), kiểm tra `ls-remote` trước khi đẩy và gắn `--force-with-lease=refs/heads/<branch>:<expected_sha>` để từ chối nguyên tử nếu nhánh đích bị xóa hoặc đổi SHA trong cửa sổ tranh chấp. Riêng `init --commit --push` mới được phép tạo ref mới với lease rỗng (`refs/heads/<branch>:`). Không tự rebase, merge, ghi đè hay giành lại quyền khi bị từ chối.
 
 ## 5. Xử lý sự cố mạng và mất quota
 
 - **`SYNCED`**: Đã push thành công, đối chiếu `git ls-remote` và xác nhận nội dung `HANDOFF.md` trên remote khớp bản local.
 - **`LOCAL_ONLY`**: Commit đã tạo ở máy local nhưng chưa đẩy được lên remote (do lỗi mạng hoặc xung đột `SYNC_CONFLICT`). Không xóa commit local; kiểm tra remote rồi chạy `sync` nếu remote chưa đổi.
+- **`REMOTE_BRANCH_MISSING`**: Nhánh remote đã bị xóa hoặc không còn tồn tại. `sync` (và các đường ghi dùng chung) trả mã lỗi khác 0, **không tạo lại ref** và giữ nguyên commit local. Cần xác nhận chủ đích của người dùng thay vì tự đẩy lại nhánh.
 - **`SYNC_UNKNOWN`**: Không xác định được remote đã nhận commit hay chưa (mất mạng đúng lúc push/đọc lại). Không báo thành công giả và không tạo commit mới; khi có mạng trở lại, chạy `sync` để đối chiếu `ls-remote` và tránh commit trùng.
+- **Giới hạn còn lại**: Bảo vệ CAS nguyên tử phụ thuộc vào việc remote Git tôn trọng lease trong `--force-with-lease` (GitHub và bare remote Git tiêu chuẩn đều hỗ trợ). Vẫn tồn tại cửa sổ mạng nếu tiến trình hoặc kết nối bị cắt đúng sau khi server nhận commit nhưng trước khi client đọc phản hồi — khi đó công cụ báo `SYNC_UNKNOWN` và cần chạy `sync` để đối chiếu lại.
 - **Tiếp quản khi phiên trước hết quota**: Lệnh `takeover` giữ nguyên code và bước đang dở ở mốc cuối đã push, cấp `session_id` mới và ghi rõ thay đổi chưa push trên VM cũ chưa thể phục hồi từ GitHub. Khi phiên cũ quay lại, lệnh ghi của phiên cũ sẽ bị chặn do lệch `session_id` và SHA.
 
 ## 6. Quy trình cho các nhiệm vụ tương lai
 
 1. Sau khi PR hiện tại được người dùng duyệt và merge vào `esp32-s3-n16r8`, **không hồi sinh checkpoint `DONE` cũ** và **không mở nhiều nhánh song song cho các tài khoản khác nhau**.
-2. Khi có nhiệm vụ mới được giao và quyền tương ứng, tạo đúng **một nhánh làm việc mới** `work/<ten-nhiem-vu>` từ đầu `origin/esp32-s3-n16r8` mới nhất.
-3. Dùng `tools/handoff.py init` để tạo `HANDOFF.md` mới, commit/push vào nhánh làm việc đó và mở một Draft PR về `esp32-s3-n16r8`.
-4. Lưu checkpoint thường xuyên sau mỗi phần nhỏ có thể khôi phục, trước bước tốn thời gian và trước khi dừng. Luôn `release` về `READY` trước khi đổi phiên/tài khoản.
+2. Khi có nhiệm vụ mới được giao và quyền tương ứng, lấy SHA mới nhất của `origin/esp32-s3-n16r8` rồi tạo đúng **một nhánh làm việc mới** `work/<ten-nhiem-vu>` tại đúng SHA đó:
+
+```bash
+git fetch origin refs/heads/esp32-s3-n16r8:refs/remotes/origin/esp32-s3-n16r8
+BASE_SHA=$(git rev-parse origin/esp32-s3-n16r8)
+git checkout -b work/<ten-nhiem-vu> "$BASE_SHA"
+```
+
+3. Mặc định `init` vẫn bảo vệ `HANDOFF.md` đã tồn tại (`ALREADY_EXISTS`, kể cả khi truyền `--overwrite`). Khi nhánh base đã có `HANDOFF.md` trạng thái `DONE` từ PR trước, dùng `--from-done` kèm `--expected-source-sha` và `task_id` mới để tạo `READY` sạch (đặt lại `session_id: none`, `test_status: NOT_RUN_WIP`, `pr: none`, không kế thừa việc dở cũ và tự ghi vết SHA + `task_id` lịch sử):
+
+```bash
+python3 tools/handoff.py init \
+  --from-done \
+  --expected-source-sha "$BASE_SHA" \
+  --task-id <NEW_TASK_ID> \
+  --goal "<Muc tieu ngan gon>" \
+  --scope "<Danh sach file trong pham vi>" \
+  --base-branch esp32-s3-n16r8 \
+  --work-branch work/<ten-nhiem-vu> \
+  --next-step "<Buoc tiep theo dau tien>" \
+  --criteria "<Tieu chi hoan thanh>" \
+  --commit --push
+```
+
+4. Mở một Draft PR về `esp32-s3-n16r8`. Lưu checkpoint thường xuyên sau mỗi phần nhỏ có thể khôi phục, trước bước tốn thời gian và trước khi dừng. Luôn `save` sạch rồi `release` về `READY` trước khi đổi phiên/tài khoản.
 
 ## 7. Mẫu câu lệnh bàn giao cho phiên mới
 
