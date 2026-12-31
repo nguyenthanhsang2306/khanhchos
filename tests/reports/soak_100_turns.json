@@ -4,13 +4,13 @@
   "protocol_version": 2,
   "monotonic_turn_id_final": 100,
   "total_binary_frames": 800,
-  "total_elapsed_ms": 1082.15,
+  "total_elapsed_ms": 786.4,
   "latency_ms": {
-    "min": 4.002,
-    "p50": 9.37,
-    "p95": 22.461,
-    "max": 42.305,
-    "mean": 10.757
+    "min": 4.152,
+    "p50": 7.32,
+    "p95": 12.3,
+    "max": 16.004,
+    "mean": 7.797
   },
   "tracemalloc_bytes": {
     "before_current": 624,

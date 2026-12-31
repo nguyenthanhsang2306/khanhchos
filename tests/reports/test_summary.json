@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_utc": "2026-12-31T08:34:13.485603+00:00",
+  "generated_utc": "2026-12-31T08:36:05.392058+00:00",
   "python_version": "3.12.2 (tags/v3.12.2:6abddd9, Feb  6 2024, 21:26:36) [MSC v.1937 64 bit (AMD64)]",
   "skip_browser": false,
   "suites_loaded": [
@@ -11,7 +11,7 @@
     "tests.test_firmware_overlay",
     "tests.test_browser_e2e"
   ],
-  "elapsed_sec": 49.6,
+  "elapsed_sec": 45.115,
   "tests_run": 44,
   "passed": 44,
   "skipped": 0,
