@@ -76,20 +76,23 @@ python3 tools/handoff.py sync --branch work/<ten-nhiem-vu>
 
 Lưu ý an toàn khi ghi:
 
-- `init` chỉ chạy khi đã checkout đúng nhánh làm việc mới (từ chối `DETACHED`, cả 4 nhánh dài hạn và mọi lệch nhánh kể cả khi truyền `--overwrite`), từ chối khi index đang có bất kỳ file nào đã stage (kể cả stage một phần hoặc `HANDOFF.md` đã stage) và chỉ commit duy nhất `HANDOFF.md`.
+- Mọi lệnh ghi (`init`, `claim`, `save`, `release`, `takeover`, `sync`) kiểm tra nhánh qua `git symbolic-ref --quiet HEAD` đầy đủ (phải bắt đầu bằng `refs/heads/`, không dùng `--short` nên không bị đánh lừa bởi tag trùng tên nhánh như tag `main`). Nhánh `DETACHED`, cả 4 nhánh dài hạn và mọi lệch nhánh đều bị từ chối kể cả khi truyền `--overwrite`.
+- `init` từ chối khi index đang có bất kỳ file nào đã stage (kể cả stage một phần hoặc `HANDOFF.md` đã stage) và chỉ commit duy nhất `HANDOFF.md`. Khi tạo mới không dùng `--from-done`, công cụ mở file bằng `O_CREAT | O_EXCL` để tránh ghi đè đồng thời.
 - Chỉ stage danh sách file được kiểm tra; công cụ từ chối nếu đã có file stage sẵn ngoài phạm vi, file bí mật (`.env`, `*.key`, `*.pem`), dữ liệu nhạy cảm (token, email, đường dẫn cá nhân) hoặc mẫu chèn lệnh.
-- `claim`, `save`, `release`, `takeover` và `init` đều từ chối ghi đè `HANDOFF.md` cục bộ đang có sửa đổi hoặc bị xóa chưa commit (`LOCAL_HANDOFF_DIRTY`).
+- `claim`, `save`, `release`, `takeover` và `init` đều từ chối ghi đè `HANDOFF.md` cục bộ đang có sửa đổi hoặc bị xóa chưa commit (`LOCAL_HANDOFF_DIRTY`), đồng thời kiểm tra lại `branch`, `HEAD`, `refs/heads/<branch>`, index, cây làm việc và byte của `HANDOFF.md` sau các thao tác mạng và ngay trước khi ghi/commit (chống TOCTOU). Khi rollback do lỗi, công cụ chỉ khôi phục/xóa `HANDOFF.md` nếu file trên đĩa vẫn khớp đúng byte do chính lần chạy đó vừa ghi, tuyệt đối không ghi đè thay đổi đồng thời của người dùng.
 - `release` yêu cầu cây làm việc sạch (`DIRTY_WORKTREE` đối với file tracked sửa/xóa, file mới chưa track không bị ignore hoặc file đã stage; file khớp `.gitignore` không bị tính). Phải lưu code/ghi chú bằng `save` (hoặc `--wip`) trước khi `release`.
 - Nếu không có thay đổi thực chất, `save` từ chối tạo commit rỗng.
-- Mọi đường push dùng chung (`claim`, `save`, `release`, `takeover`, `sync`) kiểm tra `is_ancestor` (fast-forward nghiêm ngặt), kiểm tra `ls-remote` trước khi đẩy và gắn `--force-with-lease=refs/heads/<branch>:<expected_sha>` để từ chối nguyên tử nếu nhánh đích bị xóa hoặc đổi SHA trong cửa sổ tranh chấp. Riêng `init --commit --push` mới được phép tạo ref mới với lease rỗng (`refs/heads/<branch>:`). Không tự rebase, merge, ghi đè hay giành lại quyền khi bị từ chối.
+- Mọi đường push dùng chung (`claim`, `save`, `release`, `takeover`, `sync`) đẩy bằng **SHA bất biến đã xác minh** (`<verified_local_sha>:refs/heads/<branch>`), kiểm tra `is_ancestor` (fast-forward nghiêm ngặt), kiểm tra `ls-remote` trước khi đẩy và gắn `--force-with-lease=refs/heads/<branch>:<expected_sha>` để không bao giờ tua ngược remote khi local ref bị di chuyển hoặc xóa trong cửa sổ tranh chấp. Riêng `init --commit --push` mới được phép tạo ref mới với lease rỗng (`refs/heads/<branch>:`). Sau push và khi `sync` thấy SHA trùng, công cụ luôn `fetch` và đối chiếu cả **`rev-parse FETCH_HEAD == expected_sha`** lẫn nội dung `HANDOFF.md` (không báo `SYNCED` nếu chỉ trùng nội dung file mà khác commit).
 
 ## 5. Xử lý sự cố mạng và mất quota
 
-- **`SYNCED`**: Đã push thành công, đối chiếu `git ls-remote` và xác nhận nội dung `HANDOFF.md` trên remote khớp bản local.
+- **`SYNCED`**: Đã push/xác minh thành công, đối chiếu `git ls-remote`, `FETCH_HEAD` SHA và nội dung `HANDOFF.md` trên remote khớp đúng commit mong đợi.
 - **`LOCAL_ONLY`**: Commit đã tạo ở máy local nhưng chưa đẩy được lên remote (do lỗi mạng hoặc xung đột `SYNC_CONFLICT`). Không xóa commit local; kiểm tra remote rồi chạy `sync` nếu remote chưa đổi.
 - **`REMOTE_BRANCH_MISSING`**: Nhánh remote đã bị xóa hoặc không còn tồn tại. `sync` (và các đường ghi dùng chung) trả mã lỗi khác 0, **không tạo lại ref** và giữ nguyên commit local. Cần xác nhận chủ đích của người dùng thay vì tự đẩy lại nhánh.
 - **`SYNC_UNKNOWN`**: Không xác định được remote đã nhận commit hay chưa (mất mạng đúng lúc push/đọc lại). Không báo thành công giả và không tạo commit mới; khi có mạng trở lại, chạy `sync` để đối chiếu `ls-remote` và tránh commit trùng.
-- **Giới hạn còn lại**: Bảo vệ CAS nguyên tử phụ thuộc vào việc remote Git tôn trọng lease trong `--force-with-lease` (GitHub và bare remote Git tiêu chuẩn đều hỗ trợ). Vẫn tồn tại cửa sổ mạng nếu tiến trình hoặc kết nối bị cắt đúng sau khi server nhận commit nhưng trước khi client đọc phản hồi — khi đó công cụ báo `SYNC_UNKNOWN` và cần chạy `sync` để đối chiếu lại.
+- **Giới hạn còn lại**:
+  - Trên cùng một VM/hệ thống tệp POSIX, kiểm tra lại ngay trước `git commit` thu hẹp tối đa cửa sổ TOCTOU nhưng vẫn tồn tại cửa sổ vi mô cấp OS giữa lần đọc kiểm tra cuối và lúc tiến trình `git` ghi/đọc đĩa; công cụ giảm thiểu mất dữ liệu bằng cách chỉ rollback khi byte `HANDOFF.md` vẫn khớp bản vừa ghi.
+  - Bảo vệ CAS nguyên tử khi push phụ thuộc vào việc remote Git tôn trọng lease trong `--force-with-lease` (GitHub và bare remote Git tiêu chuẩn đều hỗ trợ). Vẫn tồn tại cửa sổ mạng nếu tiến trình hoặc kết nối bị cắt đúng sau khi server nhận commit nhưng trước khi client đọc phản hồi — khi đó công cụ báo `SYNC_UNKNOWN` và cần chạy `sync` để đối chiếu lại.
 - **Tiếp quản khi phiên trước hết quota**: Lệnh `takeover` giữ nguyên code và bước đang dở ở mốc cuối đã push, cấp `session_id` mới và ghi rõ thay đổi chưa push trên VM cũ chưa thể phục hồi từ GitHub. Khi phiên cũ quay lại, lệnh ghi của phiên cũ sẽ bị chặn do lệch `session_id` và SHA.
 
 ## 6. Quy trình cho các nhiệm vụ tương lai
@@ -103,7 +106,7 @@ BASE_SHA=$(git rev-parse origin/esp32-s3-n16r8)
 git checkout -b work/<ten-nhiem-vu> "$BASE_SHA"
 ```
 
-3. Mặc định `init` vẫn bảo vệ `HANDOFF.md` đã tồn tại (`ALREADY_EXISTS`, kể cả khi truyền `--overwrite`). Khi nhánh base đã có `HANDOFF.md` trạng thái `DONE` từ PR trước, dùng `--from-done` kèm `--expected-source-sha` và `task_id` mới để tạo `READY` sạch (đặt lại `session_id: none`, `test_status: NOT_RUN_WIP`, `pr: none`, không kế thừa việc dở cũ và tự ghi vết SHA + `task_id` lịch sử):
+3. Mặc định `init` vẫn bảo vệ `HANDOFF.md` đã tồn tại (`ALREADY_EXISTS`, kể cả khi truyền `--overwrite`). Khi nhánh base đã có `HANDOFF.md` trạng thái `DONE` từ PR trước, dùng `--from-done` kèm `--expected-source-sha` và `task_id` mới để tạo `READY` sạch. Công cụ xác minh `base_branch` khớp với `base_branch` gốc trong checkpoint `DONE` (từ chối nhánh `work/*` chưa merge), chuẩn hóa khoảng trắng `task_id` và chuẩn hóa tham chiếu PR (`#7` và URL `https://github.com/<owner>/<repo>/pull/7` được xem là cùng một PR trong cùng repo, nhưng không nhầm PR cùng số ở repo khác):
 
 ```bash
 python3 tools/handoff.py init \

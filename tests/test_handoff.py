@@ -1364,5 +1364,360 @@ class TestHandoffProtocol(unittest.TestCase):
             self.assertRegex(str(cl_b.get("session_id")), r"^sess-[0-9a-f]{12}$")
 
 
+    def _release_during_editor_save(self, sb: _Sandbox, repo: Path, name: str) -> None:
+        code, claim_res, err = _run_cli(repo, ["claim"])
+        self.assertEqual(code, 0, (claim_res, err))
+        session = str(claim_res["session_id"])
+        before = sb.remote_sha()
+        path = repo / name
+        edited = path.read_bytes() + b"editor note pending\n"
+        lookup = handoff.ls_remote_branch
+        events: list[str] = []
+
+        def edit(*args, **kwargs):
+            result = lookup(*args, **kwargs)
+            if not events:
+                path.write_bytes(edited)
+                events.append("saved")
+            return result
+
+        with mock.patch.object(handoff, "ls_remote_branch", edit):
+            code, data, _ = _run_cli(repo, ["release", "--to", "READY", "--session-id", session])
+        self.assertTrue(events)
+        self.assertEqual(path.read_bytes(), edited, "Unsaved edit was overwritten")
+        self.assertEqual(sb.remote_sha(), before, data)
+        self.assertNotEqual(code, 0, data)
+        self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), before)
+        self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout, "")
+
+    def _reject_r2_inheritance(self, sb: _Sandbox, repo: Path, *, parent: str = BASE_BRANCH, task: str = "KC-NEW-02", pr: str = "none") -> None:
+        code, claim_res, err = _run_cli(repo, ["claim"])
+        self.assertEqual(code, 0, (claim_res, err))
+        session = str(claim_res["session_id"])
+        code, rel_res, err = _run_cli(repo, ["release", "--session-id", session, "--to", "DONE", "--pr", "#7"])
+        self.assertEqual(code, 0, (rel_res, err))
+        done = str(rel_res["checkpoint_sha"])
+        if parent == BASE_BRANCH:
+            _git(repo, "push", "origin", f"HEAD:refs/heads/{BASE_BRANCH}")
+        else:
+            self.assertNotEqual(sb.remote_sha(BASE_BRANCH), done)
+        name = "work/new-task"
+        _git(repo, "checkout", "-b", name, done)
+        args = self._base_init_args(name, task_id=task, base_branch=parent)
+        args += ["--from-done", "--expected-source-sha", done, "--pr", pr, "--commit", "--push"]
+        code, data, _ = _run_cli(repo, args)
+        self.assertNotEqual(code, 0, data)
+        self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), done)
+        self.assertEqual(_git(repo, "status", "--porcelain").stdout, "")
+        self.assertEqual(_git(sb.bare, "branch", "--list", name).stdout, "")
+
+    def test_l_r2_01_protected_branch_with_same_named_tag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("main_clone", branch=None)
+            _git(repo, "fetch", "origin", f"refs/heads/{BASE_BRANCH}:refs/remotes/origin/{BASE_BRANCH}")
+            base_sha = _git(repo, "rev-parse", f"origin/{BASE_BRANCH}").stdout.strip()
+            for br in ("main", BASE_BRANCH, "arduino-uno-r3", "research-framework"):
+                with self.subTest(protected=br):
+                    if br != "main":
+                        _git(repo, "branch", br, base_sha)
+                    _git(repo, "checkout", br)
+                    _git(repo, "tag", "-f", br)
+                    before = _git(repo, "rev-parse", f"refs/heads/{br}").stdout
+                    self.assertEqual(_git(repo, "symbolic-ref", "HEAD").stdout.strip(), f"refs/heads/{br}")
+                    args = self._base_init_args("unused")
+                    i = args.index("--work-branch")
+                    del args[i : i + 2]
+                    code, data, _ = _run_cli(repo, [*args, "--commit"])
+                    self.assertEqual(_git(repo, "rev-parse", f"refs/heads/{br}").stdout, before, data)
+                    self.assertNotEqual(code, 0, data)
+                    self.assertEqual(data.get("error_code"), "PROTECTED_BRANCH", data)
+                    self.assertFalse((repo / "HANDOFF.md").exists())
+
+    def test_m_r2_02_note_saved_during_release_toctou(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_02")
+            self._release_during_editor_save(sb, repo, "HANDOFF.md")
+
+    def test_n_r2_03_code_saved_during_release_toctou(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_03")
+            self._release_during_editor_save(sb, repo, "sample.txt")
+
+    def test_o_r2_04_moving_local_ref_cannot_rewind_remote(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_04")
+            initial = sb.remote_sha()
+            code, claim_res, err = _run_cli(repo, ["claim", "--no-push"])
+            self.assertEqual(code, 0, (claim_res, err))
+            verified = str(claim_res["checkpoint_sha"])
+            parent = _git(repo, "rev-parse", f"{initial}^").stdout.strip()
+            real = handoff.run_git
+            events: list[str] = []
+            ref = f"refs/heads/{WORK_BRANCH}"
+
+            def change_local(r, args, **kwargs):
+                if args[0] == "push" and not events:
+                    _git(repo, "update-ref", ref, parent, verified)
+                    events.append("moved")
+                return real(r, args, **kwargs)
+
+            with mock.patch.object(handoff, "run_git", change_local):
+                code, data, _ = _run_cli(repo, ["sync"])
+            self.assertTrue(events)
+            actual = sb.remote_sha()
+            self.assertIn(actual, (initial, verified), data)
+            if code == 0:
+                self.assertEqual(actual, verified)
+
+    def test_p_r2_05_same_file_different_fetched_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_05")
+            original = sb.remote_sha()
+            other = sb.make_clone("peer")
+            _git(other, "commit", "--allow-empty", "-m", "same checkpoint, new commit")
+            later = _git(other, "rev-parse", "HEAD").stdout.strip()
+            real = handoff.run_git
+            events: list[str] = []
+            ref = f"refs/heads/{WORK_BRANCH}"
+
+            def advance_remote(r, args, **kwargs):
+                if args[0] == "fetch" and not events:
+                    _git(other, "push", "origin", f"HEAD:{ref}")
+                    events.append("advanced")
+                return real(r, args, **kwargs)
+
+            with mock.patch.object(handoff, "run_git", advance_remote):
+                code, data, _ = _run_cli(repo, ["sync"])
+            self.assertTrue(events)
+            self.assertNotEqual(original, later)
+            self.assertEqual(sb.remote_sha(), later)
+            self.assertNotEqual(code, 0, data)
+            self.assertNotEqual(data.get("sync_state"), "SYNCED")
+
+    def test_q_r2_06_unmerged_task_branch_as_base(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_06")
+            self._reject_r2_inheritance(sb, repo, parent=WORK_BRANCH)
+
+        # Also reject non-work/* base branch that does not match inherited DONE base_branch
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_06b")
+            code, claim_res, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, claim_res)
+            code, rel_res, _ = _run_cli(repo, ["release", "--session-id", str(claim_res["session_id"]), "--to", "DONE", "--pr", "#7"])
+            self.assertEqual(code, 0, rel_res)
+            done = str(rel_res["checkpoint_sha"])
+            _git(repo, "push", "origin", f"{done}:refs/heads/release-other")
+            _git(repo, "checkout", "-b", "work/new-task", done)
+            args = self._base_init_args("work/new-task", task_id="KC-NEW-02", base_branch="release-other")
+            args += ["--from-done", "--expected-source-sha", done, "--commit", "--push"]
+            code, data, _ = _run_cli(repo, args)
+            self.assertNotEqual(code, 0, data)
+            self.assertEqual(data.get("error_code"), "BASE_BRANCH_MISMATCH", data)
+
+    def test_r_r2_07_same_task_after_trimming(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_07")
+            self._reject_r2_inheritance(sb, repo, task=" KC-TEST-01 ")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_07b")
+            self._reject_r2_inheritance(sb, repo, task="KC TEST 01")
+
+    def test_s_r2_08_same_pr_as_full_url(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("review_r2_08")
+            self._reject_r2_inheritance(sb, repo, pr="https://github.com/nguyenthanhsang2306/khanhchos/pull/7")
+
+    def test_t_r2_extra_tag_shadow_rollback_and_cross_repo_pr(self) -> None:
+        # 1) Same-named tag on WORK_BRANCH does not break claim/save/release/sync
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("tag_shadow")
+            old_sha = _git(repo, "rev-parse", "HEAD^").stdout.strip()
+            _git(repo, "tag", WORK_BRANCH, old_sha)
+            code, cl, _ = _run_cli(repo, ["claim", "--branch", WORK_BRANCH])
+            self.assertEqual(code, 0, cl)
+            sess = str(cl["session_id"])
+            (repo / "sample.txt").write_text("line0\ntag_safe\n", encoding="utf-8")
+            code, sv, _ = _run_cli(repo, ["save", "--session-id", sess, "--files", "sample.txt", "--wip"])
+            self.assertEqual(code, 0, sv)
+            code, rl, _ = _run_cli(repo, ["release", "--session-id", sess, "--to", "READY"])
+            self.assertEqual(code, 0, rl)
+            code, sy, _ = _run_cli(repo, ["sync", "--branch", WORK_BRANCH])
+            self.assertEqual(code, 0, sy)
+            self.assertEqual(sy.get("sync_state"), "SYNCED")
+
+        # 2) Concurrent HANDOFF.md edit during ls_remote_branch on claim, save, takeover, init --from-done
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("toctou_others")
+            hpath = repo / "HANDOFF.md"
+            lookup = handoff.ls_remote_branch
+
+            def run_with_concurrent_edit(argv: list[str]) -> tuple[int, dict[str, object], bytes]:
+                edited = hpath.read_bytes() + b"- concurrent note\n"
+                events: list[str] = []
+
+                def inject(*args, **kwargs):
+                    res = lookup(*args, **kwargs)
+                    if not events:
+                        hpath.write_bytes(edited)
+                        events.append("edited")
+                    return res
+
+                with mock.patch.object(handoff, "ls_remote_branch", inject):
+                    c, p, _ = _run_cli(repo, argv)
+                self.assertTrue(events)
+                return c, p, edited
+
+            # claim
+            c_cl, p_cl, ed_cl = run_with_concurrent_edit(["claim", "--branch", WORK_BRANCH])
+            self.assertNotEqual(c_cl, 0, p_cl)
+            self.assertEqual(p_cl.get("error_code"), "LOCAL_HANDOFF_DIRTY")
+            self.assertEqual(hpath.read_bytes(), ed_cl)
+            _git(repo, "checkout", "--", "HANDOFF.md")
+
+            # real claim so we can test save & takeover
+            c_ok, p_ok, _ = _run_cli(repo, ["claim", "--branch", WORK_BRANCH])
+            self.assertEqual(c_ok, 0, p_ok)
+            sess = str(p_ok["session_id"])
+
+            # save
+            (repo / "sample.txt").write_text("line0\nsave_keep\n", encoding="utf-8")
+            c_sv, p_sv, ed_sv = run_with_concurrent_edit(["save", "--session-id", sess, "--files", "sample.txt", "--wip"])
+            self.assertNotEqual(c_sv, 0, p_sv)
+            self.assertEqual(p_sv.get("error_code"), "LOCAL_HANDOFF_DIRTY")
+            self.assertEqual(hpath.read_bytes(), ed_sv)
+            self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout, "")
+            _git(repo, "checkout", "--", "HANDOFF.md", "sample.txt")
+
+            # takeover
+            c_to, p_to, ed_to = run_with_concurrent_edit(["takeover", "--confirm-takeover", "--reason", "stopped"])
+            self.assertNotEqual(c_to, 0, p_to)
+            self.assertEqual(p_to.get("error_code"), "LOCAL_HANDOFF_DIRTY")
+            self.assertEqual(hpath.read_bytes(), ed_to)
+            _git(repo, "checkout", "--", "HANDOFF.md")
+
+            # init --from-done
+            c_dn, p_dn, _ = _run_cli(repo, ["release", "--session-id", sess, "--to", "DONE"])
+            self.assertEqual(c_dn, 0, p_dn)
+            done_sha = str(p_dn["checkpoint_sha"])
+            _git(repo, "push", "origin", f"{done_sha}:refs/heads/{BASE_BRANCH}")
+            _git(repo, "checkout", "-b", "work/from-done-toctou", done_sha)
+            c_in, p_in, ed_in = run_with_concurrent_edit(
+                [*self._base_init_args("work/from-done-toctou", task_id="KC-TOCTOU-02"), "--from-done", "--expected-source-sha", done_sha, "--commit"]
+            )
+            self.assertNotEqual(c_in, 0, p_in)
+            self.assertEqual(p_in.get("error_code"), "LOCAL_HANDOFF_DIRTY")
+            self.assertEqual(hpath.read_bytes(), ed_in)
+
+        # 3) Concurrent HANDOFF.md edit right after git add -> rollback unstages without overwriting user bytes
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("rollback_keep")
+            hpath = repo / "HANDOFF.md"
+            real_git = handoff.run_git
+            concurrent_bytes: list[bytes] = []
+
+            def tamper_after_add(r, args, **kwargs):
+                res = real_git(r, args, **kwargs)
+                if args[:2] == ["add", "--"] and args[-1] == "HANDOFF.md" and not concurrent_bytes:
+                    val = hpath.read_bytes() + b"\n# user saved mid-commit\n"
+                    hpath.write_bytes(val)
+                    concurrent_bytes.append(val)
+                return res
+
+            with mock.patch.object(handoff, "run_git", tamper_after_add):
+                code, data, _ = _run_cli(repo, ["claim", "--branch", WORK_BRANCH])
+            self.assertTrue(concurrent_bytes)
+            self.assertNotEqual(code, 0, data)
+            self.assertEqual(data.get("error_code"), "LOCAL_HANDOFF_DIRTY")
+            self.assertEqual(hpath.read_bytes(), concurrent_bytes[0])
+            self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout, "")
+
+        # 4) Post-push FETCH_HEAD SHA mismatch -> SYNC_CONFLICT, never SYNCED
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("post_push_fetch_move")
+            peer = sb.make_clone("post_push_peer")
+            real_git = handoff.run_git
+            moved: list[str] = []
+            ref = f"refs/heads/{WORK_BRANCH}"
+
+            def advance_before_fetch(r, args, **kwargs):
+                if args[0] == "fetch" and not moved:
+                    _git(peer, "fetch", "origin", ref)
+                    _git(peer, "reset", "--hard", "FETCH_HEAD")
+                    _git(peer, "commit", "--allow-empty", "-m", "post-push move")
+                    _git(peer, "push", "origin", f"HEAD:{ref}")
+                    moved.append(_git(peer, "rev-parse", "HEAD").stdout.strip())
+                return real_git(r, args, **kwargs)
+
+            with mock.patch.object(handoff, "run_git", advance_before_fetch):
+                code, data, _ = _run_cli(repo, ["claim", "--branch", WORK_BRANCH])
+            self.assertTrue(moved)
+            self.assertNotEqual(code, 0, data)
+            self.assertEqual(data.get("sync_state"), "SYNC_CONFLICT", data)
+            self.assertEqual(sb.remote_sha(), moved[0])
+
+        # 5) Cross-repo PR URL disambiguation via offline url.<bare>.insteadOf
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("cross_repo")
+            fake_url = "https://github.com/org-a/repo-a.git"
+            _git(repo, "config", f"url.{sb.bare}.insteadOf", fake_url)
+            _git(repo, "remote", "set-url", "origin", fake_url)
+
+            code, cl, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, cl)
+            code, rl, _ = _run_cli(repo, ["release", "--session-id", str(cl["session_id"]), "--to", "DONE", "--pr", "#7"])
+            self.assertEqual(code, 0, rl)
+            done = str(rl["checkpoint_sha"])
+            _git(repo, "push", "origin", f"{done}:refs/heads/{BASE_BRANCH}")
+            _git(repo, "checkout", "-b", "work/cross-repo-same", done)
+
+            # Same repo URL -> REUSED_PR_REF
+            same_args = [
+                *self._base_init_args("work/cross-repo-same", task_id="KC-XR-01"),
+                "--from-done",
+                "--expected-source-sha",
+                done,
+                "--pr",
+                "https://github.com/org-a/repo-a/pull/7",
+                "--commit",
+                "--push",
+            ]
+            code_same, data_same, _ = _run_cli(repo, same_args)
+            self.assertNotEqual(code_same, 0, data_same)
+            self.assertEqual(data_same.get("error_code"), "REUSED_PR_REF", data_same)
+
+            # Different repo URL with same PR number -> allowed!
+            _git(repo, "checkout", "-b", "work/cross-repo-other", done)
+            other_args = [
+                *self._base_init_args("work/cross-repo-other", task_id="KC-XR-02"),
+                "--from-done",
+                "--expected-source-sha",
+                done,
+                "--pr",
+                "https://github.com/org-b/repo-b/pull/7",
+                "--commit",
+                "--push",
+            ]
+            code_other, data_other, _ = _run_cli(repo, other_args)
+            self.assertEqual(code_other, 0, data_other)
+            self.assertEqual(data_other.get("sync_state"), "SYNCED", data_other)
+
+
 if __name__ == "__main__":
     unittest.main()
