@@ -28,7 +28,8 @@ Khanh_beo/
 │   ├── README.md
 │   ├── .gitignore
 │   └── .agents/
-│       └── environment.json
+│       ├── environment.json
+│       └── setup_env.sh
 │
 ├── [arduino-uno-r3]  (mã nguồn & tài liệu Arduino UNO R3)
 │   ├── README.md
