@@ -473,13 +473,13 @@ class WebSocketConnection:
         try:
             if not self._close_sent and not self._writer.is_closing():
                 self._close_sent = True
-                if self.close_code is None:
-                    self.close_code = code
-                    self.close_reason = reason
                 frame = encode_ws_frame(OP_CLOSE, payload, fin=True, mask=(not self.is_server))
                 async with self._write_lock:
                     if not self._closed and not self._writer.is_closing():
                         self._writer.write(frame)
+                        if self.close_code is None:
+                            self.close_code = code
+                            self.close_reason = reason
                         await self._writer.drain()
         except OSError:
             pass

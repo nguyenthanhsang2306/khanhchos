@@ -278,6 +278,48 @@ class TestWsProtocol(unittest.TestCase):
 
         asyncio.run(scenario())
 
+    def test_eof_while_close_waits_for_write_lock_reports_1006(self) -> None:
+        async def scenario() -> None:
+            written_frames: list[bytes] = []
+            send_drain_started = asyncio.Event()
+            release_send_drain = asyncio.Event()
+            drain_calls = 0
+
+            async def fake_drain() -> None:
+                nonlocal drain_calls
+                drain_calls += 1
+                if drain_calls == 1:
+                    send_drain_started.set()
+                    await release_send_drain.wait()
+
+            reader = asyncio.StreamReader()
+            writer = Mock(spec=asyncio.StreamWriter)
+            writer.is_closing.side_effect = lambda: writer.close.called
+            writer.write.side_effect = lambda data: written_frames.append(data)
+            writer.drain.side_effect = fake_drain
+
+            ws = WebSocketConnection(reader, writer, is_server=False)
+            send_task = asyncio.create_task(ws.send_text("pending"))
+            await send_drain_started.wait()
+            close_task = asyncio.create_task(ws.close(1000, "first"))
+            await asyncio.sleep(0)
+
+            reader.feed_eof()
+            with self.assertRaises(WebSocketClosed) as ctx:
+                await ws.recv()
+            self.assertEqual(ctx.exception.code, 1006)
+
+            release_send_drain.set()
+            await asyncio.gather(send_task, close_task)
+
+            self.assertEqual(len(written_frames), 1)
+            writer.close.assert_called_once_with()
+            writer.wait_closed.assert_awaited_once_with()
+            self.assertTrue(ws.closed)
+            self.assertEqual(ws.close_code, 1006)
+
+        asyncio.run(scenario())
+
     def test_mid_sentence_drop_reconnect_and_zero_duplicate_sessions(self) -> None:
         async def scenario(_srv: KhanhChosDemoServer, port: int) -> None:
             ws_url = f"ws://127.0.0.1:{port}/ws"
