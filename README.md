@@ -1,6 +1,6 @@
 # Khanh_beo — Bộ khung tổng quan kho dự án vi điều khiển
 
-Nhánh `main` là **bộ khung sạch (mục lục tổng quan)** của repo: chỉ gồm [`README.md`](README.md) và [`.gitignore`](.gitignore), **không chứa mã nguồn hay tài liệu riêng** của bất kỳ vi điều khiển nào.
+Nhánh `main` là **bộ khung sạch (mục lục tổng quan)** của repo: chỉ gồm [`README.md`](README.md), [`.gitignore`](.gitignore) và cấu hình môi trường [`.agents/environment.json`](.agents/environment.json), **không chứa mã nguồn hay tài liệu riêng** của bất kỳ vi điều khiển nào.
 
 Toàn bộ mã nguồn firmware, sơ đồ đấu nối và nhật ký tiến độ được tách riêng theo từng nhánh vi điều khiển để không lẫn code, thư viện và mức điện áp logic.
 
@@ -10,12 +10,15 @@ Toàn bộ mã nguồn firmware, sơ đồ đấu nối và nhật ký tiến đ
 
 | Nhánh | Vi điều khiển / Nền tảng | Dự án & thành phần chính | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| [`main`](https://github.com/nguyenthanhsang2306/khanhchos/tree/main) | — *(Chỉ là bộ khung)* | Chỉ chứa mục lục [`README.md`](README.md) + [`.gitignore`](.gitignore) làm điểm xuất phát sạch cho các nhánh mới | Bộ khung chuẩn |
-| `arduino-uno-r3` | **Arduino UNO R3** (ATmega328P, CH340, logic `5 V`) | Xe mini dừng trước vật cản & phát hiện va chạm: cảm biến siêu âm **HC-SR04**, mạch lọc RC + op-amp **OP07CP**, test màn **ST7789 1.54"** trên UNO (Software SPI), tài liệu kế hoạch và nhật ký riêng | Đang phát triển *(cục bộ)* |
-| [`research-framework`](https://github.com/nguyenthanhsang2306/khanhchos/tree/research-framework) | **Arduino UNO R3 + Python** | Bộ khung nghiên cứu & pipeline ML: thu dữ liệu **MPU6050** qua Serial, sanity check, huấn luyện **Decision Tree**, xuất `collision_tree.h` và firmware xe đầy đủ (`HC-SR04` + `MPU6050` + `TB6612FNG`) | Khung đã chạy demo |
-| `esp32-s3-n16r8` | **ESP32-S3-CAM N16R8** (16 MB Flash + 8 MB PSRAM, logic `3.3 V`) | Robot **Xiaozhi AI** (`xiaozhi-esp32`): bo **ESP32-S3-CAM + OV2640**, màn **ST7789 1.54" 240×240**, micro số I2S **INMP441** (`CU212906`), loa **8 Ω 2 W** *(chờ `MAX98357A`)*, nguồn **2× pin 16340 song song (1S)** + mạch sạc xả `5 V 2 A` | Đang chuẩn bị phần cứng *(cục bộ)* |
+| [`main`](https://github.com/nguyenthanhsang2306/khanhchos/tree/main) | — *(Chỉ là bộ khung)* | Chứa mục lục [`README.md`](README.md), [`.gitignore`](.gitignore) và [`.agents/environment.json`](.agents/environment.json) làm điểm xuất phát sạch cho các nhánh mới | Bộ khung chuẩn |
+| [`arduino-uno-r3`](https://github.com/nguyenthanhsang2306/khanhchos/tree/arduino-uno-r3) | **Arduino UNO R3** (ATmega328P, CH340, logic `5 V`) | Xe mini dừng trước vật cản & phát hiện va chạm: cảm biến siêu âm **HC-SR04**, mạch lọc RC + op-amp **OP07CP**, test màn **ST7789 1.54"** trên UNO (Software SPI), tài liệu kế hoạch và nhật ký riêng | Đã đồng bộ trên `origin` |
+| [`research-framework`](https://github.com/nguyenthanhsang2306/khanhchos/tree/research-framework) | **Arduino UNO R3 + Python** | Bộ khung nghiên cứu & pipeline ML: thu dữ liệu **MPU6050** qua Serial, sanity check, huấn luyện **Decision Tree**, xuất `collision_tree.h` và firmware xe đầy đủ (`HC-SR04` + `MPU6050` + `TB6612FNG`) | Khung đã chạy demo (đã đồng bộ trên `origin`) |
+| [`esp32-s3-n16r8`](https://github.com/nguyenthanhsang2306/khanhchos/tree/esp32-s3-n16r8) | **ESP32-S3-CAM N16R8** (16 MB Flash + 8 MB PSRAM, logic `3.3 V`) | Robot **Xiaozhi AI** (`xiaozhi-esp32`): bo **ESP32-S3-CAM + OV2640**, màn **ST7789 1.54" 240×240**, micro số I2S **INMP441** (`CU212906`), loa **8 Ω 2 W** *(chờ `MAX98357A`)*, chỉ dùng nguồn **USB-UART `CH343P` 5 V** *(nhánh pin `16340` / mạch `5 V 2 A` đang khóa an toàn **`GAP-01`**)* | Đang phát triển (đã đồng bộ trên `origin`) |
 
-> **Lưu ý đồng bộ:** Các nhánh `arduino-uno-r3` và `esp32-s3-n16r8` hiện đang nằm ở **máy cục bộ**, chưa push lên GitHub (`origin`).
+> **Lưu ý đồng bộ:** Cả 4 nhánh dài hạn (`main`, `arduino-uno-r3`, `research-framework`, `esp32-s3-n16r8`) đã được đồng bộ đầy đủ trên GitHub (`origin`).
+
+> [!CAUTION]
+> **Khóa an toàn nguồn `GAP-01` (ESP32-S3-CAM N16R8 Rev A):** Theo [`hardware/bringup_checklist.md`](https://github.com/nguyenthanhsang2306/khanhchos/blob/esp32-s3-n16r8/hardware/bringup_checklist.md), Rev A **chỉ dùng nguồn USB-UART `CH343P` 5 V**. **KHÔNG** sạc hay đấu pin `16340` / mạch sạc xả `5 V 2 A` cho đến khi đóng hồ sơ an toàn `GAP-01`.
 
 ### Cấu trúc tổng thể của các nhánh
 
@@ -23,7 +26,9 @@ Toàn bộ mã nguồn firmware, sơ đồ đấu nối và nhật ký tiến đ
 Khanh_beo/
 ├── [main]  (bộ khung sạch — không chứa code vi điều khiển)
 │   ├── README.md
-│   └── .gitignore
+│   ├── .gitignore
+│   └── .agents/
+│       └── environment.json
 │
 ├── [arduino-uno-r3]  (mã nguồn & tài liệu Arduino UNO R3)
 │   ├── README.md
@@ -42,7 +47,7 @@ Khanh_beo/
 │   └── src/
 │
 └── [esp32-s3-n16r8]  (Robot Xiaozhi AI trên ESP32-S3-CAM N16R8)
-    ├── README.md                                  # Danh sách linh kiện, sơ đồ GPIO, nguồn 2×16340 song song 1S
+    ├── README.md                                  # Danh sách linh kiện, sơ đồ GPIO, khóa nguồn USB-Only Rev A (GAP-01)
     └── NHAT_KY_TIEN_DO.md                         # Nhật ký test màn ST7789, nhận diện INMP441, tiến độ phần cứng
 ```
 
