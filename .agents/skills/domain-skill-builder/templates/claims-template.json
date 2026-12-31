@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "project_domain": "<domain-name>",
+  "updated_utc": "YYYY-MM-DDTHH:MM:SSZ",
+  "claims": [
+    {
+      "claim_id": "CLM-001",
+      "claim_category": "GENERAL_CONCEPT",
+      "claim_text": "<Specific verifiable technical claim grounded in reviewed source evidence>",
+      "claim_type": "VERIFIED_FACT",
+      "distinction_tag": "[PRIMARY MATERIAL]",
+      "research_question_ids": [
+        "RQ1"
+      ],
+      "supported_local_topics": [
+        "fundamentals"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "evidence": [
+        {
+          "source_id": "SRC-01",
+          "source_content_hash": "",
+          "location": "Section 1, p. 1",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": []
+    }
+  ]
+}

@@ -32,3 +32,7 @@ tests/artifacts/*.tmp
 # OS
 Thumbs.db
 .DS_Store
+
+# Transient agent transaction logs & KB runtime mutex
+.agents-tx/
+.domain-kb/.kb-lock.mutex

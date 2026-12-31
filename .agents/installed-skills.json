@@ -1,0 +1,50 @@
+{
+    "schema_version":  "5.0.0",
+    "project_path":  "D:\\Khanh_beo",
+    "agent_target":  "shared-agents",
+    "preset_applied":  null,
+    "include_supporting":  false,
+    "legacy_compat":  false,
+    "required_safety_deps":  [
+
+                             ],
+    "installed_at":  "2026-12-30T20:51:35.1926280Z",
+    "managed_skills":  [
+                           {
+                               "skill_name":  "domain-skill-builder",
+                               "version":  "5.0.0",
+                               "implementation_version":  "5.0.0-db4",
+                               "release_version":  "V5.2.0",
+                               "tier":  "explicit",
+                               "tree_sha256":  "e3ed358b97903286feca8960fb2d28a8760cb40b1898329fde23d3c5096ba24d"
+                           },
+                           {
+                               "skill_name":  "esp32-firmware",
+                               "version":  "5.0.0",
+                               "implementation_version":  "5.0.0-rc3",
+                               "release_version":  "V5.2.0",
+                               "tier":  "explicit",
+                               "tree_sha256":  "39cbd5e71a42bc7f6ca35dfe29f9d083ccb92c5ca8e060a039ddf106df8a3a83"
+                           }
+                       ],
+    "managed_instructions":  [
+                                 {
+                                     "path":  "AGENTS.md",
+                                     "mode":  "managed_file",
+                                     "policy_version":  "1.0.0",
+                                     "sha256":  "5cd8585b59100ebe3850840cf4e3775f0c5b55f6ed5019a548513dae6b4ed2e2"
+                                 },
+                                 {
+                                     "path":  "policies/skill-routing.md",
+                                     "mode":  "managed_file",
+                                     "policy_version":  "1.0.0",
+                                     "sha256":  "3c5956aa9e6e0cf722e470e896141ab0489cf644e9b71398d35adc757b274ba0"
+                                 },
+                                 {
+                                     "path":  "rules/language-policy.md",
+                                     "mode":  "managed_file",
+                                     "policy_version":  "1.0.0",
+                                     "sha256":  "5dc67dcd2942831bf37215a3ac308697df8d7110e68f33d62cd9f97906d371cd"
+                                 }
+                             ]
+}

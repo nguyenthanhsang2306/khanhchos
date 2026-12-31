@@ -1,0 +1,56 @@
+{
+  "schema_version": "2.0.0",
+  "project_domain": "<domain-name>",
+  "updated_utc": "YYYY-MM-DDTHH:MM:SSZ",
+  "sources": [
+    {
+      "source_id": "SRC-01",
+      "title": "<Exact document, paper, or datasheet title>",
+      "author": "<Author or organization>",
+      "publisher": "<Publisher, venue, or vendor>",
+      "source_type": "UNIVERSITY_MATERIAL",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "authority_scope": "COURSE_CANONICAL",
+      "conflict_status": "NONE",
+      "user_designated_primary": false,
+      "canonical_work_id": "",
+      "publication_stage": "PUBLISHED",
+      "url": "",
+      "doi": "",
+      "local_path": "docs/syllabus.md",
+      "publication_date": "2026-01-01",
+      "accessed_date": "2026-12-24",
+      "version": "1.0",
+      "license": "Proprietary-Local / CC-BY-4.0 / MIT / Apache-2.0 / Unknown",
+      "relevant_topics": [
+        "fundamentals"
+      ],
+      "supported_local_topics": [
+        "fundamentals"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "access_status": "LOCAL_AVAILABLE",
+      "verification_status": "LOCAL_VERIFIED",
+      "extraction_status": "READ_FULL",
+      "machine_extraction_status": "READ_FULL",
+      "semantic_review_status": "REVIEWED",
+      "reading_stage": "FULL_TEXT_READ",
+      "evidence_location": "Section 1-3",
+      "sections_read": [
+        "Section 1",
+        "Section 2",
+        "Section 3"
+      ],
+      "pages_read": [],
+      "total_pages": null,
+      "extraction_method": "text-utf8",
+      "limitations": "Replace this template entry with verified local or public sources only.",
+      "content_hash": "",
+      "conflict_with": [],
+      "historical_use_only": false
+    }
+  ]
+}

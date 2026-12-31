@@ -1,0 +1,1160 @@
+{
+  "schema_version": "2.2.0",
+  "index_generation_id": "6a297d60f4cc4411",
+  "updated_utc": "2026-12-30T20:55:44Z",
+  "backend": "sqlite-fts5",
+  "fts5_available": true,
+  "local_foundation_present": true,
+  "warning_count": 2,
+  "warnings": [
+    "topics/arduino-esp32-lessons.md: conflicting source_role directive 'PRIMARY_USER_MATERIAL' ignored; direct citation(s) ['none'] resolve to 'UNVERIFIED'",
+    "topics/audio-camera-roadmap.md: conflicting source_role directive 'PRIMARY_USER_MATERIAL' ignored; direct citation(s) ['none'] resolve to 'UNVERIFIED'"
+  ],
+  "chunk_count": 34,
+  "indexed_source_hashes": {
+    "SRC-01": {
+      "content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+      "local_path": "NHAT_KY_TIEN_DO.md",
+      "verification_status": "LOCAL_VERIFIED",
+      "publication_stage": "PUBLISHED",
+      "semantic_review_status": "REVIEWED",
+      "historical_use_only": false,
+      "eligibility_tier": "ELIGIBLE_FULL",
+      "substantive_eligible": true,
+      "effective_depth": "FULL_REVIEWED",
+      "conflict_status": "NONE",
+      "conflict_with": [],
+      "primary_source_ids": [],
+      "authority_scope": "HARDWARE_CONFIGURATION",
+      "safety_critical": false
+    },
+    "SRC-02": {
+      "content_hash": "809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2",
+      "local_path": "README.md",
+      "verification_status": "CONFLICTING",
+      "publication_stage": "PUBLISHED",
+      "semantic_review_status": "REVIEWED",
+      "historical_use_only": false,
+      "eligibility_tier": "CONFLICTING_DISPUTED",
+      "substantive_eligible": false,
+      "effective_depth": "FULL_REVIEWED",
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "conflict_with": [
+        "SRC-01"
+      ],
+      "primary_source_ids": [],
+      "authority_scope": "HARDWARE_CONFIGURATION",
+      "safety_critical": true
+    },
+    "SRC-03": {
+      "content_hash": "06c58918b3e97f7e8c71c4fa4b4cdce5f252a2563bb10482d45f6d59e18292df",
+      "local_path": "tests/arduino/01_board_info/01_board_info.ino",
+      "verification_status": "LOCAL_VERIFIED",
+      "publication_stage": "PUBLISHED",
+      "semantic_review_status": "REVIEWED",
+      "historical_use_only": false,
+      "eligibility_tier": "ELIGIBLE_FULL",
+      "substantive_eligible": true,
+      "effective_depth": "FULL_REVIEWED",
+      "conflict_status": "NONE",
+      "conflict_with": [],
+      "primary_source_ids": [],
+      "authority_scope": "PROJECT_IMPLEMENTATION",
+      "safety_critical": false
+    },
+    "SRC-04": {
+      "content_hash": "15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e",
+      "local_path": "tests/arduino/02_st7789_test/02_st7789_test.ino",
+      "verification_status": "LOCAL_VERIFIED",
+      "publication_stage": "PUBLISHED",
+      "semantic_review_status": "REVIEWED",
+      "historical_use_only": false,
+      "eligibility_tier": "ELIGIBLE_FULL",
+      "substantive_eligible": true,
+      "effective_depth": "FULL_REVIEWED",
+      "conflict_status": "NONE",
+      "conflict_with": [],
+      "primary_source_ids": [],
+      "authority_scope": "PROJECT_IMPLEMENTATION",
+      "safety_critical": false
+    },
+    "SRC-05": {
+      "content_hash": "cf70c50630579ab8e4362494642546f77078471df8349f4022bccc4373f85c69",
+      "local_path": "tests/arduino/02b_st7789_faces/02b_st7789_faces.ino",
+      "verification_status": "LOCAL_VERIFIED",
+      "publication_stage": "PUBLISHED",
+      "semantic_review_status": "REVIEWED",
+      "historical_use_only": false,
+      "eligibility_tier": "ELIGIBLE_PARTIAL",
+      "substantive_eligible": true,
+      "effective_depth": "PARTIAL_REVIEWED",
+      "conflict_status": "NONE",
+      "conflict_with": [],
+      "primary_source_ids": [],
+      "authority_scope": "PROJECT_IMPLEMENTATION",
+      "safety_critical": false
+    },
+    "SRC-06": {
+      "content_hash": "bdeca72b6eeabc70aecceccd67298e22aa2af2449e1c741430d0575171953f44",
+      "local_path": "tests/arduino/02c_teddyy_meme/02c_teddyy_meme.ino",
+      "verification_status": "LOCAL_VERIFIED",
+      "publication_stage": "PUBLISHED",
+      "semantic_review_status": "REVIEWED",
+      "historical_use_only": false,
+      "eligibility_tier": "ELIGIBLE_PARTIAL",
+      "substantive_eligible": true,
+      "effective_depth": "PARTIAL_REVIEWED",
+      "conflict_status": "NONE",
+      "conflict_with": [],
+      "primary_source_ids": [],
+      "authority_scope": "PROJECT_IMPLEMENTATION",
+      "safety_critical": false
+    }
+  },
+  "indexed_kb_artifacts": {
+    "markdown": {
+      "common-errors.md": "303f5160a1ffe3feb763077380468ec02f45a33519286cf96f090cc58dbe601c",
+      "conflicts.md": "ddcf2ad2a454521de382cbaeb5e451420b35a173eee8c80650e683ed6d6b071e",
+      "glossary.md": "1c737ef135c555288b26154ff4c64fd0184c6a66d47d8df4cf1aa386bcb14365",
+      "topics/arduino-esp32-lessons.md": "c6e1ac930e316c48feab67a9595ac67fbcab7bf0aeeddd00e011aa5041c24182",
+      "topics/audio-camera-roadmap.md": "7a2db3d9c04ca3502605aa476051e7c13534c8bb3e0a9ac90465f082c6f62d10",
+      "topics/electrical-battery-safety.md": "3f91fc1d73ac2b8d67e74c48e29c6886ebe647cd3d5de9f4b0477c3294991c86",
+      "topics/esp32-s3-pcb-v1695-pinout.md": "b4893676c5cb5520292a522cfb77609deb09770c5d7244234552bcd3c6ee4e3d",
+      "topics/st7789-bringup.md": "108ff836b63639ff821464dc12df061ebcaffcf3ecdc7d0b20b657c409b0ce6d"
+    },
+    "claims_json": "6beda08ccbc35e03df37624e649c71038c13689adef6f114db0da40aa38321e3"
+  },
+  "chunks": [
+    {
+      "chunk_id": "00b5d3a46e5e",
+      "rel_path": "common-errors.md",
+      "section_title": "5. Hardware Safety Traps (Hard Stops)",
+      "chunk_type": "troubleshooting",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "## 5. Hardware Safety Traps (Hard Stops)\n- **Speaker to GPIO:** Connecting the `8 Ω 2 W` speaker directly to ESP32-S3 GPIO risks permanent pin/SoC damage. Always drive via `MAX98357A`. `[PRIMARY MATERIAL: SRC-01, SRC-02]`\n- **5 V to INMP441:** `INMP441` is strictly `3.3 V` (`3.6 V` max); `5 V` damages the MEMS sensor. `[PRIMARY MATERIAL: SRC-01, SRC-02]`\n- **Thin `0.1 mm` wire on power/speaker:** Causes voltage drop, heating, or open circuit; use `22–24 AWG` for power and speaker leads. `[PRIMARY MATERIAL: SRC-01, SRC-02]`\n- **Unverified 16340 battery / `5 V 2 A` module:** Held offline (`GAP-01`) until cell chemistry, BMS, `R_PROG`, and back-feed isolation are verified. `[PRIMARY MATERIAL: SRC-01]`",
+      "body_ascii": "common errors & verified fixes (`.domain-kb/common-errors.md`)\n5. hardware safety traps (hard stops)\n## 5. hardware safety traps (hard stops)\n- **speaker to gpio:** connecting the `8 ω 2 w` speaker directly to esp32-s3 gpio risks permanent pin/soc damage. always drive via `max98357a`. `[primary material: src-01, src-02]`\n- **5 v to inmp441:** `inmp441` is strictly `3.3 v` (`3.6 v` max); `5 v` damages the mems sensor. `[primary material: src-01, src-02]`\n- **thin `0.1 mm` wire on power/speaker:** causes voltage drop, heating, or open circuit; use `22–24 awg` for power and speaker leads. `[primary material: src-01, src-02]`\n- **unverified 16340 battery / `5 v 2 a` module:** held offline (`gap-01`) until cell chemistry, bms, `r_prog`, and back-feed isolation are verified. `[primary material: src-01]`",
+      "identifiers": "domain-kb/common-errors.md ESP32-S3 pin/SoC SRC-01 SRC-02 3.3 3.6 0.1 power/speaker GAP-01 R_PROG back-feed",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "12a2e1040ba3d43ef3672dbc83ad80e564685c2d17d1907a6375fff55ecbe942"
+    },
+    {
+      "chunk_id": "06116c347cac",
+      "rel_path": "common-errors.md",
+      "section_title": "4. ST7789 Power & `3V3` Pin Limitation on PCB V1695",
+      "chunk_type": "troubleshooting",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## 4. ST7789 Power & `3V3` Pin Limitation on PCB V1695\n- **Cause:** `ESP32-S3 WROOM V1695` header exposes only one `3V3` pin (next to `EN`), and `1.54TFT-SPI-ST7789 Ver:1.1` has onboard LDO `U7` + `470 Ω` signal resistors.\n- **Verified Fix:** Wire screen `VCC -> 5V` (regulated by `U7`) and `BL -> 3V3`. Keep logic pins at `3.3 V`, double-check not to plug into `EN` below `3V3`, and inspect `GND–VCC` for solder bridges before power-on (`SRC-02` Section 2 notes a prior `GND–VCC` solder bridge had to be cleaned). `[PRIMARY MATERIAL: SRC-01, SRC-02]`",
+      "body_ascii": "common errors & verified fixes (`.domain-kb/common-errors.md`)\n4. st7789 power & `3v3` pin limitation on pcb v1695\n## 4. st7789 power & `3v3` pin limitation on pcb v1695\n- **cause:** `esp32-s3 wroom v1695` header exposes only one `3v3` pin (next to `en`), and `1.54tft-spi-st7789 ver:1.1` has onboard ldo `u7` + `470 ω` signal resistors.\n- **verified fix:** wire screen `vcc -> 5v` (regulated by `u7`) and `bl -> 3v3`. keep logic pins at `3.3 v`, double-check not to plug into `en` below `3v3`, and inspect `gnd–vcc` for solder bridges before power-on (`src-02` section 2 notes a prior `gnd–vcc` solder bridge had to be cleaned). `[primary material: src-01, src-02]`",
+      "identifiers": "domain-kb/common-errors.md ESP32-S3 1.54TFT-SPI-ST7789 Ver:1.1 3.3 double-check power-on SRC-02 SRC-01",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-02"
+      ],
+      "content_sha256": "db6a21847a04c03e95435320ef747a1b5929a2ab42361e9c1b3e187ba1e3eeb1"
+    },
+    {
+      "chunk_id": "5b6bdd008b9b",
+      "rel_path": "common-errors.md",
+      "section_title": "Common Errors & Verified Fixes (`.domain-kb/common-errors.md`)",
+      "chunk_type": "troubleshooting",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "# Common Errors & Verified Fixes (`.domain-kb/common-errors.md`)\n\nAll entries below are grounded in `[PRIMARY MATERIAL: SRC-01]` (`NHAT_KY_TIEN_DO.md` Section 5 & `README.md` Section 2–3).",
+      "body_ascii": "common errors & verified fixes (`.domain-kb/common-errors.md`)\n# common errors & verified fixes (`.domain-kb/common-errors.md`)\n\nall entries below are grounded in `[primary material: src-01]` (`nhat_ky_tien_do.md` section 5 & `readme.md` section 2–3).",
+      "identifiers": "domain-kb/common-errors.md SRC-01 NHAT_KY_TIEN_DO.md README.md",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "3479f892241333cf74cd1cfd8205e2c1b49c54b222bc7fc72d55da400934acf7"
+    },
+    {
+      "chunk_id": "6b9400073cd7",
+      "rel_path": "common-errors.md",
+      "section_title": "1. `Compilation error: Missing FQBN` (Arduino IDE 2.3.7)",
+      "chunk_type": "troubleshooting",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "## 1. `Compilation error: Missing FQBN` (Arduino IDE 2.3.7)\n- **Cause:** Board not selected in `Select Board` / `Tools > Board` before adjusting options.\n- **Verified Fix:** Select `ESP32S3 Dev Module` first, then set `Flash Mode: QIO 80MHz`, `Flash Size: 16MB (128Mb)`, `PSRAM: OPI PSRAM`, `Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)`, `USB Mode: Hardware CDC and JTAG`, `USB CDC On Boot: Disabled`. `[PRIMARY MATERIAL: SRC-01]`",
+      "body_ascii": "common errors & verified fixes (`.domain-kb/common-errors.md`)\n1. `compilation error: missing fqbn` (arduino ide 2.3.7)\n## 1. `compilation error: missing fqbn` (arduino ide 2.3.7)\n- **cause:** board not selected in `select board` / `tools > board` before adjusting options.\n- **verified fix:** select `esp32s3 dev module` first, then set `flash mode: qio 80mhz`, `flash size: 16mb (128mb)`, `psram: opi psram`, `partition scheme: 16m flash (3mb app/9.9mb fatfs)`, `usb mode: hardware cdc and jtag`, `usb cdc on boot: disabled`. `[primary material: src-01]`",
+      "identifiers": "domain-kb/common-errors.md 2.3.7 APP/9.9MB SRC-01",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "99c0fcd1cb89c9e93e1dab7020df0e3dbb03c8c5410812db48a5497215088893"
+    },
+    {
+      "chunk_id": "7421077a6cfd",
+      "rel_path": "common-errors.md",
+      "section_title": "3. Silent Serial Monitor After `entry 0x403c88b8`",
+      "chunk_type": "troubleshooting",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "## 3. Silent Serial Monitor After `entry 0x403c88b8`\n- **Cause:** Either `Flash Mode: OPI 80MHz` was selected (only PSRAM is OPI on N16R8; Flash 16 MB is `QIO 80MHz`), or `USB CDC On Boot: Enabled` routed `Serial` to the unplugged `USB-OTG` port while plugged into `USB-UART (CH343P)`.\n- **Verified Fix:** Lock `Flash Mode: QIO 80MHz` + `PSRAM: OPI PSRAM` + `USB CDC On Boot: Disabled` when using `USB-UART (CH343P)`. `[PRIMARY MATERIAL: SRC-01]`",
+      "body_ascii": "common errors & verified fixes (`.domain-kb/common-errors.md`)\n3. silent serial monitor after `entry 0x403c88b8`\n## 3. silent serial monitor after `entry 0x403c88b8`\n- **cause:** either `flash mode: opi 80mhz` was selected (only psram is opi on n16r8; flash 16 mb is `qio 80mhz`), or `usb cdc on boot: enabled` routed `serial` to the unplugged `usb-otg` port while plugged into `usb-uart (ch343p)`.\n- **verified fix:** lock `flash mode: qio 80mhz` + `psram: opi psram` + `usb cdc on boot: disabled` when using `usb-uart (ch343p)`. `[primary material: src-01]`",
+      "identifiers": "domain-kb/common-errors.md USB-OTG USB-UART SRC-01",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "dd25f9605dace4de18fa0ebfdfa1795aa7c8c3210d2c08390b9b79515617f52e"
+    },
+    {
+      "chunk_id": "971744becc86",
+      "rel_path": "common-errors.md",
+      "section_title": "2. `PSRAM initialized = NO` on ESP32-S3-N16R8",
+      "chunk_type": "troubleshooting",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "## 2. `PSRAM initialized = NO` on ESP32-S3-N16R8\n- **Cause:** `ESP32S3 Dev Module` defaults to `PSRAM: Disabled`.\n- **Verified Fix:** Enable `Tools > PSRAM: OPI PSRAM` (CLI `PSRAM=opi`). Re-test with `01_board_info.ino`; expected `8388608 bytes (8.00 MiB)`. `[PRIMARY MATERIAL: SRC-01, SRC-03]`",
+      "body_ascii": "common errors & verified fixes (`.domain-kb/common-errors.md`)\n2. `psram initialized = no` on esp32-s3-n16r8\n## 2. `psram initialized = no` on esp32-s3-n16r8\n- **cause:** `esp32s3 dev module` defaults to `psram: disabled`.\n- **verified fix:** enable `tools > psram: opi psram` (cli `psram=opi`). re-test with `01_board_info.ino`; expected `8388608 bytes (8.00 mib)`. `[primary material: src-01, src-03]`",
+      "identifiers": "domain-kb/common-errors.md ESP32-S3-N16R8 Re-test 01_board_info.ino 8.00 SRC-01 SRC-03",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "0a272d1e02b2aed723c24a9d60da6736c5de98d58fd6c0801c940750dcbb47b3"
+    },
+    {
+      "chunk_id": "050d466c4da6",
+      "rel_path": "conflicts.md",
+      "section_title": "Recorded Conflicts & Safety Overrides (`.domain-kb/conflicts.md`)",
+      "chunk_type": "limitation",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "UNRESOLVED_DISPUTE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "# Recorded Conflicts & Safety Overrides (`.domain-kb/conflicts.md`)\n\nAll conflicts below are preserved visibly per Local-First and Safety-First policies.",
+      "body_ascii": "recorded conflicts & safety overrides (`.domain-kb/conflicts.md`)\n# recorded conflicts & safety overrides (`.domain-kb/conflicts.md`)\n\nall conflicts below are preserved visibly per local-first and safety-first policies.",
+      "identifiers": "domain-kb/conflicts.md Local-First Safety-First",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "add5a454e25ad1621c8966ece3ac0745267f602bd88c3e9e0b3f4f49ae5620b3"
+    },
+    {
+      "chunk_id": "8084534cd88d",
+      "rel_path": "conflicts.md",
+      "section_title": "1. Battery Pairing & Charging Safety (`SAFETY_OVERRIDE_REQUIRED`)",
+      "chunk_type": "limitation",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## 1. Battery Pairing & Charging Safety (`SAFETY_OVERRIDE_REQUIRED`)\n\n- **Conflict Status:** `SAFETY_OVERRIDE_REQUIRED` (`GAP-01`, `CLM-006`)\n- **Conflicting Sources:**\n  - `SRC-02` (`README.md`, Section 3): States that 2× `16340 CR123A 3.7 V 1300 mAh` cells can be wired in parallel (1S) into the `5 V 2 A` Type-C charge/discharge module after measuring a voltage delta `< 0.1 V`.\n  - `SRC-01` (`NHAT_KY_TIEN_DO.md`, Section 1.2 & Section 2 #6): Places a **hard USB-only safety hold** on both `16340` cells and the `5 V 2 A` charge/discharge module until cell chemistry (avoiding 3.0 V primary CR123A), BMS protection, charger IC `R_PROG` current limit, and USB/boost back-feed protection are verified from datasheets.\n- **Resolution Policy:** `SRC-01` safety hold strictly overrides `SRC-02` Section 3. Do NOT connect battery or boost hardware (`Step 9`) until `GAP-01` is resolved with verified datasheets.",
+      "body_ascii": "recorded conflicts & safety overrides (`.domain-kb/conflicts.md`)\n1. battery pairing & charging safety (`safety_override_required`)\n## 1. battery pairing & charging safety (`safety_override_required`)\n\n- **conflict status:** `safety_override_required` (`gap-01`, `clm-006`)\n- **conflicting sources:**\n  - `src-02` (`readme.md`, section 3): states that 2× `16340 cr123a 3.7 v 1300 mah` cells can be wired in parallel (1s) into the `5 v 2 a` type-c charge/discharge module after measuring a voltage delta `< 0.1 v`.\n  - `src-01` (`nhat_ky_tien_do.md`, section 1.2 & section 2 #6): places a **hard usb-only safety hold** on both `16340` cells and the `5 v 2 a` charge/discharge module until cell chemistry (avoiding 3.0 v primary cr123a), bms protection, charger ic `r_prog` current limit, and usb/boost back-feed protection are verified from datasheets.\n- **resolution policy:** `src-01` safety hold strictly overrides `src-02` section 3. do not connect battery or boost hardware (`step 9`) until `gap-01` is resolved with verified datasheets.",
+      "identifiers": "domain-kb/conflicts.md SAFETY_OVERRIDE_REQUIRED GAP-01 CLM-006 SRC-02 README.md 3.7 Type-C charge/discharge 0.1 SRC-01 NHAT_KY_TIEN_DO.md 1.2 USB-only 3.0 R_PROG USB/boost back-feed",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "aa6d1382086570cc0fede4ea8065eae59aa25880166e56b1dced271a9ebad381"
+    },
+    {
+      "chunk_id": "b03b7640c590",
+      "rel_path": "conflicts.md",
+      "section_title": "3. Firmware SDK / ESP-IDF Version Target",
+      "chunk_type": "limitation",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## 3. Firmware SDK / ESP-IDF Version Target\n\n- **Conflict Status:** `VERSION_OR_SCOPE_DIFF` (`GAP-05`)\n- **Conflicting Sources:**\n  - `SRC-02` (`README.md`, Section 5): Mentions `ESP-IDF 5.x` for `78/xiaozhi-esp32`.\n  - `SRC-01` (`NHAT_KY_TIEN_DO.md`, Section 3 Step 7): Specifies `ESP-IDF 6.0.1+` for `xiaozhi-esp32` integration, while `Arduino IDE 2.3.7` (`esp32:esp32 3.3.12`) verified tests in Steps 1 and 3 run on `SDK = v5.5.5`.\n- **Resolution Policy:** Keep `Arduino-ESP32 3.3.12` (`SDK v5.5.5`) for standalone Steps 1–6 diagnostics; pin the exact `ESP-IDF` version from `78/xiaozhi-esp32` repository manifest when Step 7 begins (`GAP-04`).",
+      "body_ascii": "recorded conflicts & safety overrides (`.domain-kb/conflicts.md`)\n3. firmware sdk / esp-idf version target\n## 3. firmware sdk / esp-idf version target\n\n- **conflict status:** `version_or_scope_diff` (`gap-05`)\n- **conflicting sources:**\n  - `src-02` (`readme.md`, section 5): mentions `esp-idf 5.x` for `78/xiaozhi-esp32`.\n  - `src-01` (`nhat_ky_tien_do.md`, section 3 step 7): specifies `esp-idf 6.0.1+` for `xiaozhi-esp32` integration, while `arduino ide 2.3.7` (`esp32:esp32 3.3.12`) verified tests in steps 1 and 3 run on `sdk = v5.5.5`.\n- **resolution policy:** keep `arduino-esp32 3.3.12` (`sdk v5.5.5`) for standalone steps 1–6 diagnostics; pin the exact `esp-idf` version from `78/xiaozhi-esp32` repository manifest when step 7 begins (`gap-04`).",
+      "identifiers": "domain-kb/conflicts.md ESP-IDF VERSION_OR_SCOPE_DIFF GAP-05 SRC-02 README.md 5.x 78/xiaozhi-esp32 SRC-01 NHAT_KY_TIEN_DO.md 6.0.1 xiaozhi-esp32 2.3.7 esp32:esp32 3.3.12 v5.5.5 Arduino-ESP32 GAP-04",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "b0cd5b7e8bde6299207e006fefcdb32301a975bdfe1838ee6ba6ad1f24d4de5d"
+    },
+    {
+      "chunk_id": "d77b241db4b3",
+      "rel_path": "conflicts.md",
+      "section_title": "2. GPIO Pinout: Initial Proposal vs. Locked PCB V1695 Mapping",
+      "chunk_type": "limitation",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02",
+        "SRC-04",
+        "SRC-05",
+        "SRC-06"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2",
+        "sha256:15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e",
+        "sha256:cf70c50630579ab8e4362494642546f77078471df8349f4022bccc4373f85c69",
+        "sha256:bdeca72b6eeabc70aecceccd67298e22aa2af2449e1c741430d0575171953f44"
+      ],
+      "role_directive_warning": "",
+      "body": "## 2. GPIO Pinout: Initial Proposal vs. Locked PCB V1695 Mapping\n\n- **Conflict Status:** `VERSION_OR_SCOPE_DIFF` (`GAP-05`, `CLM-001`, `CLM-003`, `CLM-004`, `CLM-006`)\n- **Conflicting Sources:**\n  - `SRC-02` (`README.md`, Section 4.2): Proposes unverified initial GPIOs (`ST7789 RES=GPIO48, CS=GND`; `INMP441 SCK=41, WS=42, SD=40`; `MAX98357A BCLK=39, LRC=38, DIN=1`). Also notes in Section 4.2 table `VCC=3V3` (or `5V` via U7).\n  - `SRC-01` (`NHAT_KY_TIEN_DO.md`, Section 4, Steps 2–3) + `SRC-04` (`02_st7789_test.ino`): Verified PCB `V1695` silkscreen shows `GPIO48` is onboard RGB LED, `GPIO2` is onboard LED `IO2`, and MicroSD slot occupies `GPIO38–40`. With MicroSD slot kept empty, `SRC-01` locks:\n    - **ST7789 (Hardware-Verified PASS):** `SCL=21`, `SDA=47`, `DC=14`, `RST=2`, `CS=38`, `VCC=5V` (via `U7`), `BL=3V3`. *(Note: `02_st7789_test.ino` prints `\"VCC=3V3\"` as a static Serial string in `printStatus()`, while real hardware wiring documented in `SRC-01` Step 3 and `SRC-05`/`SRC-06` header comments uses `VCC=5V`, `BL=3V3`.)*\n    - **INMP441 (Locked `DESIGN_ONLY`, Step 4):** `SCK=41`, `WS=42`, `SD=1`, `L/R=GND`, `Vdd=3V3`.\n    - **MAX98357A (Locked `DESIGN_ONLY`, Step 5):** `BCLK=39`, `LRC=40`, `DIN=48` (or `GPIO38` if `TFT_CS=GND`).\n- **Resolution Policy:** `SRC-01` PCB `V1695` mapping and `SRC-04` measured wiring govern all firmware and tests; `SRC-02` Section 4.2 is superseded.",
+      "body_ascii": "recorded conflicts & safety overrides (`.domain-kb/conflicts.md`)\n2. gpio pinout: initial proposal vs. locked pcb v1695 mapping\n## 2. gpio pinout: initial proposal vs. locked pcb v1695 mapping\n\n- **conflict status:** `version_or_scope_diff` (`gap-05`, `clm-001`, `clm-003`, `clm-004`, `clm-006`)\n- **conflicting sources:**\n  - `src-02` (`readme.md`, section 4.2): proposes unverified initial gpios (`st7789 res=gpio48, cs=gnd`; `inmp441 sck=41, ws=42, sd=40`; `max98357a bclk=39, lrc=38, din=1`). also notes in section 4.2 table `vcc=3v3` (or `5v` via u7).\n  - `src-01` (`nhat_ky_tien_do.md`, section 4, steps 2–3) + `src-04` (`02_st7789_test.ino`): verified pcb `v1695` silkscreen shows `gpio48` is onboard rgb led, `gpio2` is onboard led `io2`, and microsd slot occupies `gpio38–40`. with microsd slot kept empty, `src-01` locks:\n    - **st7789 (hardware-verified pass):** `scl=21`, `sda=47`, `dc=14`, `rst=2`, `cs=38`, `vcc=5v` (via `u7`), `bl=3v3`. *(note: `02_st7789_test.ino` prints `\"vcc=3v3\"` as a static serial string in `printstatus()`, while real hardware wiring documented in `src-01` step 3 and `src-05`/`src-06` header comments uses `vcc=5v`, `bl=3v3`.)*\n    - **inmp441 (locked `design_only`, step 4):** `sck=41`, `ws=42`, `sd=1`, `l/r=gnd`, `vdd=3v3`.\n    - **max98357a (locked `design_only`, step 5):** `bclk=39`, `lrc=40`, `din=48` (or `gpio38` if `tft_cs=gnd`).\n- **resolution policy:** `src-01` pcb `v1695` mapping and `src-04` measured wiring govern all firmware and tests; `src-02` section 4.2 is superseded.",
+      "identifiers": "domain-kb/conflicts.md VERSION_OR_SCOPE_DIFF GAP-05 CLM-001 CLM-003 CLM-004 CLM-006 SRC-02 README.md 4.2 SRC-01 NHAT_KY_TIEN_DO.md SRC-04 02_st7789_test.ino Hardware-Verified SRC-05 SRC-06 DESIGN_ONLY L/R TFT_CS",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02",
+        "SRC-04",
+        "SRC-05",
+        "SRC-06"
+      ],
+      "content_sha256": "21a45d8e121d525fcd99b2e7493715e5edbd54386ef5a29d86a01755e6a37778"
+    },
+    {
+      "chunk_id": "3cc7cf8795e2",
+      "rel_path": "glossary.md",
+      "section_title": "Project Glossary — Xiaozhi AI ESP32-S3-CAM N16R8",
+      "chunk_type": "definition",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "",
+      "body": "# Project Glossary — Xiaozhi AI ESP32-S3-CAM N16R8\n\n- **ESP32-S3-N16R8 (`V1695`)**: Espressif ESP32-S3 module with 16 MiB QIO Flash (`GPIO26–32`) and 8 MiB Octal (`OPI`) PSRAM (`GPIO35–37`) mounted on PCB `ESP32-S3 WROOM` (`V1695 127294G_Y1127_231016`). `[PRIMARY MATERIAL: SRC-01]`\n- **CH343P**: Onboard USB-to-UART bridge connected to the `USB-UART` port (`UART0`, `GPIO43/44`), distinct from native `USB-OTG` (`GPIO19/20`). `[PRIMARY MATERIAL: SRC-01]`\n- **ST7789 1.54\" 240×240 Ver:1.1 (`1.54TFT-SPI-ST7789`)**: IPS TFT SPI display module with onboard LDO `U7`, backlight transistor `U6`, and `470 Ω` (`471`) series resistors on signal lines. `[PRIMARY MATERIAL: SRC-01, SRC-02]`\n- **INMP441 (`CU212906`)**: 3.3 V-only MEMS I2S microphone (`Vdd, GND, SD, L/R, WS, SCK`, max `3.6 V`). `[PRIMARY MATERIAL: SRC-01, SRC-02]`\n- **MAX98357A**: I2S Class-D mono amplifier required to drive the `8 Ω 2 W` speaker (not yet confirmed/purchased in workspace). `[PRIMARY MATERIAL: SRC-01, SRC-02]`\n- **TY-OV2640-V1.0**: DVP camera module occupying 14 GPIOs (`GPIO4–13, 15–18`), not yet hardware-tested. `[PRIMARY MATERIAL: SRC-01]`\n- **FSPI / SPI2**: Hardware SPI peripheral used by `02_st7789_test.ino` via GPIO matrix (`SCL=21, SDA=47, DC=14, RST=2, CS=38`) up to `40 MHz`. `[PRIMARY MATERIAL: SRC-01, SRC-04]`\n- **INVON (`0x21`)**: ST7789 display inversion command required alongside `SPI_MODE0` and `RGB` color order for accurate colors on this IPS panel. `[PRIMARY MATERIAL: SRC-01, SRC-04]`\n- **FQBN**: Fully Qualified Board Name in Arduino CLI / IDE specifying exact Flash mode (`qio`), Flash size (`16M`), PSRAM (`opi`), partition scheme (`app3M_fat9M_16MB`), and USB mode (`hwcdc`, `CDCOnBoot=default`). `[PRIMARY MATERIAL: SRC-01]`\n- **BTL (Bridge-Tied Load)**: Differential speaker output stage (e.g., on `MAX98357A`) whose negative terminal must never be shorted to `GND`. `[SUPPLEMENTARY / SAFETY RULE]`",
+      "body_ascii": "project glossary — xiaozhi ai esp32-s3-cam n16r8\n# project glossary — xiaozhi ai esp32-s3-cam n16r8\n\n- **esp32-s3-n16r8 (`v1695`)**: espressif esp32-s3 module with 16 mib qio flash (`gpio26–32`) and 8 mib octal (`opi`) psram (`gpio35–37`) mounted on pcb `esp32-s3 wroom` (`v1695 127294g_y1127_231016`). `[primary material: src-01]`\n- **ch343p**: onboard usb-to-uart bridge connected to the `usb-uart` port (`uart0`, `gpio43/44`), distinct from native `usb-otg` (`gpio19/20`). `[primary material: src-01]`\n- **st7789 1.54\" 240×240 ver:1.1 (`1.54tft-spi-st7789`)**: ips tft spi display module with onboard ldo `u7`, backlight transistor `u6`, and `470 ω` (`471`) series resistors on signal lines. `[primary material: src-01, src-02]`\n- **inmp441 (`cu212906`)**: 3.3 v-only mems i2s microphone (`vdd, gnd, sd, l/r, ws, sck`, max `3.6 v`). `[primary material: src-01, src-02]`\n- **max98357a**: i2s class-d mono amplifier required to drive the `8 ω 2 w` speaker (not yet confirmed/purchased in workspace). `[primary material: src-01, src-02]`\n- **ty-ov2640-v1.0**: dvp camera module occupying 14 gpios (`gpio4–13, 15–18`), not yet hardware-tested. `[primary material: src-01]`\n- **fspi / spi2**: hardware spi peripheral used by `02_st7789_test.ino` via gpio matrix (`scl=21, sda=47, dc=14, rst=2, cs=38`) up to `40 mhz`. `[primary material: src-01, src-04]`\n- **invon (`0x21`)**: st7789 display inversion command required alongside `spi_mode0` and `rgb` color order for accurate colors on this ips panel. `[primary material: src-01, src-04]`\n- **fqbn**: fully qualified board name in arduino cli / ide specifying exact flash mode (`qio`), flash size (`16m`), psram (`opi`), partition scheme (`app3m_fat9m_16mb`), and usb mode (`hwcdc`, `cdconboot=default`). `[primary material: src-01]`\n- **btl (bridge-tied load)**: differential speaker output stage (e.g., on `max98357a`) whose negative terminal must never be shorted to `gnd`. `[supplementary / safety rule]`",
+      "identifiers": "ESP32-S3-CAM ESP32-S3-N16R8 ESP32-S3 127294G_Y1127_231016 SRC-01 USB-to-UART USB-UART GPIO43/44 USB-OTG GPIO19/20 1.54 Ver:1.1 1.54TFT-SPI-ST7789 SRC-02 3.3 V-only L/R 3.6 Class-D confirmed/purchased TY-OV2640-V1.0 hardware-tested 02_st7789_test.ino SRC-04 SPI_MODE0 app3M_fat9M_16MB Bridge-Tied e.g",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "a6f17e8653846bea7f17af46a4357c8105ae162f18eb1ac14c6b0823fc2cefd1"
+    },
+    {
+      "chunk_id": "249e26abb6d7",
+      "rel_path": "source-registry.json",
+      "section_title": "Source SRC-06",
+      "chunk_type": "source_metadata",
+      "is_metadata_only": true,
+      "evidence_posture": "METADATA",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-06"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:bdeca72b6eeabc70aecceccd67298e22aa2af2449e1c741430d0575171953f44"
+      ],
+      "role_directive_warning": "",
+      "body": "SRC-06: 02c_teddyy_meme.ino — 240x240 RGB565 Meme Demo\nRole: PRIMARY_USER_MATERIAL | Origin: LOCAL_USER_PROVIDED | Conflict: NONE\nType: PRIMARY_SOURCE | Status: LOCAL_VERIFIED | Extraction: READ_PARTIAL | Semantic: REVIEWED\nAuthor/Publisher: Project Owner (UET-VNU) / Local Workspace Repository (esp32-s3-n16r8) | Version: 2026-12-14-ff8baec\nTopics: st7789-bringup\nURL/DOI:  \nEvidence: lines 1-80\nLimitations: extract_document.py omits .ino from CODE_EXTS; header and GPIO mapping inspected directly (lines 1-80 of 596). Companion 1.53 MB asset header meme_assets.h skipped to preserve context budget; not logged as flashed in SRC-01.",
+      "body_ascii": "src-06: 02c_teddyy_meme.ino — 240x240 rgb565 meme demo\nrole: primary_user_material | origin: local_user_provided | conflict: none\ntype: primary_source | status: local_verified | extraction: read_partial | semantic: reviewed\nauthor/publisher: project owner (uet-vnu) / local workspace repository (esp32-s3-n16r8) | version: 2026-12-14-ff8baec\ntopics: st7789-bringup\nurl/doi:  \nevidence: lines 1-80\nlimitations: extract_document.py omits .ino from code_exts; header and gpio mapping inspected directly (lines 1-80 of 596). companion 1.53 mb asset header meme_assets.h skipped to preserve context budget; not logged as flashed in src-01.",
+      "identifiers": "SRC-06 02c_teddyy_meme.ino PRIMARY_USER_MATERIAL LOCAL_USER_PROVIDED PRIMARY_SOURCE LOCAL_VERIFIED READ_PARTIAL Author/Publisher UET-VNU esp32-s3-n16r8 2026-12-14-ff8baec st7789-bringup URL/DOI 1-80 extract_document.py CODE_EXTS 1.53 meme_assets.h SRC-01 SRC-06",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-06"
+      ],
+      "content_sha256": "507b644c95745a26740ffa2613ec76e6bf880fdf60a1d13f28663e866fa543f7"
+    },
+    {
+      "chunk_id": "349f381b56a7",
+      "rel_path": "source-registry.json",
+      "section_title": "Source SRC-03",
+      "chunk_type": "source_metadata",
+      "is_metadata_only": true,
+      "evidence_posture": "METADATA",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-03"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:06c58918b3e97f7e8c71c4fa4b4cdce5f252a2563bb10482d45f6d59e18292df"
+      ],
+      "role_directive_warning": "",
+      "body": "SRC-03: 01_board_info.ino — ESP32-S3 Standalone Board Diagnostic\nRole: PRIMARY_USER_MATERIAL | Origin: LOCAL_USER_PROVIDED | Conflict: NONE\nType: PRIMARY_SOURCE | Status: LOCAL_VERIFIED | Extraction: READ_FULL | Semantic: REVIEWED\nAuthor/Publisher: Project Owner (UET-VNU) / Local Workspace Repository (esp32-s3-n16r8) | Version: 2026-12-14-ff8baec\nTopics: esp32-s3-pcb-v1695-pinout\nURL/DOI:  \nEvidence: lines 1-53\nLimitations: extract_document.py omits .ino from CODE_EXTS so sketch was read directly; hardware-verified on physical ESP32-S3-N16R8 per SRC-01 Step 1.",
+      "body_ascii": "src-03: 01_board_info.ino — esp32-s3 standalone board diagnostic\nrole: primary_user_material | origin: local_user_provided | conflict: none\ntype: primary_source | status: local_verified | extraction: read_full | semantic: reviewed\nauthor/publisher: project owner (uet-vnu) / local workspace repository (esp32-s3-n16r8) | version: 2026-12-14-ff8baec\ntopics: esp32-s3-pcb-v1695-pinout\nurl/doi:  \nevidence: lines 1-53\nlimitations: extract_document.py omits .ino from code_exts so sketch was read directly; hardware-verified on physical esp32-s3-n16r8 per src-01 step 1.",
+      "identifiers": "SRC-03 01_board_info.ino ESP32-S3 PRIMARY_USER_MATERIAL LOCAL_USER_PROVIDED PRIMARY_SOURCE LOCAL_VERIFIED READ_FULL Author/Publisher UET-VNU esp32-s3-n16r8 2026-12-14-ff8baec esp32-s3-pcb-v1695-pinout URL/DOI 1-53 extract_document.py CODE_EXTS hardware-verified SRC-01 SRC-03",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-03"
+      ],
+      "content_sha256": "dda650846873f14de120dc65bf9cff6a62e722fab1efbcaedada756d7311efc7"
+    },
+    {
+      "chunk_id": "87fcec68737c",
+      "rel_path": "source-registry.json",
+      "section_title": "Source SRC-01",
+      "chunk_type": "source_metadata",
+      "is_metadata_only": true,
+      "evidence_posture": "METADATA",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20"
+      ],
+      "role_directive_warning": "",
+      "body": "SRC-01: Nhat Ky Tien Do — Robot Tro Ly Xiaozhi AI (ESP32-S3-CAM N16R8)\nRole: PRIMARY_USER_MATERIAL | Origin: LOCAL_USER_PROVIDED | Conflict: NONE\nType: PRIMARY_SOURCE | Status: LOCAL_VERIFIED | Extraction: READ_FULL | Semantic: REVIEWED\nAuthor/Publisher: Project Owner (UET-VNU) / Local Workspace Repository (esp32-s3-n16r8) | Version: 2026-12-14-ff8baec\nTopics: esp32-s3-pcb-v1695-pinout, electrical-battery-safety, st7789-bringup, audio-camera-roadmap, arduino-esp32-lessons\nURL/DOI:  \nEvidence: Section 1-5\nLimitations: User progress log; contains measured Step 1 and Step 3 serial/hardware logs alongside DESIGN_ONLY plans for Steps 4-9. Official PCB V1695 schematic PDF and IC datasheets are not attached locally.",
+      "body_ascii": "src-01: nhat ky tien do — robot tro ly xiaozhi ai (esp32-s3-cam n16r8)\nrole: primary_user_material | origin: local_user_provided | conflict: none\ntype: primary_source | status: local_verified | extraction: read_full | semantic: reviewed\nauthor/publisher: project owner (uet-vnu) / local workspace repository (esp32-s3-n16r8) | version: 2026-12-14-ff8baec\ntopics: esp32-s3-pcb-v1695-pinout, electrical-battery-safety, st7789-bringup, audio-camera-roadmap, arduino-esp32-lessons\nurl/doi:  \nevidence: section 1-5\nlimitations: user progress log; contains measured step 1 and step 3 serial/hardware logs alongside design_only plans for steps 4-9. official pcb v1695 schematic pdf and ic datasheets are not attached locally.",
+      "identifiers": "SRC-01 ESP32-S3-CAM PRIMARY_USER_MATERIAL LOCAL_USER_PROVIDED PRIMARY_SOURCE LOCAL_VERIFIED READ_FULL Author/Publisher UET-VNU esp32-s3-n16r8 2026-12-14-ff8baec esp32-s3-pcb-v1695-pinout electrical-battery-safety st7789-bringup audio-camera-roadmap arduino-esp32-lessons URL/DOI 1-5 serial/hardware DESIGN_ONLY 4-9 SRC-01",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01"
+      ],
+      "content_sha256": "89c2368b9fefc0e3f8ea845d184a7e6e4895d002ce5bfc6f4748c2f5a87aa1ed"
+    },
+    {
+      "chunk_id": "902afca40c06",
+      "rel_path": "source-registry.json",
+      "section_title": "Source SRC-04",
+      "chunk_type": "source_metadata",
+      "is_metadata_only": true,
+      "evidence_posture": "METADATA",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-04"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e"
+      ],
+      "role_directive_warning": "",
+      "body": "SRC-04: 02_st7789_test.ino — Standalone ST7789 Hardware SPI Diagnostic\nRole: PRIMARY_USER_MATERIAL | Origin: LOCAL_USER_PROVIDED | Conflict: NONE\nType: PRIMARY_SOURCE | Status: LOCAL_VERIFIED | Extraction: READ_FULL | Semantic: REVIEWED\nAuthor/Publisher: Project Owner (UET-VNU) / Local Workspace Repository (esp32-s3-n16r8) | Version: 2026-12-14-ff8baec\nTopics: esp32-s3-pcb-v1695-pinout, st7789-bringup\nURL/DOI:  \nEvidence: lines 1-377\nLimitations: extract_document.py omits .ino from CODE_EXTS so sketch was read directly; printStatus() prints static text VCC=3V3 while physical wiring in SRC-01 Step 3 uses VCC=5V via U7 and BL=3V3.",
+      "body_ascii": "src-04: 02_st7789_test.ino — standalone st7789 hardware spi diagnostic\nrole: primary_user_material | origin: local_user_provided | conflict: none\ntype: primary_source | status: local_verified | extraction: read_full | semantic: reviewed\nauthor/publisher: project owner (uet-vnu) / local workspace repository (esp32-s3-n16r8) | version: 2026-12-14-ff8baec\ntopics: esp32-s3-pcb-v1695-pinout, st7789-bringup\nurl/doi:  \nevidence: lines 1-377\nlimitations: extract_document.py omits .ino from code_exts so sketch was read directly; printstatus() prints static text vcc=3v3 while physical wiring in src-01 step 3 uses vcc=5v via u7 and bl=3v3.",
+      "identifiers": "SRC-04 02_st7789_test.ino PRIMARY_USER_MATERIAL LOCAL_USER_PROVIDED PRIMARY_SOURCE LOCAL_VERIFIED READ_FULL Author/Publisher UET-VNU esp32-s3-n16r8 2026-12-14-ff8baec esp32-s3-pcb-v1695-pinout st7789-bringup URL/DOI 1-377 extract_document.py CODE_EXTS SRC-01 SRC-04",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-04"
+      ],
+      "content_sha256": "fd8f37fe3e0b63e72495905a63ac866791a109d39c0ebbc0da2e7c6219fd3e29"
+    },
+    {
+      "chunk_id": "906b8edcff66",
+      "rel_path": "source-registry.json",
+      "section_title": "Source SRC-02",
+      "chunk_type": "source_metadata",
+      "is_metadata_only": true,
+      "evidence_posture": "METADATA",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "SRC-02: README — Robot Xiaozhi AI ESP32-S3-CAM N16R8\nRole: PRIMARY_USER_MATERIAL | Origin: LOCAL_USER_PROVIDED | Conflict: SAFETY_OVERRIDE_REQUIRED\nType: PRIMARY_SOURCE | Status: CONFLICTING | Extraction: READ_FULL | Semantic: REVIEWED\nAuthor/Publisher: Project Owner (UET-VNU) / Local Workspace Repository (esp32-s3-n16r8) | Version: 2026-12-14-ff8baec\nTopics: esp32-s3-pcb-v1695-pinout, electrical-battery-safety, audio-camera-roadmap\nURL/DOI:  \nEvidence: Section 1-5\nLimitations: Initial README predating PCB V1695 verification; section 3 16340 battery pairing guidance is overridden by SRC-01 USB-only safety hold, and section 4.2 GPIO table is superseded by SRC-01 section 4.",
+      "body_ascii": "src-02: readme — robot xiaozhi ai esp32-s3-cam n16r8\nrole: primary_user_material | origin: local_user_provided | conflict: safety_override_required\ntype: primary_source | status: conflicting | extraction: read_full | semantic: reviewed\nauthor/publisher: project owner (uet-vnu) / local workspace repository (esp32-s3-n16r8) | version: 2026-12-14-ff8baec\ntopics: esp32-s3-pcb-v1695-pinout, electrical-battery-safety, audio-camera-roadmap\nurl/doi:  \nevidence: section 1-5\nlimitations: initial readme predating pcb v1695 verification; section 3 16340 battery pairing guidance is overridden by src-01 usb-only safety hold, and section 4.2 gpio table is superseded by src-01 section 4.",
+      "identifiers": "SRC-02 ESP32-S3-CAM PRIMARY_USER_MATERIAL LOCAL_USER_PROVIDED SAFETY_OVERRIDE_REQUIRED PRIMARY_SOURCE READ_FULL Author/Publisher UET-VNU esp32-s3-n16r8 2026-12-14-ff8baec esp32-s3-pcb-v1695-pinout electrical-battery-safety audio-camera-roadmap URL/DOI 1-5 SRC-01 USB-only 4.2 SRC-02",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-02"
+      ],
+      "content_sha256": "612ef43bd9beee948ebde2725172045c68440f220fd199376c86dc05f54365c2"
+    },
+    {
+      "chunk_id": "a300f15d73bf",
+      "rel_path": "source-registry.json",
+      "section_title": "Source SRC-05",
+      "chunk_type": "source_metadata",
+      "is_metadata_only": true,
+      "evidence_posture": "METADATA",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-05"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:cf70c50630579ab8e4362494642546f77078471df8349f4022bccc4373f85c69"
+      ],
+      "role_directive_warning": "",
+      "body": "SRC-05: 02b_st7789_faces.ino — Living-Glass SDF Robot Face Demo\nRole: PRIMARY_USER_MATERIAL | Origin: LOCAL_USER_PROVIDED | Conflict: NONE\nType: PRIMARY_SOURCE | Status: LOCAL_VERIFIED | Extraction: READ_PARTIAL | Semantic: REVIEWED\nAuthor/Publisher: Project Owner (UET-VNU) / Local Workspace Repository (esp32-s3-n16r8) | Version: 2026-12-14-ff8baec\nTopics: st7789-bringup\nURL/DOI:  \nEvidence: lines 1-80\nLimitations: extract_document.py omits .ino from CODE_EXTS; header, GPIO pins, and expression table inspected directly (lines 1-80 of 1253). SRC-01 records v1 hardware pass and v2 SDF compile exit 0 awaiting flash.",
+      "body_ascii": "src-05: 02b_st7789_faces.ino — living-glass sdf robot face demo\nrole: primary_user_material | origin: local_user_provided | conflict: none\ntype: primary_source | status: local_verified | extraction: read_partial | semantic: reviewed\nauthor/publisher: project owner (uet-vnu) / local workspace repository (esp32-s3-n16r8) | version: 2026-12-14-ff8baec\ntopics: st7789-bringup\nurl/doi:  \nevidence: lines 1-80\nlimitations: extract_document.py omits .ino from code_exts; header, gpio pins, and expression table inspected directly (lines 1-80 of 1253). src-01 records v1 hardware pass and v2 sdf compile exit 0 awaiting flash.",
+      "identifiers": "SRC-05 02b_st7789_faces.ino Living-Glass PRIMARY_USER_MATERIAL LOCAL_USER_PROVIDED PRIMARY_SOURCE LOCAL_VERIFIED READ_PARTIAL Author/Publisher UET-VNU esp32-s3-n16r8 2026-12-14-ff8baec st7789-bringup URL/DOI 1-80 extract_document.py CODE_EXTS SRC-01 SRC-05",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-05"
+      ],
+      "content_sha256": "d6c1bfe574cb9a2717eb02ad84e374992b246db02bc96a619ab0e215f8188969"
+    },
+    {
+      "chunk_id": "5b02d250308c",
+      "rel_path": "topics/arduino-esp32-lessons.md",
+      "section_title": "Verified Build Output (`02_st7789_test.ino`, `BUILD_VERIFIED`)",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "topics/arduino-esp32-lessons.md: conflicting source_role directive 'PRIMARY_USER_MATERIAL' ignored; direct citation(s) ['none'] resolve to 'UNVERIFIED'",
+      "body": "## Verified Build Output (`02_st7789_test.ino`, `BUILD_VERIFIED`)\n- Zero external libraries (`Arduino.h`, `SPI.h`, ESP-IDF headers only).\n- `arduino-cli compile` exited `0`: Sketch `314548 bytes` (`9%` of `3145728 bytes`), Global variables `23208 bytes` (`7%` of `327680 bytes`).",
+      "body_ascii": "arduino-esp32 toolchain, fqbn & verified build settings\nverified build output (`02_st7789_test.ino`, `build_verified`)\n## verified build output (`02_st7789_test.ino`, `build_verified`)\n- zero external libraries (`arduino.h`, `spi.h`, esp-idf headers only).\n- `arduino-cli compile` exited `0`: sketch `314548 bytes` (`9%` of `3145728 bytes`), global variables `23208 bytes` (`7%` of `327680 bytes`).",
+      "identifiers": "Arduino-ESP32 02_st7789_test.ino BUILD_VERIFIED Arduino.h SPI.h ESP-IDF arduino-cli",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "81cffcc41e6f5c97815baa9a24c130705e30a929895d7e808e121fe5ba1dc34d"
+    },
+    {
+      "chunk_id": "942a88645391",
+      "rel_path": "topics/arduino-esp32-lessons.md",
+      "section_title": "Verified Toolchain & FQBN (`CH343P USB-UART` Port)",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "topics/arduino-esp32-lessons.md: conflicting source_role directive 'PRIMARY_USER_MATERIAL' ignored; direct citation(s) ['none'] resolve to 'UNVERIFIED'",
+      "body": "## Verified Toolchain & FQBN (`CH343P USB-UART` Port)\n\n- **IDE / Core:** `Arduino IDE 2.3.7`, `esp32:esp32 3.3.12`, `Espressif SDK v5.5.5`.\n- **Exact CLI FQBN (`arduino-cli compile`):**\n  `esp32:esp32:esp32s3:FlashMode=qio,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,UploadMode=default,CDCOnBoot=default`\n- **IDE Menu Equivalents:**\n  - `Board`: `ESP32S3 Dev Module`\n  - `Flash Mode`: `QIO 80MHz` (Flash is QIO; only PSRAM is OPI)\n  - `Flash Size`: `16MB (128Mb)`\n  - `PSRAM`: `OPI PSRAM`\n  - `Partition Scheme`: `16M Flash (3MB APP/9.9MB FATFS)`\n  - `USB Mode`: `Hardware CDC and JTAG`\n  - `Upload Mode`: `UART0 / Hardware CDC`\n  - `USB CDC On Boot`: `Disabled` (keeps `Serial` on `CH343P USB-UART` at `115200 baud`)",
+      "body_ascii": "arduino-esp32 toolchain, fqbn & verified build settings\nverified toolchain & fqbn (`ch343p usb-uart` port)\n## verified toolchain & fqbn (`ch343p usb-uart` port)\n\n- **ide / core:** `arduino ide 2.3.7`, `esp32:esp32 3.3.12`, `espressif sdk v5.5.5`.\n- **exact cli fqbn (`arduino-cli compile`):**\n  `esp32:esp32:esp32s3:flashmode=qio,flashsize=16m,psram=opi,partitionscheme=app3m_fat9m_16mb,usbmode=hwcdc,uploadmode=default,cdconboot=default`\n- **ide menu equivalents:**\n  - `board`: `esp32s3 dev module`\n  - `flash mode`: `qio 80mhz` (flash is qio; only psram is opi)\n  - `flash size`: `16mb (128mb)`\n  - `psram`: `opi psram`\n  - `partition scheme`: `16m flash (3mb app/9.9mb fatfs)`\n  - `usb mode`: `hardware cdc and jtag`\n  - `upload mode`: `uart0 / hardware cdc`\n  - `usb cdc on boot`: `disabled` (keeps `serial` on `ch343p usb-uart` at `115200 baud`)",
+      "identifiers": "Arduino-ESP32 USB-UART 2.3.7 esp32:esp32 3.3.12 v5.5.5 arduino-cli esp32:esp32:esp32s3:FlashMode app3M_fat9M_16MB APP/9.9MB",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "94c1da9a1c48537bc406476794b91019bbc9b9776cd9f50b9d353a1e303bb1ac"
+    },
+    {
+      "chunk_id": "da3a67e0227a",
+      "rel_path": "topics/arduino-esp32-lessons.md",
+      "section_title": "Arduino-ESP32 Toolchain, FQBN & Verified Build Settings",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20"
+      ],
+      "role_directive_warning": "",
+      "body": "# Arduino-ESP32 Toolchain, FQBN & Verified Build Settings\n\n[PRIMARY MATERIAL] (`SRC-01` Section 4 Step 1–2 & Section 5):",
+      "body_ascii": "arduino-esp32 toolchain, fqbn & verified build settings\n# arduino-esp32 toolchain, fqbn & verified build settings\n\n[primary material] (`src-01` section 4 step 1–2 & section 5):",
+      "identifiers": "Arduino-ESP32 SRC-01",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01"
+      ],
+      "content_sha256": "d40d84d3620ba227056520c79b0077b658c83f52a8c2905e5a911bf2e0ee2714"
+    },
+    {
+      "chunk_id": "131d09b2347e",
+      "rel_path": "topics/audio-camera-roadmap.md",
+      "section_title": "Audio, Camera, Firmware & Edge AI Roadmap (Steps 4–9)",
+      "chunk_type": "project_state",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20"
+      ],
+      "role_directive_warning": "",
+      "body": "# Audio, Camera, Firmware & Edge AI Roadmap (Steps 4–9)\n\nAll stages below are **`DESIGN_ONLY`** / **`HARDWARE_NOT_TESTED`** pending incremental bench bring-up (`SRC-01` Section 3 & Section 4 Step 2).",
+      "body_ascii": "audio, camera, firmware & edge ai roadmap (steps 4–9)\n# audio, camera, firmware & edge ai roadmap (steps 4–9)\n\nall stages below are **`design_only`** / **`hardware_not_tested`** pending incremental bench bring-up (`src-01` section 3 & section 4 step 2).",
+      "identifiers": "DESIGN_ONLY HARDWARE_NOT_TESTED bring-up SRC-01",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01"
+      ],
+      "content_sha256": "9b3911ce7e5e70979555943a79943d4dd10c4717fe4ed84ed4b9485cda6c98d3"
+    },
+    {
+      "chunk_id": "13abd596d717",
+      "rel_path": "topics/audio-camera-roadmap.md",
+      "section_title": "Step 4 — INMP441 MEMS I2S Microphone (Next Priority)",
+      "chunk_type": "project_state",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## Step 4 — INMP441 MEMS I2S Microphone (Next Priority)\n- **Locked PCB V1695 Pins (`SRC-01` Step 2):** `SCK=GPIO41` (I2S0 BCLK), `WS=GPIO42` (I2S0 LRCLK), `SD=GPIO1` (I2S0 DIN), `L/R=GND` (left channel), `Vdd=3V3` (**never 5 V**).\n- **Mode:** I2S0 simplex RX at `16 kHz` (`driver/i2s_std.h`, continuous `SCK` `0.5–3.2 MHz` per `SRC-02` Section 2).",
+      "body_ascii": "audio, camera, firmware & edge ai roadmap (steps 4–9)\nstep 4 — inmp441 mems i2s microphone (next priority)\n## step 4 — inmp441 mems i2s microphone (next priority)\n- **locked pcb v1695 pins (`src-01` step 2):** `sck=gpio41` (i2s0 bclk), `ws=gpio42` (i2s0 lrclk), `sd=gpio1` (i2s0 din), `l/r=gnd` (left channel), `vdd=3v3` (**never 5 v**).\n- **mode:** i2s0 simplex rx at `16 khz` (`driver/i2s_std.h`, continuous `sck` `0.5–3.2 mhz` per `src-02` section 2).",
+      "identifiers": "SRC-01 L/R driver/i2s_std.h 0.5 3.2 SRC-02",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "95667694dcc7b092acfdcdcf2b6203ad2870a2d6644ce7b27073ac26857cbf08"
+    },
+    {
+      "chunk_id": "7aa949bd6fe7",
+      "rel_path": "topics/audio-camera-roadmap.md",
+      "section_title": "Step 5 — MAX98357A I2S Amplifier + `8 Ω 2 W` Speaker (`GAP-03`)",
+      "chunk_type": "project_state",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20"
+      ],
+      "role_directive_warning": "",
+      "body": "## Step 5 — MAX98357A I2S Amplifier + `8 Ω 2 W` Speaker (`GAP-03`)\n- **Hardware Status:** `MAX98357A` module not yet confirmed/purchased (`SRC-01` Section 2 #5).\n- **Locked PCB V1695 Pins (`SRC-01` Step 2):** `BCLK=GPIO39`, `LRC=GPIO40`, `DIN=GPIO48` (or `GPIO38` if `TFT_CS` is tied to `GND`), `VIN=5V` (when external supply verified), speaker wired with `22–24 AWG` (`8 Ω 2 W`, never grounded BTL output).\n- **Mode:** I2S1 simplex TX (`1 kHz` sine test first).",
+      "body_ascii": "audio, camera, firmware & edge ai roadmap (steps 4–9)\nstep 5 — max98357a i2s amplifier + `8 ω 2 w` speaker (`gap-03`)\n## step 5 — max98357a i2s amplifier + `8 ω 2 w` speaker (`gap-03`)\n- **hardware status:** `max98357a` module not yet confirmed/purchased (`src-01` section 2 #5).\n- **locked pcb v1695 pins (`src-01` step 2):** `bclk=gpio39`, `lrc=gpio40`, `din=gpio48` (or `gpio38` if `tft_cs` is tied to `gnd`), `vin=5v` (when external supply verified), speaker wired with `22–24 awg` (`8 ω 2 w`, never grounded btl output).\n- **mode:** i2s1 simplex tx (`1 khz` sine test first).",
+      "identifiers": "GAP-03 confirmed/purchased SRC-01 TFT_CS",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01"
+      ],
+      "content_sha256": "31abb19878252ab5a030f20a0ded7646000034e3b333ba6f6ab54c6ed84364a5"
+    },
+    {
+      "chunk_id": "9858d2da1e73",
+      "rel_path": "topics/audio-camera-roadmap.md",
+      "section_title": "Step 7–9 — `xiaozhi-esp32`, Edge AI & Battery Upgrade",
+      "chunk_type": "project_state",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## Step 7–9 — `xiaozhi-esp32`, Edge AI & Battery Upgrade\n- **Step 7 (`GAP-04`):** Integrate [`78/xiaozhi-esp32`](https://github.com/78/xiaozhi-esp32) (`ESP-IDF 6.0.1+` in `SRC-01` vs `5.x` in `SRC-02`) on USB power, adapting display/audio board pins to PCB `V1695`.\n- **Step 8:** Vision-on-demand (`OV2640`), Vietnamese voice interaction, authorized study memory, and Edge AI / TinyML (`sim-to-real-edge-ai`).\n- **Step 9 (`GAP-01`):** Hardware & `16340` battery power upgrade strictly blocked until safety datasheets and `R_PROG`/BMS verification close `GAP-01`.",
+      "body_ascii": "audio, camera, firmware & edge ai roadmap (steps 4–9)\nstep 7–9 — `xiaozhi-esp32`, edge ai & battery upgrade\n## step 7–9 — `xiaozhi-esp32`, edge ai & battery upgrade\n- **step 7 (`gap-04`):** integrate [`78/xiaozhi-esp32`](https://github.com/78/xiaozhi-esp32) (`esp-idf 6.0.1+` in `src-01` vs `5.x` in `src-02`) on usb power, adapting display/audio board pins to pcb `v1695`.\n- **step 8:** vision-on-demand (`ov2640`), vietnamese voice interaction, authorized study memory, and edge ai / tinyml (`sim-to-real-edge-ai`).\n- **step 9 (`gap-01`):** hardware & `16340` battery power upgrade strictly blocked until safety datasheets and `r_prog`/bms verification close `gap-01`.",
+      "identifiers": "xiaozhi-esp32 GAP-04 78/xiaozhi-esp32 github.com/78/xiaozhi-esp32 ESP-IDF 6.0.1 SRC-01 5.x SRC-02 display/audio Vision-on-demand sim-to-real-edge-ai GAP-01 R_PROG",
+      "epistemic_tags": [],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "57296005a5c3be04a73227c760a98bbe6bbea08c8c58e66ddcda99f45ff8e6c9"
+    },
+    {
+      "chunk_id": "9bfa3a305f41",
+      "rel_path": "topics/audio-camera-roadmap.md",
+      "section_title": "Step 6 — Camera `TY-OV2640-V1.0`",
+      "chunk_type": "project_state",
+      "is_metadata_only": false,
+      "evidence_posture": "UNVERIFIED",
+      "provenance_status": "PURE",
+      "source_role": "UNVERIFIED",
+      "source_origin": "UNKNOWN",
+      "primary_source_ids": [],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [],
+      "role_directive_warning": "topics/audio-camera-roadmap.md: conflicting source_role directive 'PRIMARY_USER_MATERIAL' ignored; direct citation(s) ['none'] resolve to 'UNVERIFIED'",
+      "body": "## Step 6 — Camera `TY-OV2640-V1.0`\n- **Pins:** `GPIO4–13, 15–18` (`DVP`, 14 pins).\n- **Pre-check:** Verify exact `CAMERA_MODEL` pin mapping against PCB `V1695` silkscreen/schematic (`GAP-02`) and test standalone `CameraWebServer` / capture before combining with SPI2/I2S.",
+      "body_ascii": "audio, camera, firmware & edge ai roadmap (steps 4–9)\nstep 6 — camera `ty-ov2640-v1.0`\n## step 6 — camera `ty-ov2640-v1.0`\n- **pins:** `gpio4–13, 15–18` (`dvp`, 14 pins).\n- **pre-check:** verify exact `camera_model` pin mapping against pcb `v1695` silkscreen/schematic (`gap-02`) and test standalone `camerawebserver` / capture before combining with spi2/i2s.",
+      "identifiers": "TY-OV2640-V1.0 Pre-check CAMERA_MODEL silkscreen/schematic GAP-02 SPI2/I2S",
+      "epistemic_tags": [],
+      "source_ids": [],
+      "content_sha256": "3d581f9120279a26fa815eac6a5ac77b905f30fa1eb86adac0f7c9aec007f08e"
+    },
+    {
+      "chunk_id": "69f9f5ebfe93",
+      "rel_path": "topics/electrical-battery-safety.md",
+      "section_title": "Conflict Override Against `README.md` (`SRC-02`)",
+      "chunk_type": "limitation",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "### Conflict Override Against `README.md` (`SRC-02`)\n- `[CONFLICT]` (`SRC-02` Section 3 vs `SRC-01` Section 1.2): `README.md` Section 3 states two `16340 CR123A 3.7 V 1300 mAh` cells can be wired in parallel (`1S`) after checking a `< 0.1 V` delta.\n- `SRC-01` enforces `SAFETY_OVERRIDE_REQUIRED` over that guidance: a `< 0.1 V` multimeter check alone does not verify cell chemistry (risk of mislabeled 3.0 V primary CR123A cells), internal resistance matching, BMS cutoffs, or `R_PROG` charge current.",
+      "body_ascii": "electrical & battery safety hard-stops\nconflict override against `readme.md` (`src-02`)\n### conflict override against `readme.md` (`src-02`)\n- `[conflict]` (`src-02` section 3 vs `src-01` section 1.2): `readme.md` section 3 states two `16340 cr123a 3.7 v 1300 mah` cells can be wired in parallel (`1s`) after checking a `< 0.1 v` delta.\n- `src-01` enforces `safety_override_required` over that guidance: a `< 0.1 v` multimeter check alone does not verify cell chemistry (risk of mislabeled 3.0 v primary cr123a cells), internal resistance matching, bms cutoffs, or `r_prog` charge current.",
+      "identifiers": "Hard-Stops README.md SRC-02 SRC-01 1.2 3.7 0.1 SAFETY_OVERRIDE_REQUIRED 3.0 R_PROG",
+      "epistemic_tags": [
+        "[CONFLICT]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "1f42049758ee9f237e7c1ffd63ecc79535bdf8a50cf903fdf2d2d5f6e2148db2"
+    },
+    {
+      "chunk_id": "a94c48703a3e",
+      "rel_path": "topics/electrical-battery-safety.md",
+      "section_title": "Mandatory Peripheral & Wiring Protections",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## Mandatory Peripheral & Wiring Protections\n\n[PRIMARY MATERIAL] (`SRC-01` Section 1.2 & Section 2; `SRC-02` Section 2.1 & Section 3):\n1. **Speaker `8 Ω 2 W`:** NEVER connect directly to ESP32-S3 GPIOs (GPIO drive is ~`20–40 mA` at `3.3 V`). Must go through an I2S amplifier (`MAX98357A`); never ground a `MAX98357A` BTL output.\n2. **INMP441 Supply:** Strictly `3.3 V` (`max 3.6 V`). Never apply `5 V` to `Vdd`.\n3. **Wire Gauge:** `0.1 mm` enameled copper wire is restricted to short signal repairs only; use `22–24 AWG` for power rails (`5V`, `GND`, battery) and speaker leads.\n4. **ST7789 Power & Backlight:** `1.54TFT-SPI-ST7789 Ver:1.1` includes LDO `U7` and series `470 Ω` signal resistors. Wire `VCC -> 5V` (via `U7`), `BL -> 3V3`, keep all SPI lines at `3.3 V`, verify no `GND–VCC` solder short before energizing, and avoid the adjacent `EN` pin right below `3V3` on `V1695`.\n5. **USB Flashing Back-Feed Guard:** Whenever USB is connected for flashing/serial debug, physically isolate any external `5 V` rail so two `5 V` sources never back-feed each other.\n6. **Hardware Mutation Gate:** Never flash, erase flash, write fuses (`espefuse`), or alter partition tables without explicit user approval for the exact verified board and command.",
+      "body_ascii": "electrical & battery safety hard-stops\nmandatory peripheral & wiring protections\n## mandatory peripheral & wiring protections\n\n[primary material] (`src-01` section 1.2 & section 2; `src-02` section 2.1 & section 3):\n1. **speaker `8 ω 2 w`:** never connect directly to esp32-s3 gpios (gpio drive is ~`20–40 ma` at `3.3 v`). must go through an i2s amplifier (`max98357a`); never ground a `max98357a` btl output.\n2. **inmp441 supply:** strictly `3.3 v` (`max 3.6 v`). never apply `5 v` to `vdd`.\n3. **wire gauge:** `0.1 mm` enameled copper wire is restricted to short signal repairs only; use `22–24 awg` for power rails (`5v`, `gnd`, battery) and speaker leads.\n4. **st7789 power & backlight:** `1.54tft-spi-st7789 ver:1.1` includes ldo `u7` and series `470 ω` signal resistors. wire `vcc -> 5v` (via `u7`), `bl -> 3v3`, keep all spi lines at `3.3 v`, verify no `gnd–vcc` solder short before energizing, and avoid the adjacent `en` pin right below `3v3` on `v1695`.\n5. **usb flashing back-feed guard:** whenever usb is connected for flashing/serial debug, physically isolate any external `5 v` rail so two `5 v` sources never back-feed each other.\n6. **hardware mutation gate:** never flash, erase flash, write fuses (`espefuse`), or alter partition tables without explicit user approval for the exact verified board and command.",
+      "identifiers": "Hard-Stops SRC-01 1.2 SRC-02 2.1 ESP32-S3 3.3 3.6 0.1 1.54TFT-SPI-ST7789 Ver:1.1 Back-Feed flashing/serial",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "54b2a887ba5ea5df2ad191029996ce2410792670e7b6717b2bc1b242972f87f7"
+    },
+    {
+      "chunk_id": "fefeb6d07394",
+      "rel_path": "topics/electrical-battery-safety.md",
+      "section_title": "Active Safety Hold: USB-Only Power (`GAP-01`)",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20"
+      ],
+      "role_directive_warning": "",
+      "body": "## Active Safety Hold: USB-Only Power (`GAP-01`)\n\n> **[SAFETY WARNING]** `[PRIMARY MATERIAL]` (`SRC-01` Section 1.2 & Section 2 #6):\n> Use **USB power only** (`USB-UART CH343P`) for Steps 1–8. **Do NOT use** the `2× 16340` cells or the `5 V 2 A` Type-C charge/discharge module until `GAP-01` is resolved with verified cell chemistry, BMS protection, charger IC `R_PROG` limit, and USB/boost back-feed isolation.",
+      "body_ascii": "electrical & battery safety hard-stops\nactive safety hold: usb-only power (`gap-01`)\n## active safety hold: usb-only power (`gap-01`)\n\n> **[safety warning]** `[primary material]` (`src-01` section 1.2 & section 2 #6):\n> use **usb power only** (`usb-uart ch343p`) for steps 1–8. **do not use** the `2× 16340` cells or the `5 v 2 a` type-c charge/discharge module until `gap-01` is resolved with verified cell chemistry, bms protection, charger ic `r_prog` limit, and usb/boost back-feed isolation.",
+      "identifiers": "Hard-Stops USB-Only GAP-01 SRC-01 1.2 USB-UART Type-C charge/discharge R_PROG USB/boost back-feed",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01"
+      ],
+      "content_sha256": "707a01d57daac11691bf68ad94a94dca1677ff6a6945fb508ca8c9862efb6b13"
+    },
+    {
+      "chunk_id": "178b2b5222ca",
+      "rel_path": "topics/esp32-s3-pcb-v1695-pinout.md",
+      "section_title": "Board Identity & Verified Resources",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-03"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:06c58918b3e97f7e8c71c4fa4b4cdce5f252a2563bb10482d45f6d59e18292df"
+      ],
+      "role_directive_warning": "",
+      "body": "## Board Identity & Verified Resources\n\n[PRIMARY MATERIAL] (`SRC-01` Section 2 & Step 1; `SRC-03` lines 16–40):\n- **Module & PCB:** `ESP32-S3-N16R8`, front silkscreen `ESP32-S3 WROOM`, rear silkscreen `V1695 127294G_Y1127_231016`, camera `TY-OV2640-V1.0` (`HARDWARE_NOT_TESTED`).\n- **USB & Power Path:** `WCH CH343P` bridge (`USB-UART`), native `USB-OTG` (`GPIO19/20`), LDO `1117C 33`, `EN/RST` & `BOOT IO0` buttons, onboard `LED IO2` (`GPIO2`), `RGB LED` (`GPIO48`).\n- **Measured Step 1 Readings (`01_board_info.ino`, `HARDWARE_VERIFIED`):**\n  - `Chip = ESP32-S3, revision = 2, cores = 2`, `SDK = v5.5.5`, `reset reason = 1` (`ESP_RST_POWERON`).\n  - `Flash physical = 16777216 bytes (16.00 MiB)` (`QIO 80MHz`).\n  - `PSRAM initialized = YES`, `PSRAM detected = 8388608 bytes (8.00 MiB)` (`OPI PSRAM`), `PSRAM heap free = 8384788 bytes`, `Internal 8-bit heap free = 356500 bytes`.",
+      "body_ascii": "esp32-s3-cam n16r8 (pcb v1695) hardware & gpio map\nboard identity & verified resources\n## board identity & verified resources\n\n[primary material] (`src-01` section 2 & step 1; `src-03` lines 16–40):\n- **module & pcb:** `esp32-s3-n16r8`, front silkscreen `esp32-s3 wroom`, rear silkscreen `v1695 127294g_y1127_231016`, camera `ty-ov2640-v1.0` (`hardware_not_tested`).\n- **usb & power path:** `wch ch343p` bridge (`usb-uart`), native `usb-otg` (`gpio19/20`), ldo `1117c 33`, `en/rst` & `boot io0` buttons, onboard `led io2` (`gpio2`), `rgb led` (`gpio48`).\n- **measured step 1 readings (`01_board_info.ino`, `hardware_verified`):**\n  - `chip = esp32-s3, revision = 2, cores = 2`, `sdk = v5.5.5`, `reset reason = 1` (`esp_rst_poweron`).\n  - `flash physical = 16777216 bytes (16.00 mib)` (`qio 80mhz`).\n  - `psram initialized = yes`, `psram detected = 8388608 bytes (8.00 mib)` (`opi psram`), `psram heap free = 8384788 bytes`, `internal 8-bit heap free = 356500 bytes`.",
+      "identifiers": "ESP32-S3-CAM SRC-01 SRC-03 ESP32-S3-N16R8 ESP32-S3 127294G_Y1127_231016 TY-OV2640-V1.0 HARDWARE_NOT_TESTED USB-UART USB-OTG GPIO19/20 EN/RST 01_board_info.ino HARDWARE_VERIFIED v5.5.5 ESP_RST_POWERON 16.00 8.00 8-bit",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-03"
+      ],
+      "content_sha256": "0f7f65838150253ada23db6ef08af0dee90d045e340408ba1877c2808e716bf7"
+    },
+    {
+      "chunk_id": "6b5968dede23",
+      "rel_path": "topics/esp32-s3-pcb-v1695-pinout.md",
+      "section_title": "Reserved & Occupied GPIOs (Do Not Reassign)",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "## Reserved & Occupied GPIOs (Do Not Reassign)\n\n[PRIMARY MATERIAL] (`SRC-01` Section 4, Step 1–2; `SRC-02` Section 4.1):\n- **OV2640 DVP Camera (14 pins, group `—`):** `GPIO4` (`SIOD`), `GPIO5` (`SIOC`), `GPIO6` (`VSYNC`), `GPIO7` (`HREF`), `GPIO8–12` & `GPIO16–18` (`Y2–Y9`), `GPIO13` (`PCLK`), `GPIO15` (`XCLK`).\n- **SPI Flash:** `GPIO26–32`.\n- **Octal (`OPI`) PSRAM (group `•`):** `GPIO35`, `GPIO36`, `GPIO37`.\n- **Native USB-OTG:** `GPIO19` (`D−`), `GPIO20` (`D+`).\n- **UART0 / CH343P Console:** `GPIO43` (`TX`), `GPIO44` (`RX`).\n- **Strapping Pins:** `GPIO0` (`BOOT`), `GPIO3`, `GPIO45`, `GPIO46`.\n- **MicroSD Slot (group `~`):** `GPIO38`, `GPIO39`, `GPIO40` — left empty in this project so `GPIO38–40` remain available for peripherals.",
+      "body_ascii": "esp32-s3-cam n16r8 (pcb v1695) hardware & gpio map\nreserved & occupied gpios (do not reassign)\n## reserved & occupied gpios (do not reassign)\n\n[primary material] (`src-01` section 4, step 1–2; `src-02` section 4.1):\n- **ov2640 dvp camera (14 pins, group `—`):** `gpio4` (`siod`), `gpio5` (`sioc`), `gpio6` (`vsync`), `gpio7` (`href`), `gpio8–12` & `gpio16–18` (`y2–y9`), `gpio13` (`pclk`), `gpio15` (`xclk`).\n- **spi flash:** `gpio26–32`.\n- **octal (`opi`) psram (group `•`):** `gpio35`, `gpio36`, `gpio37`.\n- **native usb-otg:** `gpio19` (`d−`), `gpio20` (`d+`).\n- **uart0 / ch343p console:** `gpio43` (`tx`), `gpio44` (`rx`).\n- **strapping pins:** `gpio0` (`boot`), `gpio3`, `gpio45`, `gpio46`.\n- **microsd slot (group `~`):** `gpio38`, `gpio39`, `gpio40` — left empty in this project so `gpio38–40` remain available for peripherals.",
+      "identifiers": "ESP32-S3-CAM SRC-01 SRC-02 4.1 USB-OTG",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "c318de867c30881969adc20e120a6c2a12643b0c5942c7fa987c963854facbc0"
+    },
+    {
+      "chunk_id": "8a7a0ad632ee",
+      "rel_path": "topics/esp32-s3-pcb-v1695-pinout.md",
+      "section_title": "Locked PCB V1695 Peripheral Pin Table",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-04"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e"
+      ],
+      "role_directive_warning": "",
+      "body": "## Locked PCB V1695 Peripheral Pin Table\n\n[PRIMARY MATERIAL] (`SRC-01` Section 4, Step 2–3; `SRC-04` lines 16–20):\n- **ST7789 1.54\" SPI (`HARDWARE_VERIFIED`):** `SCL=GPIO21`, `SDA=GPIO47`, `DC=GPIO14`, `RST=GPIO2` (shares onboard `IO2` LED), `CS=GPIO38` (reuses `SD_CMD`; keep MicroSD slot empty).\n- **INMP441 I2S0 RX (`DESIGN_ONLY`, Step 4):** `SCK=GPIO41`, `WS=GPIO42`, `SD=GPIO1`, `L/R=GND`, `Vdd=3V3`.\n- **MAX98357A I2S1 TX (`DESIGN_ONLY`, Step 5):** `BCLK=GPIO39`, `LRC=GPIO40`, `DIN=GPIO48` (or `GPIO38` if `TFT_CS=GND`).",
+      "body_ascii": "esp32-s3-cam n16r8 (pcb v1695) hardware & gpio map\nlocked pcb v1695 peripheral pin table\n## locked pcb v1695 peripheral pin table\n\n[primary material] (`src-01` section 4, step 2–3; `src-04` lines 16–20):\n- **st7789 1.54\" spi (`hardware_verified`):** `scl=gpio21`, `sda=gpio47`, `dc=gpio14`, `rst=gpio2` (shares onboard `io2` led), `cs=gpio38` (reuses `sd_cmd`; keep microsd slot empty).\n- **inmp441 i2s0 rx (`design_only`, step 4):** `sck=gpio41`, `ws=gpio42`, `sd=gpio1`, `l/r=gnd`, `vdd=3v3`.\n- **max98357a i2s1 tx (`design_only`, step 5):** `bclk=gpio39`, `lrc=gpio40`, `din=gpio48` (or `gpio38` if `tft_cs=gnd`).",
+      "identifiers": "ESP32-S3-CAM SRC-01 SRC-04 1.54 HARDWARE_VERIFIED SD_CMD DESIGN_ONLY L/R TFT_CS",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-04"
+      ],
+      "content_sha256": "63030c2464f0e647ab3d933a280ab50d669be9d014c43db43f4012bf850de2e2"
+    },
+    {
+      "chunk_id": "f4f4ecf6ff35",
+      "rel_path": "topics/esp32-s3-pcb-v1695-pinout.md",
+      "section_title": "Superseded Pin Proposal in `README.md` (`SRC-02`)",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "CONFLICTING",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "has_safety_warning": true,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2"
+      ],
+      "role_directive_warning": "",
+      "body": "<!-- conflict_status: VERSION_OR_SCOPE_DIFF -->\n## Superseded Pin Proposal in `README.md` (`SRC-02`)\n\n[CONFLICT] (`SRC-02` Section 4.2 vs `SRC-01` Section 4): `README.md` proposed `ST7789 RES=48, CS=GND`, `INMP441 SD=40`, `MAX98357A LRC=38, DIN=1` prior to inspecting PCB `V1695`. That proposal is superseded (`GAP-05`) because PCB `V1695` places `RGB LED` on `GPIO48`, `LED IO2` on `GPIO2`, and `SD` slot on `GPIO38–40`. Missing official PCB `V1695` schematic PDF is tracked in `GAP-02`.",
+      "body_ascii": "esp32-s3-cam n16r8 (pcb v1695) hardware & gpio map\nsuperseded pin proposal in `readme.md` (`src-02`)\n<!-- conflict_status: version_or_scope_diff -->\n## superseded pin proposal in `readme.md` (`src-02`)\n\n[conflict] (`src-02` section 4.2 vs `src-01` section 4): `readme.md` proposed `st7789 res=48, cs=gnd`, `inmp441 sd=40`, `max98357a lrc=38, din=1` prior to inspecting pcb `v1695`. that proposal is superseded (`gap-05`) because pcb `v1695` places `rgb led` on `gpio48`, `led io2` on `gpio2`, and `sd` slot on `gpio38–40`. missing official pcb `v1695` schematic pdf is tracked in `gap-02`.",
+      "identifiers": "ESP32-S3-CAM README.md SRC-02 conflict_status VERSION_OR_SCOPE_DIFF 4.2 SRC-01 GAP-05 GAP-02",
+      "epistemic_tags": [
+        "[CONFLICT]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "content_sha256": "94d8ce39bb039d3eb5c7b375ef95278f38919b6dabbd9349d0f0393245a73d10"
+    },
+    {
+      "chunk_id": "08148797d0ef",
+      "rel_path": "topics/st7789-bringup.md",
+      "section_title": "Measured Performance & Memory Margins (`HARDWARE_VERIFIED`)",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-05",
+        "SRC-06"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:cf70c50630579ab8e4362494642546f77078471df8349f4022bccc4373f85c69",
+        "sha256:bdeca72b6eeabc70aecceccd67298e22aa2af2449e1c741430d0575171953f44"
+      ],
+      "role_directive_warning": "",
+      "body": "## Measured Performance & Memory Margins (`HARDWARE_VERIFIED`)\n\n[PRIMARY MATERIAL] (`SRC-01` Section 4 Step 3):\n- **`02_st7789_test.ino` (`[Measured-Log]`):**\n  - `10 MHz`: `Fill BLACK -> 96 ms`, `clear=96 ms`, `Reset reason=1`, `Internal free=345004 bytes`, `PSRAM free=8384788 bytes`.\n  - `40 MHz` (cycled via `'s'`): `clear=27 ms` (~`37 FPS`), visually clean at both `20 MHz` and `40 MHz`, `Reset reason=1`, `Internal free=345004 bytes`, `PSRAM free=8384788 bytes` (0 PSRAM collision).\n- **`02b_st7789_faces.ino` (`[Measured-Log]` v1; `SRC-05`):**\n  - Uses `115.2 KB` (`240×240×2`) RGB565 framebuffer in PSRAM (`int=345204 B`, `psram=8268048 B`, `rst=1`, stable up to `273.3 s`).\n  - Measured flush speed: `10 MHz = 97 ms (~10.3 FPS)`, `20 MHz = 51 ms (~19.6 FPS)`, `40 MHz = 28 ms (~35.7 FPS)`.\n  - Upgraded v2 SDF neon bloom sketch (`02b_st7789_faces.ino`): `BUILD_VERIFIED` (`exit 0`, awaiting flash).\n- **`02c_teddyy_meme.ino` (`SRC-06`):** Present in repo (8 lossless `240×240` memes in `meme_assets.h`, `40 MHz` default); `STATIC_ANALYSIS` only (no flash log recorded in `SRC-01`).",
+      "body_ascii": "st7789 1.54\" 240×240 spi display bring-up (`hardware_verified`)\nmeasured performance & memory margins (`hardware_verified`)\n## measured performance & memory margins (`hardware_verified`)\n\n[primary material] (`src-01` section 4 step 3):\n- **`02_st7789_test.ino` (`[measured-log]`):**\n  - `10 mhz`: `fill black -> 96 ms`, `clear=96 ms`, `reset reason=1`, `internal free=345004 bytes`, `psram free=8384788 bytes`.\n  - `40 mhz` (cycled via `'s'`): `clear=27 ms` (~`37 fps`), visually clean at both `20 mhz` and `40 mhz`, `reset reason=1`, `internal free=345004 bytes`, `psram free=8384788 bytes` (0 psram collision).\n- **`02b_st7789_faces.ino` (`[measured-log]` v1; `src-05`):**\n  - uses `115.2 kb` (`240×240×2`) rgb565 framebuffer in psram (`int=345204 b`, `psram=8268048 b`, `rst=1`, stable up to `273.3 s`).\n  - measured flush speed: `10 mhz = 97 ms (~10.3 fps)`, `20 mhz = 51 ms (~19.6 fps)`, `40 mhz = 28 ms (~35.7 fps)`.\n  - upgraded v2 sdf neon bloom sketch (`02b_st7789_faces.ino`): `build_verified` (`exit 0`, awaiting flash).\n- **`02c_teddyy_meme.ino` (`src-06`):** present in repo (8 lossless `240×240` memes in `meme_assets.h`, `40 mhz` default); `static_analysis` only (no flash log recorded in `src-01`).",
+      "identifiers": "1.54 Bring-Up HARDWARE_VERIFIED SRC-01 02_st7789_test.ino Measured-Log 02b_st7789_faces.ino SRC-05 115.2 273.3 10.3 19.6 35.7 BUILD_VERIFIED 02c_teddyy_meme.ino SRC-06 meme_assets.h STATIC_ANALYSIS",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-05",
+        "SRC-06"
+      ],
+      "content_sha256": "bd6ce80a55d663b2d984f53193fd283d66fb83f074e98cdb7ad4f195a24d8c6b"
+    },
+    {
+      "chunk_id": "de1b3203049f",
+      "rel_path": "topics/st7789-bringup.md",
+      "section_title": "Verified Hardware Wiring & Panel Parameters",
+      "chunk_type": "concept",
+      "is_metadata_only": false,
+      "evidence_posture": "VERIFIED_ELIGIBLE",
+      "provenance_status": "PURE",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-04"
+      ],
+      "linked_primary_source_ids": [],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "has_safety_warning": false,
+      "canonical_work_ids": [
+        "sha256:014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+        "sha256:15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e"
+      ],
+      "role_directive_warning": "",
+      "body": "## Verified Hardware Wiring & Panel Parameters\n\n[PRIMARY MATERIAL] (`SRC-01` Section 2 #2 & Section 4 Step 3; `SRC-04` lines 16–59, 98–156):\n- **Panel Revision:** `1.54TFT-SPI-ST7789 Ver:1.1` (`8-pin`: `GND, VCC, SCL, SDA, RST, DC, CS, BL`, onboard LDO `U7`, backlight transistor `U6`, `470 Ω` series resistors `471`).\n- **Actual ESP32-S3 Wiring (`SRC-01` Step 3):** `GND->GND`, `VCC->5V` (via `U7`), `BL->3V3`, `SCL->GPIO21`, `SDA->GPIO47`, `RST->GPIO2`, `DC->GPIO14`, `CS->GPIO38` (MicroSD slot empty). *(Note: `02_st7789_test.ino` prints `\"VCC=3V3\"` as a static Serial string in `printStatus()`, while real hardware uses `VCC=5V`, `BL=3V3`.)*\n- **Verified Protocol & Geometry (`02_st7789_test.ino`):**\n  - Bus: Hardware `FSPI` (`SPI2`) via GPIO matrix, `SPI_MODE0`.\n  - Orientation: `rot=0`, `MADCTL=0x00` (`xOffset=0, yOffset=0`), color order `RGB`, `COLMOD=0x55` (`RGB565`), `INVON (0x21)`.",
+      "body_ascii": "st7789 1.54\" 240×240 spi display bring-up (`hardware_verified`)\nverified hardware wiring & panel parameters\n## verified hardware wiring & panel parameters\n\n[primary material] (`src-01` section 2 #2 & section 4 step 3; `src-04` lines 16–59, 98–156):\n- **panel revision:** `1.54tft-spi-st7789 ver:1.1` (`8-pin`: `gnd, vcc, scl, sda, rst, dc, cs, bl`, onboard ldo `u7`, backlight transistor `u6`, `470 ω` series resistors `471`).\n- **actual esp32-s3 wiring (`src-01` step 3):** `gnd->gnd`, `vcc->5v` (via `u7`), `bl->3v3`, `scl->gpio21`, `sda->gpio47`, `rst->gpio2`, `dc->gpio14`, `cs->gpio38` (microsd slot empty). *(note: `02_st7789_test.ino` prints `\"vcc=3v3\"` as a static serial string in `printstatus()`, while real hardware uses `vcc=5v`, `bl=3v3`.)*\n- **verified protocol & geometry (`02_st7789_test.ino`):**\n  - bus: hardware `fspi` (`spi2`) via gpio matrix, `spi_mode0`.\n  - orientation: `rot=0`, `madctl=0x00` (`xoffset=0, yoffset=0`), color order `rgb`, `colmod=0x55` (`rgb565`), `invon (0x21)`.",
+      "identifiers": "1.54 Bring-Up HARDWARE_VERIFIED SRC-01 SRC-04 1.54TFT-SPI-ST7789 Ver:1.1 8-pin ESP32-S3 02_st7789_test.ino SPI_MODE0",
+      "epistemic_tags": [
+        "[PRIMARY MATERIAL]"
+      ],
+      "source_ids": [
+        "SRC-01",
+        "SRC-04"
+      ],
+      "content_sha256": "f92d536c87c4d24ab618e0a65bcf52496885fb5a2917b602f92fffa82198be63"
+    }
+  ]
+}

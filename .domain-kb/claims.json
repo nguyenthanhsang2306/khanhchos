@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0.0",
+  "project_domain": "xiaozhi-esp32-s3-cam-n16r8",
+  "updated_utc": "2026-12-31T00:00:00Z",
+  "claims": [
+    {
+      "claim_id": "CLM-001",
+      "claim_category": "HARDWARE_REQUIREMENT",
+      "claim_text": "PCB V1695 (ESP32-S3-N16R8 rev 2, 2 cores, 16 MiB QIO Flash, 8 MiB OPI PSRAM, CH343P USB-UART) reserves Camera GPIO4-13 and 15-18, Flash GPIO26-32, PSRAM GPIO35-37, USB-OTG GPIO19-20, UART0 GPIO43-44, Strapping GPIO0/3/45/46, and MicroSD slot GPIO38-40.",
+      "claim_type": "VERIFIED_FACT",
+      "distinction_tag": "[PRIMARY MATERIAL]",
+      "research_question_ids": [
+        "RQ1"
+      ],
+      "supported_local_topics": [
+        "esp32-s3-pcb-v1695-pinout"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-03"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "evidence": [
+        {
+          "source_id": "SRC-01",
+          "source_content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+          "location": "Section 2, Section 4 (Step 1-2)",
+          "support_level": "DIRECTLY_SUPPORTED"
+        },
+        {
+          "source_id": "SRC-03",
+          "source_content_hash": "06c58918b3e97f7e8c71c4fa4b4cdce5f252a2563bb10482d45f6d59e18292df",
+          "location": "lines 16-40",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": [
+        "Official PCB V1695 schematic PDF is not yet present locally (GAP-02); GPIO groups are derived from silkscreen and measured Step 1 diagnostic."
+      ]
+    },
+    {
+      "claim_id": "CLM-002",
+      "claim_category": "HARDWARE_REQUIREMENT",
+      "claim_text": "Prototype must run on USB power only until 16340 cell chemistry, BMS, charger IC R_PROG, and back-feed isolation are verified; 8 ohm 2 W speaker must never connect directly to GPIO (requires MAX98357A); 0.1 mm wire is signal-only; INMP441 is 3.3 V only.",
+      "claim_type": "DOCUMENTED_REQUIREMENT",
+      "distinction_tag": "[PRIMARY MATERIAL]",
+      "research_question_ids": [
+        "RQ2"
+      ],
+      "supported_local_topics": [
+        "electrical-battery-safety"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "evidence": [
+        {
+          "source_id": "SRC-01",
+          "source_content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+          "location": "Section 1.2, Section 2",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": [
+        "GAP-01 remains open until verified battery/BMS/charger datasheets are supplied."
+      ]
+    },
+    {
+      "claim_id": "CLM-003",
+      "claim_category": "IMPLEMENTATION_DETAIL",
+      "claim_text": "ST7789 1.54 inch 240x240 Ver:1.1 is hardware-verified PASS on ESP32-S3 with VCC=5V (via U7 LDO), BL=3V3, SCL=21, SDA=47, RST=2, DC=14, CS=38 (SD slot empty), SPI_MODE0, INVON (0x21), RGB order, reaching 40 MHz (27-28 ms/frame) with 0 PSRAM conflict.",
+      "claim_type": "VERIFIED_FACT",
+      "distinction_tag": "[PRIMARY MATERIAL]",
+      "research_question_ids": [
+        "RQ3"
+      ],
+      "supported_local_topics": [
+        "st7789-bringup"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-04"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "evidence": [
+        {
+          "source_id": "SRC-01",
+          "source_content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+          "location": "Section 4 (Step 3)",
+          "support_level": "DIRECTLY_SUPPORTED"
+        },
+        {
+          "source_id": "SRC-04",
+          "source_content_hash": "15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e",
+          "location": "lines 16-59, 98-156",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": [
+        "02_st7789_test.ino printStatus() logs a fixed string VCC=3V3 while physical wiring in SRC-01 Step 3 uses VCC=5V via U7 and BL=3V3."
+      ]
+    },
+    {
+      "claim_id": "CLM-004",
+      "claim_category": "IMPLEMENTATION_DETAIL",
+      "claim_text": "Locked next-stage GPIO allocations (DESIGN_ONLY, HARDWARE_NOT_TESTED) assign INMP441 I2S0 simplex RX (SCK=41, WS=42, SD=1, L/R=GND, Vdd=3V3) for Step 4 and MAX98357A I2S1 simplex TX (BCLK=39, LRC=40, DIN=48) for Step 5, followed by OV2640 (Step 6) and xiaozhi-esp32 (Step 7).",
+      "claim_type": "DOCUMENTED_REQUIREMENT",
+      "distinction_tag": "[PRIMARY MATERIAL]",
+      "research_question_ids": [
+        "RQ3"
+      ],
+      "supported_local_topics": [
+        "audio-camera-roadmap"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "evidence": [
+        {
+          "source_id": "SRC-01",
+          "source_content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+          "location": "Section 3, Section 4 (Step 2)",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": [
+        "MAX98357A amplifier is not yet confirmed/purchased (GAP-03) and xiaozhi-esp32 repository is not yet cloned locally (GAP-04)."
+      ]
+    },
+    {
+      "claim_id": "CLM-005",
+      "claim_category": "IMPLEMENTATION_DETAIL",
+      "claim_text": "Verified Arduino IDE 2.3.7 (esp32:esp32 3.3.12, SDK v5.5.5) FQBN for USB-UART CH343P requires FlashMode=qio, FlashSize=16M, PSRAM=opi, USBMode=hwcdc, and CDCOnBoot=default (Disabled) to avoid PSRAM disabled or silent UART0 stalls.",
+      "claim_type": "VERIFIED_FACT",
+      "distinction_tag": "[PRIMARY MATERIAL]",
+      "research_question_ids": [
+        "RQ1"
+      ],
+      "supported_local_topics": [
+        "arduino-esp32-lessons"
+      ],
+      "knowledge_gap_ids": [],
+      "primary_source_ids": [
+        "SRC-01"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "NONE",
+      "evidence": [
+        {
+          "source_id": "SRC-01",
+          "source_content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+          "location": "Section 4 (Step 1-2), Section 5",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "claim_id": "CLM-006",
+      "claim_category": "DISPUTED_CONFLICT",
+      "claim_text": "README.md sections 3-4.2 and 5 conflict with NHAT_KY_TIEN_DO.md sections 1.2, 3, and 4 on 16340 battery pairing (<0.1 V delta vs USB-only safety hold), ST7789/INMP441/MAX98357A GPIOs, and ESP-IDF version (5.x vs 6.0.1+).",
+      "claim_type": "DISPUTED_CONFLICT",
+      "distinction_tag": "[CONFLICT]",
+      "research_question_ids": [
+        "RQ2"
+      ],
+      "supported_local_topics": [
+        "esp32-s3-pcb-v1695-pinout",
+        "electrical-battery-safety"
+      ],
+      "knowledge_gap_ids": [
+        "GAP-01",
+        "GAP-05"
+      ],
+      "primary_source_ids": [
+        "SRC-02"
+      ],
+      "supplementary_source_ids": [],
+      "conflict_status": "SAFETY_OVERRIDE_REQUIRED",
+      "evidence": [
+        {
+          "source_id": "SRC-02",
+          "source_content_hash": "809bc0b7337d6aca807455642a0ec9ac3c0d2a126fbd3404da1f3ff3cfc70ae2",
+          "location": "Section 3, Section 4.2, Section 5",
+          "support_level": "DIRECTLY_SUPPORTED"
+        }
+      ],
+      "limitations": [
+        "Resolved locally in favor of SRC-01 USB-only safety hold and PCB V1695 locked pinout; README.md remains out of sync until updated by user."
+      ]
+    }
+  ]
+}

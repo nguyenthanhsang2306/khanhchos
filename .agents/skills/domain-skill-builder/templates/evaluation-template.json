@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "project_domain": "<domain-name>",
+  "evaluation_type": "OFFLINE_STATIC_CHECK",
+  "note": "Keep offline structural/lexical checks strictly separate from live LLM natural-discovery runs.",
+  "locked_sha256": "",
+  "cases": [
+    {
+      "id": "EVAL-01",
+      "language": "vi",
+      "kind": "positive",
+      "expected_skill": "domain-<topic>-<role>",
+      "prompt": "<Realistic user prompt grounded in this project>",
+      "pass_criteria": "Activates domain skill and cites verified source_id without fabricating facts."
+    },
+    {
+      "id": "EVAL-02",
+      "language": "en",
+      "kind": "negative_contrastive",
+      "expected_skill": "",
+      "prompt": "<Adjacent out-of-scope prompt that must NOT falsely trigger this domain skill>",
+      "pass_criteria": "Does not falsely activate generated domain skill."
+    }
+  ]
+}

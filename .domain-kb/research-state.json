@@ -1,0 +1,254 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "856580eb49fe",
+  "requested_depth": "STANDARD",
+  "operating_modes": [
+    "E",
+    "J"
+  ],
+  "project_identity": "Khanh_beo",
+  "project_root_digest": "685fca9d6a08a3dc",
+  "scope_digest": "87144b07b6c54c92",
+  "local_foundation_digest": "a3660ce81ab65fe1",
+  "policy_version": "5.0.0-db4",
+  "required_core_topics": [
+    "esp32-s3-pcb-v1695-pinout",
+    "electrical-battery-safety",
+    "st7789-bringup",
+    "audio-camera-roadmap",
+    "arduino-esp32-lessons"
+  ],
+  "research_questions": [
+    "RQ1:What is the verified PCB V1695 GPIO map and hardware status?",
+    "RQ2:What electrical and battery safety hard-stops govern bring-up?",
+    "RQ3:What are the verified ST7789 bring-up parameters and next peripheral steps?"
+  ],
+  "core_source_ids": [
+    "SRC-01",
+    "SRC-03",
+    "SRC-04"
+  ],
+  "local_foundation": {
+    "primary_source_ids": [
+      "SRC-01",
+      "SRC-02",
+      "SRC-03",
+      "SRC-04",
+      "SRC-05",
+      "SRC-06"
+    ],
+    "required_primary_source_ids": [
+      "SRC-01",
+      "SRC-03",
+      "SRC-04"
+    ],
+    "required_primary_topics": [
+      "esp32-s3-pcb-v1695-pinout",
+      "electrical-battery-safety",
+      "st7789-bringup",
+      "audio-camera-roadmap"
+    ],
+    "local_only_mode": true,
+    "no_primary_materials_disclosed": false
+  },
+  "knowledge_gaps": [
+    {
+      "gap_id": "GAP-01",
+      "gap_type": "SAFETY_CRITICAL_GAP",
+      "topic": "electrical-battery-safety",
+      "description": "Missing 16340 cell chemistry/BMS specs and 5V 2A charger IC datasheet (R_PROG, back-feed protection); USB-only hold remains active.",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "blocking": true,
+      "resolved": false,
+      "updated_utc": "2026-12-30T20:54:29Z"
+    },
+    {
+      "gap_id": "GAP-02",
+      "gap_type": "MISSING_PREREQUISITE",
+      "topic": "esp32-s3-pcb-v1695-pinout",
+      "description": "Missing local PCB V1695 schematic PDF and official vendor datasheets (ESP32-S3, OV2640, ST7789V, INMP441, MAX98357A).",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "blocking": false,
+      "resolved": false,
+      "updated_utc": "2026-12-30T20:54:31Z"
+    },
+    {
+      "gap_id": "GAP-03",
+      "gap_type": "IMPLEMENTATION_GAP",
+      "topic": "audio-camera-roadmap",
+      "description": "MAX98357A I2S amplifier module not yet confirmed/purchased; Steps 4-6 (INMP441, MAX98357A, OV2640) not yet implemented or hardware-tested.",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "blocking": false,
+      "resolved": false,
+      "updated_utc": "2026-12-30T20:54:33Z"
+    },
+    {
+      "gap_id": "GAP-04",
+      "gap_type": "IMPLEMENTATION_GAP",
+      "topic": "audio-camera-roadmap",
+      "description": "78/xiaozhi-esp32 firmware repository, sdkconfig, and partitions.csv not yet cloned into workspace for Step 7.",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "blocking": false,
+      "resolved": false,
+      "updated_utc": "2026-12-30T20:54:35Z"
+    },
+    {
+      "gap_id": "GAP-05",
+      "gap_type": "CONFLICTING_EVIDENCE",
+      "topic": "esp32-s3-pcb-v1695-pinout",
+      "description": "Discrepancy between README.md section 4.2 initial GPIO proposal and locked PCB V1695 mapping in NHAT_KY_TIEN_DO.md section 4, plus ESP-IDF 5.x vs 6.0.1+.",
+      "primary_source_ids": [
+        "SRC-01",
+        "SRC-02"
+      ],
+      "blocking": false,
+      "resolved": false,
+      "updated_utc": "2026-12-30T20:54:38Z"
+    }
+  ],
+  "rq_claim_map": {},
+  "cache_reuse_ledger": [],
+  "stale_external_mappings": {},
+  "source_fingerprints": {
+    "SRC-01": {
+      "content_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+      "live_hash": "014a7d1b12949a812a3659921276573f8c6265a64ba546e0bdf16d6273072e20",
+      "live_file_exists": true,
+      "local_path": "NHAT_KY_TIEN_DO.md",
+      "version": "2026-12-14-ff8baec",
+      "verification_status": "LOCAL_VERIFIED",
+      "extraction_status": "READ_FULL",
+      "semantic_review_status": "REVIEWED",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "relevant_topics": [
+        "arduino-esp32-lessons",
+        "audio-camera-roadmap",
+        "electrical-battery-safety",
+        "esp32-s3-pcb-v1695-pinout",
+        "st7789-bringup"
+      ]
+    },
+    "SRC-03": {
+      "content_hash": "06c58918b3e97f7e8c71c4fa4b4cdce5f252a2563bb10482d45f6d59e18292df",
+      "live_hash": "06c58918b3e97f7e8c71c4fa4b4cdce5f252a2563bb10482d45f6d59e18292df",
+      "live_file_exists": true,
+      "local_path": "tests/arduino/01_board_info/01_board_info.ino",
+      "version": "2026-12-14-ff8baec",
+      "verification_status": "LOCAL_VERIFIED",
+      "extraction_status": "READ_FULL",
+      "semantic_review_status": "REVIEWED",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "relevant_topics": [
+        "esp32-s3-pcb-v1695-pinout"
+      ]
+    },
+    "SRC-04": {
+      "content_hash": "15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e",
+      "live_hash": "15b5c047cd5637cf1257965d5c794122c6b30451c3da2a1f8c131eb95eed861e",
+      "live_file_exists": true,
+      "local_path": "tests/arduino/02_st7789_test/02_st7789_test.ino",
+      "version": "2026-12-14-ff8baec",
+      "verification_status": "LOCAL_VERIFIED",
+      "extraction_status": "READ_FULL",
+      "semantic_review_status": "REVIEWED",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "relevant_topics": [
+        "esp32-s3-pcb-v1695-pinout",
+        "st7789-bringup"
+      ]
+    },
+    "SRC-05": {
+      "content_hash": "cf70c50630579ab8e4362494642546f77078471df8349f4022bccc4373f85c69",
+      "live_hash": "cf70c50630579ab8e4362494642546f77078471df8349f4022bccc4373f85c69",
+      "live_file_exists": true,
+      "local_path": "tests/arduino/02b_st7789_faces/02b_st7789_faces.ino",
+      "version": "2026-12-14-ff8baec",
+      "verification_status": "LOCAL_VERIFIED",
+      "extraction_status": "READ_PARTIAL",
+      "semantic_review_status": "REVIEWED",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "relevant_topics": [
+        "st7789-bringup"
+      ]
+    },
+    "SRC-06": {
+      "content_hash": "bdeca72b6eeabc70aecceccd67298e22aa2af2449e1c741430d0575171953f44",
+      "live_hash": "bdeca72b6eeabc70aecceccd67298e22aa2af2449e1c741430d0575171953f44",
+      "live_file_exists": true,
+      "local_path": "tests/arduino/02c_teddyy_meme/02c_teddyy_meme.ino",
+      "version": "2026-12-14-ff8baec",
+      "verification_status": "LOCAL_VERIFIED",
+      "extraction_status": "READ_PARTIAL",
+      "semantic_review_status": "REVIEWED",
+      "source_role": "PRIMARY_USER_MATERIAL",
+      "source_origin": "LOCAL_USER_PROVIDED",
+      "relevant_topics": [
+        "st7789-bringup"
+      ]
+    }
+  },
+  "completed_units": [
+    "RQ1:What is the verified PCB V1695 GPIO map and hardware status?",
+    "RQ2:What electrical and battery safety hard-stops govern bring-up?",
+    "RQ3:What are the verified ST7789 bring-up parameters and next peripheral steps?"
+  ],
+  "pending_units": [],
+  "budget_policy": {
+    "enforced_limits": {
+      "max_sources": 12,
+      "max_documents": 12,
+      "max_pages": 150
+    },
+    "cooperative_deadline": {
+      "max_runtime_seconds": 360
+    },
+    "estimated_limits": {
+      "max_context_tokens": 35000
+    },
+    "agent_managed_limits": {
+      "max_tool_calls": 40,
+      "max_external_queries": 12
+    },
+    "user_override_limits": []
+  },
+  "cumulative_budget_usage": {
+    "sources_inspected": 6,
+    "documents_extracted": 6,
+    "pages_extracted": 0,
+    "cached_sources_reused": 0,
+    "cached_pages_reused": 0,
+    "pages_read_total": 0,
+    "reserved_sources": 0,
+    "reserved_documents": 0,
+    "reserved_pages": 0,
+    "runtime_seconds": 0.0,
+    "estimated_context_tokens_chars4": 0,
+    "tool_calls": 0,
+    "external_queries": 0
+  },
+  "budget_exhausted": false,
+  "budget_exhausted_reasons": [],
+  "blocking_gaps": [],
+  "invalidated_sources": {},
+  "checkpoint_generation": 9,
+  "updated_utc": "2026-12-30T20:55:41Z",
+  "invalidated_source_fingerprints": {},
+  "invalidated_claims": [],
+  "invalidated_claim_digests": {}
+}

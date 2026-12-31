@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "requested_depth": "STANDARD",
+  "operating_modes": [
+    "A"
+  ],
+  "required_core_topics": [
+    "<core-topic>"
+  ],
+  "research_questions": [
+    "RQ1: <Core question to resolve from verified sources>"
+  ],
+  "core_source_ids": [
+    "SRC-01"
+  ],
+  "local_foundation": {
+    "primary_source_ids": [
+      "SRC-01"
+    ],
+    "required_primary_source_ids": [
+      "SRC-01"
+    ],
+    "required_primary_topics": [
+      "<core-topic>"
+    ],
+    "local_only_mode": false,
+    "no_primary_materials_disclosed": false
+  },
+  "knowledge_gaps": [],
+  "rq_claim_map": {
+    "RQ1": [
+      "CLM-001"
+    ]
+  },
+  "cache_reuse_ledger": [],
+  "stale_external_mappings": {},
+  "budget_policy": {
+    "enforced_limits": {
+      "max_sources": 12,
+      "max_documents": 12,
+      "max_pages": 150
+    },
+    "cooperative_deadline": {
+      "max_runtime_seconds": 360
+    },
+    "estimated_limits": {
+      "max_context_tokens": 35000
+    },
+    "agent_managed_limits": {
+      "max_tool_calls": 40,
+      "max_external_queries": 12
+    }
+  }
+}
