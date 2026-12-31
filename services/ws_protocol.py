@@ -345,6 +345,7 @@ class WebSocketConnection:
         self._closed = False
         self._close_sent = False
         self._transport_closed = False
+        self._close_lock = asyncio.Lock()
         self.close_code: Optional[int] = None
         self.close_reason: str = ""
         self.last_pong_payload: Optional[bytes] = None
@@ -462,6 +463,10 @@ class WebSocketConnection:
         await self._send_raw_frame(OP_PING, payload[:125], fin=True)
 
     async def close(self, code: int = 1000, reason: str = "") -> None:
+        async with self._close_lock:
+            await self._close_once(code, reason)
+
+    async def _close_once(self, code: int, reason: str) -> None:
         if self._closed:
             return
         payload = struct.pack("!H", code) + reason.encode("utf-8")[:123]
@@ -473,7 +478,7 @@ class WebSocketConnection:
                     self.close_reason = reason
                 frame = encode_ws_frame(OP_CLOSE, payload, fin=True, mask=(not self.is_server))
                 async with self._write_lock:
-                    if not self._writer.is_closing():
+                    if not self._closed and not self._writer.is_closing():
                         self._writer.write(frame)
                         await self._writer.drain()
         except OSError:
