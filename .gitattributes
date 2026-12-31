@@ -1,0 +1,5 @@
+tests/arduino/01_board_info/01_board_info.ino text eol=crlf
+tests/arduino/02_st7789_test/02_st7789_test.ino text eol=crlf
+tests/arduino/02b_st7789_faces/02b_st7789_faces.ino text eol=crlf
+tests/arduino/02c_teddyy_meme/02c_teddyy_meme.ino text eol=crlf
+tests/arduino/02c_teddyy_meme/meme_assets.h text eol=crlf
