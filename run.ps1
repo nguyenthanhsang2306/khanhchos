@@ -219,8 +219,10 @@ switch ($Command) {
         Write-Host "=== KHANHCHOS PRE-SOLDER & PRE-PRINT CHECKLIST ===" -ForegroundColor Cyan
         $pinVal = Join-Path $Root "hardware\pin_validator.py"
         $pinJson = (& $PythonExe "$pinVal" --profile pcb_v1695_locked --json | ConvertFrom-Json)
-        $stlCheckCode = 'import sys, json; sys.path.insert(0, sys.argv[1]); from mechanical import cad_engine; d = cad_engine.load_dimensions(); u = cad_engine.collect_unmeasured_fields(d); ok = bool(d.get("all_measured_verified")) and bool(d.get("stl_release_allowed")) and (len(u) == 0); print(json.dumps({"stl_unlocked": ok, "unmeasured_count": len(u)}))'
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $stlCheckCode = "import sys, json; sys.path.insert(0, sys.argv[1]); from mechanical import cad_engine; d = cad_engine.load_dimensions(); u = cad_engine.collect_unmeasured_fields(d); ok = bool(d.get('all_measured_verified')) and bool(d.get('stl_release_allowed')) and (len(u) == 0); print(json.dumps({'stl_unlocked': ok, 'unmeasured_count': len(u)}))"
         $stlGate = (& $PythonExe -c "$stlCheckCode" "$Root" | ConvertFrom-Json)
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         Write-Host ("Cong han chinh thuc (pcb_v1695_locked): {0}" -f $(if ($pinJson.can_export_formal_solder_diagram) { "MO" } else { "KHOA (can xac minh them)" })) -ForegroundColor Yellow
         Write-Host ("Cong nap ngoai vi moi (Audio/Cam):      {0}" -f $(if ($pinJson.can_emit_peripheral_flash_cmd) { "MO" } else { "KHOA (chi cho phep ST7789 + Bare Board)" })) -ForegroundColor Yellow

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_utc": "2026-12-31T08:05:21.608532+00:00",
+  "generated_utc": "2026-12-31T08:34:13.485603+00:00",
   "python_version": "3.12.2 (tags/v3.12.2:6abddd9, Feb  6 2024, 21:26:36) [MSC v.1937 64 bit (AMD64)]",
   "skip_browser": false,
   "suites_loaded": [
@@ -11,9 +11,9 @@
     "tests.test_firmware_overlay",
     "tests.test_browser_e2e"
   ],
-  "elapsed_sec": 45.634,
-  "tests_run": 41,
-  "passed": 41,
+  "elapsed_sec": 49.6,
+  "tests_run": 44,
+  "passed": 44,
   "skipped": 0,
   "method_skipped": 0,
   "setup_skipped": 0,
@@ -23,6 +23,11 @@
   "results": [
     {
       "test": "tests.test_hardware_pins.TestHardwarePins.test_bom_json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_hardware_pins.TestHardwarePins.test_cli_human_formatting_all_profiles_and_single_profile",
       "status": "PASS",
       "detail": ""
     },
@@ -187,6 +192,11 @@
       "detail": ""
     },
     {
+      "test": "tests.test_mechanical_cad.TestMechanicalCad.test_stl_gate_rejects_datasheet_nominal_relabeling_bypass",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
       "test": "tests.test_mechanical_cad.TestMechanicalCad.test_zero_aabb_collisions_and_engineering_clearances",
       "status": "PASS",
       "detail": ""
@@ -213,6 +223,11 @@
     },
     {
       "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_round2_upstream_parity_dma_i2s_and_readonly_check_only",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "tests.test_firmware_overlay.TestFirmwareOverlay.test_round3_readme_gap01_safety_and_build_cli_failure_guards",
       "status": "PASS",
       "detail": ""
     },

@@ -1,4 +1,5 @@
-=== ISOLATED SPACE-IN-PATH VERIFICATION ===
+=== ISOLATED SPACE-IN-PATH VERIFICATION (POST-ROUND 3 FINAL) ===
+SOURCE_REPO_HEAD=4d90bf8494a7d6e086908f827418c42f16086041
 CWD=C:\Users\NGUYEN~1\AppData\Local\Temp\KhanhChos Isolated R3
 
 
@@ -36,7 +37,7 @@ Check-Required Warnings (9):
   - [STRAPPING_PIN_WARNING] BOOT_BUTTON uses ESP32-S3 strapping pin GPIO0; ensure external circuit never alters boot strap levels at reset.
   - [ONBOARD_RGB_LED_SHARED] GPIO48 (MAX98357A_DIN) shares onboard RGB LED; firmware MUST undef/disable BUILTIN_LED_GPIO.
   - [POWER_RAIL_HEADROOM_TIGHT] Power rail 5V_USB peak 406.4 mA uses 81.3% of 500 mA budget; verify 5V drop under load.
-  - [POWER_RAIL_USB2_PEAK_EXCEEDED] Concurrent Wi-Fi TX + Camera + MAX98357A peak (806.4 mA @ 5V) exceeds 500 mA USB 2.0 host port limit; use USB 3.0 (>=900 mA) or powered USB hub when running all blocks together.
+  - [POWER_RAIL_USB2_PEAK_EXCEEDED] Concurrent Wi-Fi TX + Camera + MAX98357A peak (806.4 mA @ 5V) exceeds 500 mA USB host port limit (CH343P is USB 2.0 Full-Speed; PC USB 3.0 still enforces 500 mA USB 2.0 unit budget); use an externally powered 5V >= 1.5-2A USB hub/supply when running all blocks together.
   - [OV2640_D0_D7_UNVERIFIED] OV2640 D0-D7 mapping uses ESP32S3-EYE convention (PROVISIONAL_UNVERIFIED, GAP-02); verify continuity against PCB V1695 before camera bring-up.
 Evidence Gates (7):
   - [UNVERIFIED_INMP441_DESIGN_ONLY] inmp441 (mic) has 4 net(s) at tier 'DESIGN_ONLY' instead of 'HARDWARE_VERIFIED'.
@@ -178,13 +179,13 @@ SUMMARY: suite_passed=True | locked_valid=True | negative_tests=4/4 | incompatib
 --- Local AI Capability Probe ---
 {
   "schema_version": "1.0.0",
-  "probed_at_utc": "2026-12-31T08:09:06.050179+00:00",
+  "probed_at_utc": "2026-12-31T08:30:58.038760+00:00",
   "system": {
     "os": "Windows-11-10.0.26200-SP0",
     "python": "3.12.2",
     "cpu_cores": 12,
     "ram_total_mb": 15902,
-    "ram_available_mb": 6385
+    "ram_available_mb": 4169
   },
   "components": [
     {
@@ -192,7 +193,7 @@ SUMMARY: suite_passed=True | locked_valid=True | negative_tests=4/4 | incompatib
       "name": "Ollama Local LLM/VLM",
       "category": "llm",
       "status": "UNAVAILABLE",
-      "latency_ms": 698.38,
+      "latency_ms": 697.95,
       "reason": "Không phát hiện dịch vụ Ollama tại http://127.0.0.1:11434 (<urlopen error timed out>).",
       "license": "MIT",
       "details": {
@@ -205,7 +206,7 @@ SUMMARY: suite_passed=True | locked_valid=True | negative_tests=4/4 | incompatib
       "name": "ONNX Runtime (Local Inference Engine)",
       "category": "runtime",
       "status": "AVAILABLE",
-      "latency_ms": 354.61,
+      "latency_ms": 288.87,
       "reason": "Đã cài đặt phiên bản 1.31.0 (sẵn sàng chạy model ONNX cục bộ nếu cung cấp file .onnx).",
       "license": "MIT",
       "details": {
@@ -233,7 +234,7 @@ SUMMARY: suite_passed=True | locked_valid=True | negative_tests=4/4 | incompatib
       "name": "Piper Neural TTS (Local)",
       "category": "tts",
       "status": "UNAVAILABLE",
-      "latency_ms": 5.72,
+      "latency_ms": 5.4,
       "reason": "Chưa cài đặt piper TTS CLI/package trên máy.",
       "license": "MIT",
       "details": {
@@ -247,7 +248,7 @@ SUMMARY: suite_passed=True | locked_valid=True | negative_tests=4/4 | incompatib
       "name": "Windows System.Speech SAPI",
       "category": "tts",
       "status": "AVAILABLE",
-      "latency_ms": 574.36,
+      "latency_ms": 461.43,
       "reason": "Windows System.Speech khả dụng (4 giọng cài sẵn trên Windows).",
       "license": "Windows Built-in OS API",
       "details": {}
@@ -311,21 +312,56 @@ test_slow_server_no_amp_and_camera_off_faults (tests.test_ws_protocol.TestWsProt
 test_dimensions_schema_units_tolerances_and_sources (tests.test_mechanical_cad.TestMechanicalCad.test_dimensions_schema_units_tolerances_and_sources) ... ok
 test_export_stl_gate_refuses_when_unverified (tests.test_mechanical_cad.TestMechanicalCad.test_export_stl_gate_refuses_when_unverified) ... ok
 test_exported_five_artifacts_exist_and_parse (tests.test_mechanical_cad.TestMechanicalCad.test_exported_five_artifacts_exist_and_parse) ... ok
+test_stl_gate_rejects_datasheet_nominal_relabeling_bypass (tests.test_mechanical_cad.TestMechanicalCad.test_stl_gate_rejects_datasheet_nominal_relabeling_bypass) ... REFUSED (--export-stl): STL release gate is LOCKED!
+  all_measured_verified = True, stl_release_allowed = True, unmeasured_count = 29
+  Remaining ESTIMATED_UNMEASURED fields requiring real caliper measurement:
+    - parts.P05.pcb_width_x: 32.0 mm (±0.5 mm) | Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB width (CALIPER PENDING)
+    - parts.P05.pcb_height_z: 43.0 mm (±0.5 mm) | Estimated typical 1.54TFT-SPI-ST7789 Ver:1.1 carrier PCB length incl. 8-pin header strip (CALIPER PENDING)
+    - parts.P05.pcb_thickness_y: 4.5 mm (±0.5 mm) | Estimated LCD glass + PCB + rear U7/U6/resistor stack (CALIPER PENDING)
+    - parts.P05.header_rear_protrusion_y: 8.0 mm (±1.0 mm) | Estimated rear 8-pin header / right-angle solder wire bend clearance (CALIPER PENDING)
+    - parts.P05.active_center_z_offset_on_pcb: 2.4 mm (±0.5 mm) | Estimated vertical offset of active window above PCB center due to bottom 8-pin header (CALIPER PENDING)
+    - parts.P06.pcb_width_x: 25.5 mm (±0.5 mm) | Estimated ESP32-S3-CAM V1695 PCB width (CALIPER PENDING)
+    - parts.P06.pcb_length_y: 57.0 mm (±0.8 mm) | Estimated ESP32-S3-CAM V1695 PCB length (CALIPER PENDING)
+    - parts.P06.overall_thickness_z: 11.5 mm (±0.8 mm) | Estimated stack height incl. PCB, WROOM shield, USB-C, and bottom header pins (CALIPER PENDING)
+    - parts.P06.wifi_antenna_length_y: 6.0 mm (±0.5 mm) | Estimated exposed PCB meander antenna end on V1695 (CALIPER PENDING)
+    - parts.P06.usbc_port_spacing_x: 12.0 mm (±0.5 mm) | Estimated center-to-center spacing between USB-UART CH343P and USB-OTG receptacles (CALIPER PENDING)
+    - parts.P06.usbc_center_z_above_bottom: 3.0 mm (±0.5 mm) | Estimated vertical center of USB-C ports relative to P06 lower envelope (CALIPER PENDING)
+    - parts.P06.boot_btn_offset_x: -8.5 mm (±0.5 mm) | Estimated IO0 BOOT switch X offset relative to P06 centerline (CALIPER PENDING)
+    - parts.P06.reset_btn_offset_x: 8.5 mm (±0.5 mm) | Estimated EN/RST switch X offset relative to P06 centerline (CALIPER PENDING)
+    - parts.P06.btn_offset_from_rear_y: 7.6 mm (±0.6 mm) | Estimated distance of BOOT/RST switches from rear USB-C PCB edge (CALIPER PENDING)
+    - parts.P07.sensor_head_width_x: 8.5 mm (±0.5 mm) | Estimated TY-OV2640-V1.0 sensor barrel housing width (CALIPER PENDING)
+    - parts.P07.sensor_head_height_z: 8.5 mm (±0.5 mm) | Estimated TY-OV2640-V1.0 sensor barrel housing height (CALIPER PENDING)
+    - parts.P07.sensor_head_depth_y: 6.0 mm (±0.6 mm) | Estimated TY-OV2640-V1.0 head + lens protrusion (CALIPER PENDING)
+    - parts.P07.lens_diameter: 6.8 mm (±0.4 mm) | Estimated OV2640 front lens barrel OD (CALIPER PENDING)
+    - parts.P07.fpc_width_x: 8.5 mm (±0.5 mm) | Estimated 24-pin FPC ribbon width (CALIPER PENDING)
+    - parts.P07.fpc_available_length: 22.0 mm (±2.0 mm) | Estimated stock TY-OV2640-V1.0 FPC ribbon length (CALIPER PENDING)
+    - parts.P08.pcb_width_x: 14.0 mm (±0.5 mm) | Estimated INMP441 circular/square breakout board width (CALIPER PENDING)
+    - parts.P08.pcb_depth_y: 14.0 mm (±0.5 mm) | Estimated INMP441 breakout board length (CALIPER PENDING)
+    - parts.P08.pcb_thickness_z: 3.2 mm (±0.4 mm) | Estimated INMP441 PCB + MEMS cap + solder joint height (CALIPER PENDING)
+    - parts.P09.width_x: 35.0 mm (±0.5 mm) | 3525 nominal form factor 35mm width (CALIPER PENDING)
+    - parts.P09.height_z: 25.0 mm (±0.5 mm) | 3525 nominal form factor 25mm height (CALIPER PENDING)
+    - parts.P09.depth_y: 5.5 mm (±0.5 mm) | Estimated 3525 driver total magnet-to-gasket thickness (CALIPER PENDING)
+    - parts.P10.module_width_x: 18.0 mm (±0.5 mm) | Estimated MAX98357A breakout board width (NOT YET PURCHASED GAP-03, CALIPER PENDING)
+    - parts.P10.module_height_z: 19.5 mm (±0.5 mm) | Estimated MAX98357A breakout board height (NOT YET PURCHASED GAP-03, CALIPER PENDING)
+    - parts.P10.module_depth_y: 10.5 mm (±1.0 mm) | Estimated MAX98357A thickness incl. 2-pin speaker terminal block (CALIPER PENDING)
+  Follow worksheet in C:\Users\Nguyen Thanh Sang\AppData\Local\Temp\KhanhChos Isolated R3\mechanical\measurement_guide.md before unlocking STL export.
+ok
 test_zero_aabb_collisions_and_engineering_clearances (tests.test_mechanical_cad.TestMechanicalCad.test_zero_aabb_collisions_and_engineering_clearances) ... ok
 test_apply_overlay_end_to_end_on_mock_upstream (tests.test_firmware_overlay.TestFirmwareOverlay.test_apply_overlay_end_to_end_on_mock_upstream) ... ok
 test_arduino_diag_sketches_03_to_06 (tests.test_firmware_overlay.TestFirmwareOverlay.test_arduino_diag_sketches_03_to_06) ... ok
 test_baseline_arduino_sketches_sha256_unchanged (tests.test_firmware_overlay.TestFirmwareOverlay.test_baseline_arduino_sketches_sha256_unchanged) ... ok
 test_partitions_16m_csv_valid (tests.test_firmware_overlay.TestFirmwareOverlay.test_partitions_16m_csv_valid) ... ok
 test_round2_upstream_parity_dma_i2s_and_readonly_check_only (tests.test_firmware_overlay.TestFirmwareOverlay.test_round2_upstream_parity_dma_i2s_and_readonly_check_only) ... ok
+test_round3_readme_gap01_safety_and_build_cli_failure_guards (tests.test_firmware_overlay.TestFirmwareOverlay.test_round3_readme_gap01_safety_and_build_cli_failure_guards) ... ok
 test_xiaozhi_overlay_config_json_h_and_single_declare_board (tests.test_firmware_overlay.TestFirmwareOverlay.test_xiaozhi_overlay_config_json_h_and_single_declare_board) ... ok
 test_desktop_and_mobile_full_e2e (tests.test_browser_e2e.TestBrowserE2E.test_desktop_and_mobile_full_e2e) ... ok
 
 ----------------------------------------------------------------------
-Ran 42 tests in 46.274s
+Ran 44 tests in 48.711s
 
 OK
 
-[run_all] tests_run=42 passed=42 skipped=0 failures=0 errors=0 elapsed=46.275s
+[run_all] tests_run=44 passed=44 skipped=0 failures=0 errors=0 elapsed=48.711s
 [run_all] Summary written: C:\Users\Nguyen Thanh Sang\AppData\Local\Temp\KhanhChos Isolated R3\tests\reports\test_summary.json
 
 
@@ -333,7 +369,7 @@ OK
 === KHANHCHOS PRE-SOLDER & PRE-PRINT CHECKLIST ===
 Cong han chinh thuc (pcb_v1695_locked): KHOA (can xac minh them)
 Cong nap ngoai vi moi (Audio/Cam):      KHOA (chi cho phep ST7789 + Bare Board)
-Cong xuat STL in 3D:                     KHOA (chua du so do thuoc kep thuc te)
+Cong xuat STL in 3D:                     KHOA (con 29 thong so chua CALIPER_VERIFIED)
 Nguon dien Rev A:                        CHI DUNG USB-UART (CH343P); pin 16340 & mach 5V 2A DANG KHOA AN TOAN (GAP-01)
 
 Tai lieu chi tiet trong repo:
