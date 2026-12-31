@@ -344,6 +344,7 @@ class WebSocketConnection:
         self._in_flight_read: Optional[asyncio.Task[Tuple[bool, int, bytes]]] = None
         self._closed = False
         self._close_sent = False
+        self._transport_closed = False
         self.close_code: Optional[int] = None
         self.close_reason: str = ""
         self.last_pong_payload: Optional[bytes] = None
@@ -467,6 +468,9 @@ class WebSocketConnection:
         try:
             if not self._close_sent and not self._writer.is_closing():
                 self._close_sent = True
+                if self.close_code is None:
+                    self.close_code = code
+                    self.close_reason = reason
                 frame = encode_ws_frame(OP_CLOSE, payload, fin=True, mask=(not self.is_server))
                 async with self._write_lock:
                     if not self._writer.is_closing():
@@ -475,19 +479,28 @@ class WebSocketConnection:
         except OSError:
             pass
         finally:
+            await self._finish_close(code, reason)
+
+    async def _finish_close(self, code: int, reason: str) -> None:
+        """Release the transport once even when the peer vanished before a close frame."""
+        if not self._closed:
             self._closed = True
-            self.close_code = code
-            self.close_reason = reason
-            if self._in_flight_read is not None and not self._in_flight_read.done():
-                self._in_flight_read.cancel()
-                with suppress(BaseException):
-                    await self._in_flight_read
-            self._in_flight_read = None
-            try:
-                self._writer.close()
-                await self._writer.wait_closed()
-            except Exception:
-                pass
+            if self.close_code is None:
+                self.close_code = code
+                self.close_reason = reason
+        if self._in_flight_read is not None and not self._in_flight_read.done():
+            self._in_flight_read.cancel()
+            with suppress(BaseException):
+                await self._in_flight_read
+        self._in_flight_read = None
+        if self._transport_closed:
+            return
+        self._transport_closed = True
+        try:
+            self._writer.close()
+            await self._writer.wait_closed()
+        except Exception:
+            pass
 
     async def _read_until(self, *, stop_event: Optional[asyncio.Event]) -> Optional[Union[str, bytes]]:
         """Read frames under single-reader ownership, shielding in-flight reads from timeout cancellation."""
@@ -509,13 +522,11 @@ class WebSocketConnection:
             except asyncio.CancelledError:
                 # Outer wait_for (e.g. ping timeout) timed out: preserve _in_flight_read intact for next reader!
                 raise
-            except WebSocketClosed:
-                self._in_flight_read = None
-                self._closed = True
+            except WebSocketClosed as exc:
+                await self._finish_close(exc.code, exc.reason)
                 raise
-            except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError, OSError) as exc:
-                self._in_flight_read = None
-                self._closed = True
+            except (asyncio.IncompleteReadError, OSError) as exc:
+                await self._finish_close(1006, str(exc))
                 raise WebSocketClosed(1006, str(exc)) from exc
             except WebSocketProtocolError:
                 self._in_flight_read = None
@@ -550,7 +561,7 @@ class WebSocketConnection:
                 if not self._close_sent:
                     await self.close(code, reason)
                 else:
-                    self._closed = True
+                    await self._finish_close(code, reason)
                 raise WebSocketClosed(code, reason)
 
             completed: Optional[Union[str, bytes]] = None

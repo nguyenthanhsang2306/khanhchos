@@ -14,6 +14,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import Mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -27,6 +28,8 @@ from services.ws_protocol import (  # noqa: E402
     BINARY_TYPE_OPUS,
     OP_BINARY,
     OP_PONG,
+    WebSocketClosed,
+    WebSocketConnection,
     WebSocketProtocolError,
     compute_accept_key,
     connect_websocket,
@@ -159,6 +162,71 @@ class TestWsProtocol(unittest.TestCase):
             self.assertEqual(hello_res["server_error_code"], "HELLO_TIMEOUT")
 
         self._run_with_server(scenario)
+
+    def test_abrupt_disconnect_releases_transport(self) -> None:
+        async def scenario() -> None:
+            for failure in ("header_eof", "extended_len_eof", "payload_eof", "reset"):
+                with self.subTest(failure=failure):
+                    reader = asyncio.StreamReader()
+                    if failure == "reset":
+                        reader.set_exception(ConnectionResetError("peer reset"))
+                    else:
+                        if failure == "extended_len_eof":
+                            reader.feed_data(b"\x82\x7e\x00")
+                        elif failure == "payload_eof":
+                            reader.feed_data(b"\x82\x03A")
+                        reader.feed_eof()
+                    writer = Mock(spec=asyncio.StreamWriter)
+                    writer.is_closing.return_value = False
+                    ws = WebSocketConnection(reader, writer, is_server=False)
+                    with self.assertRaises(WebSocketClosed) as caught:
+                        await ws.recv()
+                    self.assertEqual(caught.exception.code, 1006)
+                    self.assertTrue(ws.closed)
+                    self.assertEqual(ws.close_code, 1006)
+                    writer.write.assert_not_called()
+                    writer.close.assert_called_once_with()
+                    writer.wait_closed.assert_awaited_once_with()
+
+                    # Repeated close() must not write a close frame or close the writer again
+                    await ws.close()
+                    await ws.close(1001, "second")
+                    writer.write.assert_not_called()
+                    writer.close.assert_called_once_with()
+                    writer.wait_closed.assert_awaited_once_with()
+                    self.assertEqual(ws.close_code, 1006)
+
+        asyncio.run(scenario())
+
+    def test_concurrent_close_releases_transport_once(self) -> None:
+        async def scenario() -> None:
+            drain_started = asyncio.Event()
+            release_drain = asyncio.Event()
+
+            async def slow_drain() -> None:
+                drain_started.set()
+                await release_drain.wait()
+
+            reader = asyncio.StreamReader()
+            writer = Mock(spec=asyncio.StreamWriter)
+            writer.is_closing.return_value = False
+            writer.drain.side_effect = slow_drain
+
+            ws = WebSocketConnection(reader, writer, is_server=False)
+            t1 = asyncio.create_task(ws.close(1000, "first"))
+            await drain_started.wait()
+            t2 = asyncio.create_task(ws.close(1001, "second"))
+            await asyncio.sleep(0)
+            release_drain.set()
+            await asyncio.gather(t1, t2)
+
+            writer.write.assert_called_once()
+            writer.close.assert_called_once_with()
+            writer.wait_closed.assert_awaited_once_with()
+            self.assertTrue(ws.closed)
+            self.assertEqual(ws.close_code, 1000)
+
+        asyncio.run(scenario())
 
     def test_mid_sentence_drop_reconnect_and_zero_duplicate_sessions(self) -> None:
         async def scenario(_srv: KhanhChosDemoServer, port: int) -> None:
