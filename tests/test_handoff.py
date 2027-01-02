@@ -1718,6 +1718,307 @@ class TestHandoffProtocol(unittest.TestCase):
             self.assertEqual(code_other, 0, data_other)
             self.assertEqual(data_other.get("sync_state"), "SYNCED", data_other)
 
+    def test_u_r3_01_save_rejects_unrequested_staged_path_and_same_file_blob_change(self) -> None:
+        # 1) Concurrent git add of unrequested other.txt right after staging sample.txt
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_01_extra")
+            code, cl, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, cl)
+            sid = str(cl["session_id"])
+            before = sb.remote_sha()
+
+            (repo / "sample.txt").write_text("intended update\n", encoding="utf-8")
+            (repo / "other.txt").write_text("separate change\n", encoding="utf-8")
+            original = handoff.run_git
+            events: list[str] = []
+
+            def inject_other(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[:2] == ["add", "--"] and "sample.txt" in args and not events:
+                    _git(r, "add", "--", "other.txt")
+                    events.append(_git(r, "show", ":other.txt").stdout)
+                return res
+
+            with mock.patch.object(handoff, "run_git", inject_other):
+                rc, data, _ = _run_cli(repo, ["save", "--session-id", sid, "--files", "sample.txt", "--wip"])
+            self.assertEqual(events, ["separate change\n"])
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "OUT_OF_SCOPE_STAGED_FILES", data)
+            self.assertEqual(sb.remote_sha(), before)
+            self.assertNotEqual(_git(sb.bare, "show", f"refs/heads/{WORK_BRANCH}:other.txt", check=False).returncode, 0)
+            self.assertNotEqual(_git(repo, "show", "HEAD:other.txt", check=False).returncode, 0)
+            self.assertEqual(_git(repo, "show", ":other.txt").stdout, "separate change\n")
+            # sample.txt unstaged cleanly while working tree edit is preserved
+            self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout.strip(), "other.txt")
+            self.assertEqual((repo / "sample.txt").read_text(encoding="utf-8"), "intended update\n")
+
+        # 2) Same-file staged blob changed concurrently right after staging sample.txt
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_01_same_file_a")
+            code, cl, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, cl)
+            sid = str(cl["session_id"])
+            before = sb.remote_sha()
+
+            (repo / "sample.txt").write_text("tool version\n", encoding="utf-8")
+            original = handoff.run_git
+            blobs: list[str] = []
+
+            def tamper_sample_after_add(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[:2] == ["add", "--"] and "sample.txt" in args and not blobs:
+                    (r / "sample.txt").write_text("concurrent user staged version\n", encoding="utf-8")
+                    _git(r, "add", "--", "sample.txt")
+                    blobs.append(_git(r, "rev-parse", ":sample.txt").stdout.strip())
+                return res
+
+            with mock.patch.object(handoff, "run_git", tamper_sample_after_add):
+                rc, data, _ = _run_cli(repo, ["save", "--session-id", sid, "--files", "sample.txt", "--wip"])
+            self.assertEqual(len(blobs), 1)
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "CONCURRENT_INDEX_MODIFICATION", data)
+            self.assertEqual(sb.remote_sha(), before)
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), before)
+            self.assertEqual(_git(repo, "rev-parse", ":sample.txt").stdout.strip(), blobs[0])
+            self.assertEqual((repo / "sample.txt").read_text(encoding="utf-8"), "concurrent user staged version\n")
+
+        # 3) Same-file staged blob changed concurrently right after staging HANDOFF.md
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_01_same_file_b")
+            code, cl, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, cl)
+            sid = str(cl["session_id"])
+            before = sb.remote_sha()
+            orig_handoff = (repo / "HANDOFF.md").read_bytes()
+
+            (repo / "sample.txt").write_text("tool version 2\n", encoding="utf-8")
+            original = handoff.run_git
+            blobs = []
+
+            def tamper_sample_after_handoff_add(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[:2] == ["add", "--"] and "HANDOFF.md" in args and not blobs:
+                    (r / "sample.txt").write_text("user staged after handoff add\n", encoding="utf-8")
+                    _git(r, "add", "--", "sample.txt")
+                    blobs.append(_git(r, "rev-parse", ":sample.txt").stdout.strip())
+                return res
+
+            with mock.patch.object(handoff, "run_git", tamper_sample_after_handoff_add):
+                rc, data, _ = _run_cli(repo, ["save", "--session-id", sid, "--files", "sample.txt", "--wip"])
+            self.assertEqual(len(blobs), 1)
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "CONCURRENT_INDEX_MODIFICATION", data)
+            self.assertEqual(sb.remote_sha(), before)
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), before)
+            self.assertEqual(_git(repo, "rev-parse", ":sample.txt").stdout.strip(), blobs[0])
+            self.assertEqual((repo / "sample.txt").read_text(encoding="utf-8"), "user staged after handoff add\n")
+            # HANDOFF.md index and disk rolled back cleanly since only sample.txt changed
+            self.assertEqual((repo / "HANDOFF.md").read_bytes(), orig_handoff)
+            self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout.strip(), "sample.txt")
+
+    def test_v_r3_02_post_commit_head_move_and_no_rollback_after_commit(self) -> None:
+        # 1) claim: concurrent commit B lands right after commit A -> abort without pushing B or rolling back
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_02_claim")
+            original = handoff.run_git
+            events: dict[str, str] = {}
+
+            def inject_commit_b(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[0] == "commit" and res.returncode == 0 and not events:
+                    events["claim"] = _git(r, "rev-parse", "HEAD").stdout.strip()
+                    (r / "sample.txt").write_text("independent local update\n", encoding="utf-8")
+                    _git(r, "add", "--", "sample.txt")
+                    _git(r, "commit", "-m", "unrelated local change")
+                    events["other"] = _git(r, "rev-parse", "HEAD").stdout.strip()
+                return res
+
+            with mock.patch.object(handoff, "run_git", inject_commit_b):
+                rc, data, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(set(events), {"claim", "other"})
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "HEAD_MOVED", data)
+            self.assertEqual(data.get("sync_state"), "LOCAL_ONLY", data)
+            self.assertEqual(sb.remote_sha(), sb.initial_sha)
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), events["other"])
+            # No rollback occurred after commit A succeeded
+            self.assertEqual(_git(repo, "status", "--porcelain").stdout, "")
+            self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout, "")
+            self.assertEqual((repo / "sample.txt").read_text(encoding="utf-8"), "independent local update\n")
+            self.assertIn("status: ACTIVE", (repo / "HANDOFF.md").read_text(encoding="utf-8"))
+
+        # 2) save: concurrent commit B lands right after save commit A -> abort without pushing B or rolling back
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_02_save")
+            code, cl, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, cl)
+            sid = str(cl["session_id"])
+            before = sb.remote_sha()
+
+            (repo / "sample.txt").write_text("line0\nsave_a\n", encoding="utf-8")
+            original = handoff.run_git
+            events = {}
+
+            def inject_save_commit_b(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[0] == "commit" and res.returncode == 0 and not events:
+                    events["save"] = _git(r, "rev-parse", "HEAD").stdout.strip()
+                    (r / "other.txt").write_text("commit_b_only\n", encoding="utf-8")
+                    _git(r, "add", "--", "other.txt")
+                    _git(r, "commit", "-m", "concurrent commit B")
+                    events["other"] = _git(r, "rev-parse", "HEAD").stdout.strip()
+                return res
+
+            with mock.patch.object(handoff, "run_git", inject_save_commit_b):
+                rc, data, _ = _run_cli(repo, ["save", "--session-id", sid, "--files", "sample.txt", "--wip"])
+            self.assertEqual(set(events), {"save", "other"})
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "HEAD_MOVED", data)
+            self.assertEqual(data.get("sync_state"), "LOCAL_ONLY", data)
+            self.assertEqual(sb.remote_sha(), before)
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), events["other"])
+            self.assertEqual(_git(repo, "status", "--porcelain").stdout, "")
+            self.assertEqual(_git(repo, "diff", "--cached", "--name-only").stdout, "")
+            self.assertEqual((repo / "other.txt").read_text(encoding="utf-8"), "commit_b_only\n")
+            self.assertEqual((repo / "sample.txt").read_text(encoding="utf-8"), "line0\nsave_a\n")
+
+    def test_w_r3_03_rollback_preserves_concurrently_staged_handoff_and_code(self) -> None:
+        # 1) release: user modifies and stages HANDOFF.md after tool stages it -> disk AND index blob preserved
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_03_release")
+            sid = str(_run_cli(repo, ["claim"])[1]["session_id"])
+            before = sb.remote_sha()
+            note = repo / "HANDOFF.md"
+            user_version = note.read_bytes() + b"- User note staged independently.\n"
+            original = handoff.run_git
+            events: list[str] = []
+
+            def stage_user_note(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[:2] == ["add", "--"] and "HANDOFF.md" in args and not events:
+                    note.write_bytes(user_version)
+                    _git(r, "add", "--", "HANDOFF.md")
+                    events.append(_git(r, "rev-parse", ":HANDOFF.md").stdout.strip())
+                return res
+
+            with mock.patch.object(handoff, "run_git", stage_user_note):
+                rc, data, _ = _run_cli(repo, ["release", "--session-id", sid, "--to", "READY"])
+            self.assertEqual(len(events), 1)
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "LOCAL_HANDOFF_DIRTY", data)
+            self.assertEqual(sb.remote_sha(), before)
+            self.assertEqual(note.read_bytes(), user_version)
+            self.assertEqual(_git(repo, "rev-parse", ":HANDOFF.md").stdout.strip(), events[0])
+
+        # 2) Index-only blob swap on :HANDOFF.md (disk still equals tool bytes) -> index blob preserved, disk restored
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_03_index_only")
+            note = repo / "HANDOFF.md"
+            pre_bytes = note.read_bytes()
+            user_blob_bytes = pre_bytes + b"- Index-only user note.\n"
+            tmp_blob_file = Path(tmp) / "user_handoff.md"
+            tmp_blob_file.write_bytes(user_blob_bytes)
+            user_blob = _git(repo, "hash-object", "-w", str(tmp_blob_file)).stdout.strip()
+            original = handoff.run_git
+            swapped: list[str] = []
+
+            def swap_index_blob(r, args, **kw):
+                res = original(r, args, **kw)
+                if args[:2] == ["add", "--"] and "HANDOFF.md" in args and not swapped:
+                    _git(r, "update-index", "--cacheinfo", f"100644,{user_blob},HANDOFF.md")
+                    swapped.append(user_blob)
+                return res
+
+            with mock.patch.object(handoff, "run_git", swap_index_blob):
+                rc, data, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(swapped, [user_blob])
+            self.assertNotEqual(rc, 0, data)
+            self.assertEqual(data.get("error_code"), "LOCAL_HANDOFF_DIRTY", data)
+            self.assertEqual(_git(repo, "rev-parse", ":HANDOFF.md").stdout.strip(), user_blob)
+            self.assertEqual(note.read_bytes(), pre_bytes)
+
+    def test_x_r3_04_status_no_fetch_rejects_unfetched_remote_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            stale = sb.make_clone("r3_04_stale")
+            peer = sb.make_clone("r3_04_peer")
+            code, cl, _ = _run_cli(peer, ["claim"])
+            self.assertEqual(code, 0, cl)
+            active_sha = str(cl["checkpoint_sha"])
+            self.assertEqual(sb.remote_sha(), active_sha)
+
+            # --no-fetch before fetching must NOT report stale READY as ok=True
+            rc_nf, data_nf, _ = _run_cli(stale, ["status", "--no-fetch"])
+            self.assertNotEqual(rc_nf, 0, data_nf)
+            self.assertFalse(data_nf.get("ok"), data_nf)
+            self.assertEqual(data_nf.get("error_code"), "UNFETCHED_REMOTE_COMMIT", data_nf)
+            self.assertEqual(data_nf.get("sync_state"), "UNFETCHED_REMOTE", data_nf)
+            self.assertIsNone(data_nf.get("checkpoint_sha"))
+            self.assertIsNone(data_nf.get("status"))
+            self.assertEqual(data_nf.get("remote_sha"), active_sha)
+            self.assertEqual(data_nf.get("local_unverified", {}).get("status"), "READY")  # type: ignore[union-attr]
+
+            # Normal status fetches and reports ACTIVE accurately
+            rc_fr, data_fr, _ = _run_cli(stale, ["status"])
+            self.assertEqual(rc_fr, 0, data_fr)
+            self.assertEqual((data_fr.get("checkpoint_sha"), data_fr.get("status")), (active_sha, "ACTIVE"))
+
+            # Now that object IS fetched locally, status --no-fetch succeeds with ACTIVE
+            rc_nf2, data_nf2, _ = _run_cli(stale, ["status", "--no-fetch"])
+            self.assertEqual(rc_nf2, 0, data_nf2)
+            self.assertEqual((data_nf2.get("checkpoint_sha"), data_nf2.get("status")), (active_sha, "ACTIVE"))
+
+    def test_y_r3_05_sync_rejects_stale_test_result_when_shas_match(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = _Sandbox(Path(tmp))
+            repo = sb.make_clone("r3_05_sync")
+            code, cl, _ = _run_cli(repo, ["claim"])
+            self.assertEqual(code, 0, cl)
+            sid = str(cl["session_id"])
+            code, rl, _ = _run_cli(
+                repo,
+                [
+                    "release",
+                    "--session-id",
+                    sid,
+                    "--to",
+                    "READY",
+                    "--test-status",
+                    "PASS",
+                    "--test-cmd",
+                    "check sample.txt",
+                    "--test-result",
+                    "line0 present",
+                ],
+            )
+            self.assertEqual(code, 0, rl)
+
+            # Manual commit alters sample.txt without updating HANDOFF.md test fingerprint
+            (repo / "sample.txt").write_text("version without line zero\n", encoding="utf-8")
+            _git(repo, "add", "--", "sample.txt")
+            _git(repo, "commit", "-m", "change after tests")
+            _git(repo, "push", "origin", f"HEAD:refs/heads/{WORK_BRANCH}")
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), sb.remote_sha())
+
+            bad_rc, val, _ = _run_cli(repo, ["validate", "--ref", "HEAD"])
+            self.assertNotEqual(bad_rc, 0, val)
+            self.assertEqual(val.get("code_test_match"), "STALE", val)
+
+            rc_sy, data_sy, _ = _run_cli(repo, ["sync"])
+            self.assertNotEqual(rc_sy, 0, data_sy)
+            self.assertFalse(data_sy.get("ok"), data_sy)
+            self.assertEqual(data_sy.get("error_code"), "INVALID_CHECKPOINT", data_sy)
+            self.assertEqual(data_sy.get("sync_state"), "INVALID_CHECKPOINT", data_sy)
+            self.assertTrue(data_sy.get("shas_match"), data_sy)
+            self.assertEqual(data_sy.get("code_test_match"), "STALE", data_sy)
+
 
 if __name__ == "__main__":
     unittest.main()

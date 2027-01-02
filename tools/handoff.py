@@ -491,6 +491,170 @@ def _assert_exact_staged_files(repo: Path, expected: set[str]) -> None:
         )
 
 
+def _git_blob_sha1(data: bytes) -> str:
+    return hashlib.sha1(f"blob {len(data)}\0".encode("ascii") + data).hexdigest()
+
+
+def _get_index_blobs(repo: Path) -> tuple[dict[str, str], list[str]]:
+    """Return (stage0_blobs_by_path, unmerged_paths) from the Git index."""
+    proc = run_git_bytes(repo, ["ls-files", "-s", "-z"], check=True)
+    stage0: dict[str, str] = {}
+    unmerged: list[str] = []
+    for raw in proc.stdout.split(b"\0"):
+        if not raw:
+            continue
+        meta, path_b = raw.split(b"\t", 1)
+        _mode, blob_sha_b, stage_b = meta.split(b" ")
+        path = path_b.decode("utf-8", errors="surrogateescape")
+        stage = stage_b.decode("ascii", errors="replace")
+        if stage == "0":
+            stage0[path] = blob_sha_b.decode("ascii", errors="replace")
+        elif path not in unmerged:
+            unmerged.append(path)
+    return stage0, unmerged
+
+
+def _get_index_blob_sha(repo: Path, rel_path: str) -> str | None:
+    stage0, unmerged = _get_index_blobs(repo)
+    if rel_path in unmerged:
+        raise HandoffError("UNMERGED_INDEX", f"Index has unmerged entries for '{rel_path}'.")
+    return stage0.get(rel_path)
+
+
+def _get_head_blobs(repo: Path, paths: list[str]) -> dict[str, str | None]:
+    """Return HEAD blob SHA for each path (or None if absent / unborn HEAD)."""
+    result: dict[str, str | None] = {p: None for p in paths}
+    if not paths or rev_parse(repo, "HEAD") is None:
+        return result
+    proc = run_git_bytes(repo, ["ls-tree", "-z", "HEAD", "--", *paths], check=False)
+    if proc.returncode != 0:
+        return result
+    for raw in proc.stdout.split(b"\0"):
+        if not raw:
+            continue
+        meta, path_b = raw.split(b"\t", 1)
+        _mode, obj_type, blob_sha_b = meta.split(b" ")
+        if obj_type == b"blob":
+            path = path_b.decode("utf-8", errors="surrogateescape")
+            if path in result:
+                result[path] = blob_sha_b.decode("ascii", errors="replace")
+    return result
+
+
+def _snapshot_requested_code_blobs(repo: Path, rel_paths: list[str]) -> dict[str, str | None]:
+    """Snapshot expected Git blob SHAs for explicitly requested files before staging."""
+    expected: dict[str, str | None] = {}
+    for rel_path in rel_paths:
+        full = repo / rel_path
+        if full.is_symlink():
+            target_1 = os.readlink(full)
+            blob_sha = _git_blob_sha1(target_1.encode("utf-8", errors="surrogateescape"))
+            if not full.is_symlink() or os.readlink(full) != target_1:
+                raise HandoffError(
+                    "CONCURRENT_FILE_MODIFICATION",
+                    f"Symlink '{rel_path}' changed concurrently while snapshotting.",
+                )
+            expected[rel_path] = blob_sha
+        elif full.exists():
+            if full.is_dir():
+                raise HandoffError("DIR_NOT_ALLOWED", f"Directory paths are not allowed in --files: {rel_path}")
+            b1 = full.read_bytes()
+            proc = run_git(repo, ["hash-object", "--path", rel_path, "--", rel_path], check=True)
+            blob_sha = proc.stdout.strip()
+            if not full.exists() or full.is_symlink() or full.read_bytes() != b1 or not SHA40_RE.match(blob_sha):
+                raise HandoffError(
+                    "CONCURRENT_FILE_MODIFICATION",
+                    f"File '{rel_path}' changed concurrently while snapshotting.",
+                )
+            expected[rel_path] = blob_sha
+        else:
+            expected[rel_path] = None
+    return expected
+
+
+def _verify_staged_code_blobs(repo: Path, expected_code_blobs: dict[str, str | None]) -> set[str]:
+    """Verify no unrequested path is staged and every requested path matches its expected blob."""
+    stage0, unmerged = _get_index_blobs(repo)
+    if unmerged:
+        raise HandoffError(
+            "UNMERGED_INDEX",
+            f"Index has unmerged entries: {', '.join(unmerged)}",
+            details={"unmerged": unmerged},
+        )
+    actual_staged = set(get_staged_files(repo)) - {HANDOFF_FILENAME}
+    extra = sorted(actual_staged - set(expected_code_blobs.keys()))
+    if extra:
+        raise HandoffError(
+            "OUT_OF_SCOPE_STAGED_FILES",
+            f"Unexpected file(s) staged concurrently: {', '.join(extra)}",
+            details={"expected": sorted(expected_code_blobs.keys()), "extra": extra},
+        )
+    mismatched: list[str] = []
+    for path, exp_blob in expected_code_blobs.items():
+        cur_blob = stage0.get(path)
+        if cur_blob != exp_blob:
+            mismatched.append(f"{path} (expected={exp_blob}, actual={cur_blob})")
+    if mismatched:
+        raise HandoffError(
+            "CONCURRENT_INDEX_MODIFICATION",
+            f"Requested file(s) changed in index concurrently: {', '.join(mismatched)}",
+            details={"mismatched": mismatched},
+        )
+    return actual_staged
+
+
+def _rollback_staged_code_blobs(
+    repo: Path,
+    expected_code_blobs: dict[str, str | None],
+    head_code_blobs: dict[str, str | None],
+    *,
+    expected_head_sha: str | None,
+) -> None:
+    """Unstage only requested files whose index blob still matches what this run staged.
+
+    Never runs after a commit has already advanced HEAD. Never touches other paths or
+    blobs restaged concurrently by another process.
+    """
+    if not expected_code_blobs:
+        return
+    try:
+        cur_head = rev_parse(repo, "HEAD")
+    except Exception:
+        return
+    if cur_head != expected_head_sha:
+        return
+    try:
+        stage0, unmerged = _get_index_blobs(repo)
+    except Exception:
+        return
+    unmerged_set = set(unmerged)
+    for path, exp_blob in expected_code_blobs.items():
+        if path in unmerged_set:
+            continue
+        if exp_blob == head_code_blobs.get(path):
+            continue
+        if stage0.get(path) == exp_blob:
+            if cur_head is not None:
+                run_git(repo, ["reset", "HEAD", "--", path], check=False)
+            else:
+                run_git(repo, ["rm", "--cached", "-f", "--", path], check=False)
+
+
+def _read_commit_tree_and_parents(repo: Path, commit_sha: str) -> tuple[str | None, list[str]]:
+    """Read (tree_sha, parent_shas) from commit object headers."""
+    proc = run_git(repo, ["cat-file", "-p", commit_sha], check=True)
+    tree_sha: str | None = None
+    parents: list[str] = []
+    for line in proc.stdout.splitlines():
+        if not line:
+            break
+        if line.startswith("tree "):
+            tree_sha = line[5:].strip()
+        elif line.startswith("parent "):
+            parents.append(line[7:].strip())
+    return tree_sha, parents
+
+
 def get_latest_code_sha(repo: Path, ref: str = "HEAD") -> str | None:
     proc = run_git(repo, ["log", "-1", "--format=%H", ref, "--", ".", f":!{HANDOFF_FILENAME}"], check=False)
     if proc.returncode != 0:
@@ -1019,39 +1183,6 @@ def _output(payload: dict[str, Any], as_json: bool) -> None:
             print(f"{key}: {val}")
 
 
-def _write_and_validate_staged(
-    repo: Path,
-    content: str,
-    branch: str,
-    max_lines: int = DEFAULT_MAX_LINES,
-) -> dict[str, Any]:
-    handoff_path = repo / HANDOFF_FILENAME
-    previous_bytes = handoff_path.read_bytes() if handoff_path.exists() else None
-    content_bytes = content.encode("utf-8")
-    handoff_path.write_bytes(content_bytes)
-    run_git(repo, ["add", "--", HANDOFF_FILENAME])
-    val = validate_handoff_text(
-        content,
-        repo=repo,
-        expected_branch=branch,
-        max_lines=max_lines,
-        check_staged=True,
-    )
-    if not val["ok"]:
-        run_git(repo, ["reset", "HEAD", "--", HANDOFF_FILENAME], check=False)
-        if handoff_path.exists() and handoff_path.read_bytes() == content_bytes:
-            if previous_bytes is None:
-                handoff_path.unlink(missing_ok=True)
-            else:
-                handoff_path.write_bytes(previous_bytes)
-        raise HandoffError(
-            "VALIDATION_FAILED",
-            f"Generated HANDOFF.md failed validation: {'; '.join(val['issues'])}",
-            details={"issues": val["issues"]},
-        )
-    return val
-
-
 def _stage_handoff_and_commit(
     repo: Path,
     *,
@@ -1062,12 +1193,15 @@ def _stage_handoff_and_commit(
     commit_message: str,
     allowed_staged_code: set[str],
     require_clean_worktree: bool,
+    expected_code_blobs: dict[str, str | None] | None = None,
     max_lines: int = DEFAULT_MAX_LINES,
 ) -> str:
     """Re-verify branch/HEAD/index/worktree/HANDOFF.md immediately before write and commit.
 
-    On any failure after writing HANDOFF.md, rollback ONLY if the file on disk still
-    matches the exact bytes written by this call (never overwrites concurrent user edits).
+    On any pre-commit failure after writing/staging HANDOFF.md, rollback ONLY when HEAD
+    has not moved and only if the disk bytes / index blob still match what this call
+    wrote/staged. After `git commit` returns 0, never rollback; instead verify parent,
+    tree, and HANDOFF.md blob before allowing push.
     """
     handoff_path = repo / HANDOFF_FILENAME
     # 1. Post-network / pre-write re-verification
@@ -1082,7 +1216,15 @@ def _stage_handoff_and_commit(
         _assert_clean_worktree_for_release(repo)
     else:
         _assert_handoff_clean(repo)
-        if set(get_staged_files(repo)) != allowed_staged_code:
+        if expected_code_blobs is not None:
+            verified = _verify_staged_code_blobs(repo, expected_code_blobs)
+            if verified != allowed_staged_code:
+                raise HandoffError(
+                    "OUT_OF_SCOPE_STAGED_FILES",
+                    "Index changed concurrently before writing HANDOFF.md; aborting without modifying staged files.",
+                    details={"expected": sorted(allowed_staged_code), "actual": sorted(verified)},
+                )
+        elif set(get_staged_files(repo)) != allowed_staged_code:
             raise HandoffError(
                 "OUT_OF_SCOPE_STAGED_FILES",
                 "Index changed concurrently before writing HANDOFF.md; aborting without modifying staged files.",
@@ -1102,8 +1244,6 @@ def _stage_handoff_and_commit(
             )
 
     # 2. Validate in memory BEFORE touching HANDOFF.md on disk.
-    # Pass ref=None because expected_head_sha is the PARENT commit, not the new commit
-    # about to be created (tested_code_sha legitimately points to the parent code commit).
     pre_val = validate_handoff_text(
         content,
         repo=repo,
@@ -1121,7 +1261,9 @@ def _stage_handoff_and_commit(
 
     # 3. Safe write to HANDOFF.md (O_CREAT|O_EXCL when creating fresh)
     content_bytes = content.encode("utf-8")
+    expected_handoff_blob = _git_blob_sha1(content_bytes)
     wrote_file = False
+    staged_by_us = False
     if expected_handoff_bytes is None:
         try:
             fd = os.open(handoff_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
@@ -1142,9 +1284,11 @@ def _stage_handoff_and_commit(
         handoff_path.write_bytes(content_bytes)
         wrote_file = True
 
-    # 4. Stage, validate staged, re-verify state right before commit, and rollback safely on error
+    # 4. Stage, validate staged, verify index blobs + tree, commit; rollback ONLY pre-commit.
+    expected_tree_sha: str | None = None
     try:
         run_git(repo, ["add", "--", HANDOFF_FILENAME])
+        staged_by_us = True
         val = validate_handoff_text(
             content,
             repo=repo,
@@ -1167,6 +1311,19 @@ def _stage_handoff_and_commit(
                 "LOCAL_HANDOFF_DIRTY",
                 "HANDOFF.md was modified concurrently right before commit; preserving user file.",
             )
+        if _get_index_blob_sha(repo, HANDOFF_FILENAME) != expected_handoff_blob:
+            raise HandoffError(
+                "LOCAL_HANDOFF_DIRTY",
+                "Staged HANDOFF.md blob changed concurrently right before commit; preserving user index entry.",
+            )
+        if expected_code_blobs is not None:
+            verified = _verify_staged_code_blobs(repo, expected_code_blobs)
+            if verified != allowed_staged_code:
+                raise HandoffError(
+                    "OUT_OF_SCOPE_STAGED_FILES",
+                    "Staged file set changed concurrently right before commit.",
+                    details={"expected": sorted(allowed_staged_code), "actual": sorted(verified)},
+                )
         _assert_exact_staged_files(repo, allowed_staged_code | {HANDOFF_FILENAME})
         if require_clean_worktree:
             wt_now = _inspect_working_tree(repo)
@@ -1177,19 +1334,85 @@ def _stage_handoff_and_commit(
                     "Save properly with tools/handoff.py save --session-id <SESSION_ID> ... (or --wip for WIP).",
                     details=wt_now,
                 )
+        expected_tree_sha = run_git(repo, ["write-tree"]).stdout.strip()
+        if not SHA40_RE.match(expected_tree_sha):
+            raise HandoffError("GIT_ERROR", f"Unexpected write-tree output: {expected_tree_sha}")
+        if not handoff_path.exists() or handoff_path.read_bytes() != content_bytes:
+            raise HandoffError(
+                "LOCAL_HANDOFF_DIRTY",
+                "HANDOFF.md was modified concurrently right before commit; preserving user file.",
+            )
+        if _get_index_blob_sha(repo, HANDOFF_FILENAME) != expected_handoff_blob:
+            raise HandoffError(
+                "LOCAL_HANDOFF_DIRTY",
+                "Staged HANDOFF.md blob changed concurrently right before commit; preserving user index entry.",
+            )
         run_git(repo, ["commit", "-m", commit_message])
-        new_sha = rev_parse(repo, "HEAD")
-        if new_sha is None:
-            raise HandoffError("GIT_ERROR", "Commit succeeded but HEAD could not be resolved.")
-        return new_sha
     except Exception:
-        run_git(repo, ["reset", "HEAD", "--", HANDOFF_FILENAME], check=False)
-        if wrote_file and handoff_path.exists() and handoff_path.read_bytes() == content_bytes:
-            if expected_handoff_bytes is None:
-                handoff_path.unlink(missing_ok=True)
-            else:
-                handoff_path.write_bytes(expected_handoff_bytes)
+        # Roll back ONLY when HEAD has not moved and ONLY for entries still matching our exact bytes/blob.
+        try:
+            cur_head = rev_parse(repo, "HEAD")
+        except Exception:
+            cur_head = object()  # type: ignore[assignment]
+        if cur_head == expected_head_sha:
+            if staged_by_us:
+                try:
+                    cur_idx_blob = _get_index_blob_sha(repo, HANDOFF_FILENAME)
+                except Exception:
+                    cur_idx_blob = None
+                if cur_idx_blob == expected_handoff_blob:
+                    if cur_head is not None:
+                        run_git(repo, ["reset", "HEAD", "--", HANDOFF_FILENAME], check=False)
+                    else:
+                        run_git(repo, ["rm", "--cached", "-f", "--", HANDOFF_FILENAME], check=False)
+            if wrote_file and handoff_path.exists() and handoff_path.read_bytes() == content_bytes:
+                if expected_handoff_bytes is None:
+                    handoff_path.unlink(missing_ok=True)
+                else:
+                    handoff_path.write_bytes(expected_handoff_bytes)
         raise
+
+    # 5. Post-commit verification (NEVER triggers rollback): confirm exact parent, tree, and HANDOFF.md blob.
+    _verify_checked_out_work_branch(repo, branch, action="verify new commit")
+    new_sha = rev_parse(repo, "HEAD")
+    branch_sha = rev_parse(repo, f"refs/heads/{branch}")
+    if new_sha is None or branch_sha != new_sha:
+        raise HandoffError(
+            "HEAD_MOVED",
+            f"HEAD ({new_sha}) or refs/heads/{branch} ({branch_sha}) changed right after commit; "
+            "preserving local commits without pushing.",
+            sync_state="LOCAL_ONLY",
+        )
+    commit_tree, commit_parents = _read_commit_tree_and_parents(repo, new_sha)
+    expected_parents = [] if expected_head_sha is None else [expected_head_sha]
+    if commit_parents != expected_parents:
+        raise HandoffError(
+            "HEAD_MOVED",
+            f"HEAD ({new_sha}) parent mismatch after commit; concurrent commit intervened. "
+            "Preserving local commits without pushing.",
+            sync_state="LOCAL_ONLY",
+            details={
+                "head_sha": new_sha,
+                "expected_parents": expected_parents,
+                "actual_parents": commit_parents,
+            },
+        )
+    if commit_tree != expected_tree_sha:
+        raise HandoffError(
+            "POST_COMMIT_TREE_MISMATCH",
+            f"HEAD ({new_sha}) tree ({commit_tree}) != expected tree ({expected_tree_sha}); "
+            "refusing to push unexpected commit.",
+            sync_state="LOCAL_ONLY",
+            details={"head_sha": new_sha, "expected_tree": expected_tree_sha, "actual_tree": commit_tree},
+        )
+    shown = run_git_bytes(repo, ["show", f"{new_sha}:{HANDOFF_FILENAME}"], check=False)
+    if shown.returncode != 0 or shown.stdout != content_bytes:
+        raise HandoffError(
+            "POST_COMMIT_CONTENT_MISMATCH",
+            f"HEAD ({new_sha}) {HANDOFF_FILENAME} blob does not match expected checkpoint; refusing to push.",
+            sync_state="LOCAL_ONLY",
+        )
+    return new_sha
 
 
 def _apply_section_updates(sections: dict[str, list[str]], args: argparse.Namespace) -> None:
@@ -1250,10 +1473,49 @@ def cmd_status(args: argparse.Namespace) -> int:
         inspect_ref = args.ref
         checkpoint_sha = rev_parse(repo, inspect_ref)
     elif remote_sha:
-        inspect_ref = "FETCH_HEAD" if not args.no_fetch else remote_sha
-        if rev_parse(repo, inspect_ref) != remote_sha:
+        if args.no_fetch:
+            resolved_remote = rev_parse(repo, remote_sha)
+            if resolved_remote is None:
+                local_unverified: dict[str, Any] | None = None
+                if local_sha:
+                    ltext = read_blob(repo, local_sha, HANDOFF_FILENAME)
+                    if ltext is not None:
+                        lfm, _lsec, _lbody, _lerr = parse_handoff(ltext)
+                        local_unverified = {
+                            "local_sha": local_sha,
+                            "task_id": lfm.get("task_id"),
+                            "status": lfm.get("status"),
+                            "session_id": lfm.get("session_id"),
+                            "updated_utc": lfm.get("updated_utc"),
+                        }
+                payload = {
+                    "ok": False,
+                    "error_code": "UNFETCHED_REMOTE_COMMIT",
+                    "sync_state": "UNFETCHED_REMOTE",
+                    "remote": remote,
+                    "repo_branch_local": local_branch,
+                    "work_branch": target_branch,
+                    "checkpoint_sha": None,
+                    "status": None,
+                    "remote_sha": remote_sha,
+                    "local_sha": local_sha,
+                    "local_unverified": local_unverified,
+                    "workspace_dirty": bool(dirty_lines),
+                    "staged_files": staged_lines,
+                    "error": (
+                        f"Remote commit {remote_sha} is not available locally (--no-fetch); "
+                        "run status without --no-fetch to read the verified remote checkpoint."
+                    ),
+                }
+                _output(payload, args.json)
+                return 2
             inspect_ref = remote_sha
-        checkpoint_sha = remote_sha if rev_parse(repo, inspect_ref) else local_sha
+            checkpoint_sha = resolved_remote
+        else:
+            inspect_ref = "FETCH_HEAD"
+            if rev_parse(repo, inspect_ref) != remote_sha:
+                inspect_ref = remote_sha
+            checkpoint_sha = rev_parse(repo, inspect_ref)
     else:
         inspect_ref = "HEAD"
         checkpoint_sha = local_sha
@@ -1857,31 +2119,48 @@ def cmd_save(args: argparse.Namespace) -> int:
             f"Active lock belongs to '{fm['session_id']}', not '{session_arg}'.",
         )
 
-    files = []
+    files: list[str] = []
+    seen_files: set[str] = set()
+    repo_resolved = repo.resolve()
     for raw_f in (args.files or []):
         norm_f = PurePosixPath(raw_f.replace("\\", "/")).as_posix()
         while norm_f.startswith("./"):
             norm_f = norm_f[2:]
-        if norm_f != HANDOFF_FILENAME:
-            files.append(raw_f)
+        if not norm_f or norm_f == ".":
+            raise HandoffError("FORBIDDEN_FILE", f"Refusing ambiguous or directory path '{raw_f}'.")
+        if norm_f == HANDOFF_FILENAME:
+            continue
+        reason = check_forbidden_path(norm_f)
+        if reason:
+            raise HandoffError("FORBIDDEN_FILE", f"Refusing to stage '{raw_f}': {reason}")
+        full = repo / norm_f
+        parent_resolved = full.parent.resolve()
+        try:
+            parent_resolved.relative_to(repo_resolved)
+        except ValueError as exc:
+            raise HandoffError("FORBIDDEN_FILE", f"Path escapes repository root: '{raw_f}'") from exc
+        if full.is_dir() and not full.is_symlink():
+            raise HandoffError("DIR_NOT_ALLOWED", f"Directory paths are not allowed in --files: {norm_f}")
+        if norm_f not in seen_files:
+            seen_files.add(norm_f)
+            files.append(norm_f)
     if args.note_only and files:
         raise HandoffError("NOTE_ONLY_CONFLICT", "Cannot combine --note-only with --files.")
     for f in files:
-        reason = check_forbidden_path(f)
-        if reason:
-            raise HandoffError("FORBIDDEN_FILE", f"Refusing to stage '{f}': {reason}")
         full = repo / f
-        if not full.exists() and not run_git(repo, ["ls-files", "--error-unmatch", "--", f], check=False).returncode == 0:
+        if not full.exists() and not full.is_symlink() and not run_git(repo, ["ls-files", "--error-unmatch", "--", f], check=False).returncode == 0:
             raise HandoffError("FILE_NOT_FOUND", f"File does not exist: {f}")
 
-    code_changed = False
-    staged_code: list[str] = []
-    if files:
-        run_git(repo, ["add", "--", *files])
-        staged_code = [p for p in get_staged_files(repo) if p != HANDOFF_FILENAME]
-        code_changed = bool(staged_code)
+    head_code_blobs = _get_head_blobs(repo, files)
+    expected_code_blobs = _snapshot_requested_code_blobs(repo, files)
 
+    code_changed = False
+    staged_code_set: set[str] = set()
     try:
+        if files:
+            run_git(repo, ["add", "--", *files])
+        staged_code_set = _verify_staged_code_blobs(repo, expected_code_blobs)
+        code_changed = bool(staged_code_set)
         if code_changed:
             if args.wip:
                 fm["test_status"] = "NOT_RUN_WIP"
@@ -1944,12 +2223,17 @@ def cmd_save(args: argparse.Namespace) -> int:
             expected_handoff_bytes=expected_handoff_bytes,
             content=content,
             commit_message=commit_msg,
-            allowed_staged_code=set(staged_code),
+            allowed_staged_code=staged_code_set,
             require_clean_worktree=False,
+            expected_code_blobs=expected_code_blobs,
         )
     except Exception:
-        if staged_code:
-            run_git(repo, ["reset", "HEAD", "--", *staged_code], check=False)
+        _rollback_staged_code_blobs(
+            repo,
+            expected_code_blobs,
+            head_code_blobs,
+            expected_head_sha=local_sha,
+        )
         raise
 
     if args.no_push:
@@ -2278,16 +2562,47 @@ def cmd_sync(args: argparse.Namespace) -> int:
             local_text,
         )
         matched = sync_state == "SYNCED"
+        if not matched:
+            payload = {
+                "ok": False,
+                "sync_state": sync_state,
+                "work_branch": branch,
+                "local_sha": local_sha,
+                "remote_sha": verified_sha,
+                "detail": detail,
+            }
+            _output(payload, args.json)
+            return 2
+        # R3-05: Validate checkpoint even when SHAs already match (catch STALE test results, etc.).
+        val = validate_handoff_text(local_text, repo=repo, ref=local_sha, expected_branch=branch)
+        if not val["ok"]:
+            payload = {
+                "ok": False,
+                "error_code": "INVALID_CHECKPOINT",
+                "sync_state": "INVALID_CHECKPOINT",
+                "shas_match": True,
+                "work_branch": branch,
+                "local_sha": local_sha,
+                "remote_sha": verified_sha,
+                "code_test_match": val["code_test_match"],
+                "issues": val["issues"],
+                "detail": (
+                    f"Remote and local SHAs match ({local_sha}), but checkpoint validation failed: "
+                    f"{'; '.join(val['issues'])}"
+                ),
+            }
+            _output(payload, args.json)
+            return 2
         payload = {
-            "ok": matched,
-            "sync_state": sync_state,
+            "ok": True,
+            "sync_state": "SYNCED",
             "work_branch": branch,
             "local_sha": local_sha,
             "remote_sha": verified_sha,
-            "detail": "Already synced; 0 new commits." if matched else detail,
+            "detail": "Already synced; 0 new commits.",
         }
         _output(payload, args.json)
-        return 0 if matched else 2
+        return 0
 
     if is_ancestor(repo, remote_sha, local_sha):
         val = validate_handoff_text(local_text, repo=repo, ref=local_sha, expected_branch=branch)
