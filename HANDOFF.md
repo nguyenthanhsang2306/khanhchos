@@ -4,10 +4,10 @@ goal: Sửa R2-01..R2-08 từ review vòng 2 trên Draft PR #7
 scope: Chỉ tools/handoff.py, tests/test_handoff.py, docs/HANDOFF.md, HANDOFF.md trên work/esp32-handoff
 base_branch: esp32-s3-n16r8
 work_branch: work/esp32-handoff
-status: READY
-session_id: none
-updated_utc: 2026-12-31T22:53:40Z
-last_update_kind: release
+status: ACTIVE
+session_id: sess-2108e5179faf
+updated_utc: 2027-01-02T06:32:11Z
+last_update_kind: claim
 pr: #7
 tested_code_sha: 11c2b17b5cb253dfffe92143ff4f3b0276c231e1
 tested_code_fingerprint: tree256:6f3f43c75495d8dc
