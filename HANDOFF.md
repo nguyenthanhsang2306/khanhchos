@@ -4,12 +4,12 @@ goal: KC-HANDOFF-04: Sửa R3-01..R3-05 từ review độc lập vòng 3 trên D
 scope: Chỉ tools/handoff.py, tests/test_handoff.py, docs/HANDOFF.md, HANDOFF.md trên work/esp32-handoff
 base_branch: esp32-s3-n16r8
 work_branch: work/esp32-handoff
-status: ACTIVE
-session_id: sess-2108e5179faf
-updated_utc: 2027-01-02T06:40:44Z
-last_update_kind: code_save
+status: READY
+session_id: none
+updated_utc: 2027-01-02T06:40:59Z
+last_update_kind: release
 pr: #7
-tested_code_sha: current_commit
+tested_code_sha: d74534239b824202fcef7eb23bc7bb9749676f55
 tested_code_fingerprint: tree256:8a329095cc44e60b
 test_status: PASS
 unblock_condition: none
